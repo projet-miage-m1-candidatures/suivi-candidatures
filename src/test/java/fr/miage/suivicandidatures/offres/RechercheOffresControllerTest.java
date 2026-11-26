@@ -1,0 +1,107 @@
+package fr.miage.suivicandidatures.offres;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Teste la route de recherche avec la vraie base, mais sans appeler La bonne alternance :
+ * le client est remplacé par un faux (MockitoBean) qui renvoie des offres choisies par le test.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
+class RechercheOffresControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private OffreRepository offreRepository;
+
+    @MockitoBean
+    private LaBonneAlternanceClient laBonneAlternance;
+
+    private static Offre offreTrouvee(String idExterne, String titre) {
+        return Offre.builder(SourceOffre.LA_BONNE_ALTERNANCE, idExterne, titre)
+                .entreprise("ACME")
+                .typeContrat("Alternance · Apprentissage")
+                .build();
+    }
+
+    @Test
+    void renvoie_les_offres_trouvees_avec_leur_identifiant_dans_notre_base() throws Exception {
+        when(laBonneAlternance.rechercher(new CriteresRecherche(MetierRecherche.DEVELOPPEMENT, "92")))
+                .thenReturn(List.of(offreTrouvee("LBA-1", "Développeur Java"), offreTrouvee("LBA-2", "Développeur web")));
+
+        mockMvc.perform(get("/api/v1/offres/recherche").param("metier", "DEVELOPPEMENT").param("departement", "92"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].id").isNumber())
+                .andExpect(jsonPath("$[0].source").value("LA_BONNE_ALTERNANCE"))
+                .andExpect(jsonPath("$[0].titre").value("Développeur Java"))
+                .andExpect(jsonPath("$[1].titre").value("Développeur web"));
+
+        assertThat(offreRepository.findBySourceAndIdExterne(SourceOffre.LA_BONNE_ALTERNANCE, "LBA-1")).isPresent();
+    }
+
+    @Test
+    void n_enregistre_pas_deux_fois_une_offre_deja_connue() throws Exception {
+        when(laBonneAlternance.rechercher(any()))
+                .thenReturn(List.of(offreTrouvee("LBA-1", "Développeur Java")))
+                .thenReturn(List.of(offreTrouvee("LBA-1", "Développeur Java"), offreTrouvee("LBA-1", "Doublon")));
+        long avant = offreRepository.count();
+
+        mockMvc.perform(get("/api/v1/offres/recherche").param("metier", "DATA")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/offres/recherche").param("metier", "DATA"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)));
+
+        assertThat(offreRepository.count()).isEqualTo(avant + 1);
+    }
+
+    @Test
+    void repond_400_pour_un_metier_inconnu() throws Exception {
+        mockMvc.perform(get("/api/v1/offres/recherche").param("metier", "BOULANGER"))
+                .andExpect(status().isBadRequest());
+        verify(laBonneAlternance, never()).rechercher(any());
+    }
+
+    @Test
+    void repond_400_sans_metier() throws Exception {
+        mockMvc.perform(get("/api/v1/offres/recherche"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void repond_400_pour_un_departement_invalide() throws Exception {
+        mockMvc.perform(get("/api/v1/offres/recherche").param("metier", "DATA").param("departement", "92&x=1"))
+                .andExpect(status().isBadRequest());
+        verify(laBonneAlternance, never()).rechercher(any());
+    }
+
+    @Test
+    void liste_les_metiers_proposes() throws Exception {
+        mockMvc.perform(get("/api/v1/offres/metiers"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(MetierRecherche.values().length)))
+                .andExpect(jsonPath("$[0].code").value("DEVELOPPEMENT"))
+                .andExpect(jsonPath("$[0].libelle").value("Développement informatique"));
+    }
+}
