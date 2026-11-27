@@ -62,27 +62,24 @@ input,select{font-family:inherit}
 <p style="margin:0;max-width:660px;font-size:17px;color:#4a5f86">Glissez une carte à droite pour postuler, à gauche pour passer. Chaque candidature part dans « Mes candidatures ».</p>
 </div>
 
-<!-- Recherche -->
-<section aria-label="Filtres de recherche" style="box-sizing:border-box;padding:16px 18px;background:#fff;border-radius:28px;box-shadow:0 12px 40px rgba(15,42,92,.07);display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px">
-<div style="flex:2 1 200px;min-width:0;display:flex;flex-direction:column;gap:4px">
-<label for="mots-cles" style="padding-left:6px;font-size:12.5px;font-weight:600;color:#4a5f86">Mots-clés</label>
-<input id="mots-cles" type="text" value="développeur java" style="box-sizing:border-box;width:100%;min-height:46px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:15px;font-weight:500">
-</div>
-<div style="flex:1 1 160px;min-width:0;display:flex;flex-direction:column;gap:4px">
-<label for="lieu" style="padding-left:6px;font-size:12.5px;font-weight:600;color:#4a5f86">Lieu</label>
-<input id="lieu" type="text" value="Hauts-de-Seine (92)" style="box-sizing:border-box;width:100%;min-height:46px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:15px;font-weight:500">
-</div>
-<div style="flex:1 1 150px;min-width:0;display:flex;flex-direction:column;gap:4px">
-<label for="contrat" style="padding-left:6px;font-size:12.5px;font-weight:600;color:#4a5f86">Contrat</label>
-<select id="contrat" style="box-sizing:border-box;width:100%;min-height:46px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:15px;font-weight:500">
-<option>Alternance</option>
-<option>Stage</option>
-<option>CDI</option>
-<option>Tous les contrats</option>
+<!-- Recherche : GET /api/v1/offres/recherche?metier=...&departement=... -->
+<form id="form-recherche" aria-label="Filtres de recherche" style="box-sizing:border-box;padding:16px 18px;background:#fff;border-radius:28px;box-shadow:0 12px 40px rgba(15,42,92,.07);display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px">
+<div style="flex:2 1 220px;min-width:0;display:flex;flex-direction:column;gap:4px">
+<label for="metier" style="padding-left:6px;font-size:12.5px;font-weight:600;color:#4a5f86">Métier</label>
+<select id="metier" required style="box-sizing:border-box;width:100%;min-height:46px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:15px;font-weight:500">
+<option value="">Chargement…</option>
 </select>
 </div>
-<button type="button" style="flex:none;min-height:46px;padding:0 24px;border-radius:999px;border:1.5px solid #9dbbea;background:#fff;color:#0f2a5c;font-size:15px;font-weight:700;cursor:pointer">Actualiser</button>
-</section>
+<div style="flex:1 1 140px;min-width:0;display:flex;flex-direction:column;gap:4px">
+<label for="departement" style="padding-left:6px;font-size:12.5px;font-weight:600;color:#4a5f86">Département (facultatif)</label>
+<input id="departement" type="text" inputmode="numeric" maxlength="3" placeholder="ex. 92" pattern="\d{2,3}|2[ABab]" title="Un numéro de département, par exemple 92" style="box-sizing:border-box;width:100%;min-height:46px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:15px;font-weight:500">
+</div>
+<div style="flex:1 1 130px;min-width:0;display:flex;flex-direction:column;gap:4px">
+<span style="padding-left:6px;font-size:12.5px;font-weight:600;color:#4a5f86">Contrat</span>
+<span style="display:flex;align-items:center;box-sizing:border-box;width:100%;min-height:46px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:15px;font-weight:500;background:#f1f6fd">Alternance</span>
+</div>
+<button id="btn-rechercher" type="submit" style="flex:none;min-height:46px;padding:0 24px;border-radius:999px;border:1.5px solid #9dbbea;background:#fff;color:#0f2a5c;font-size:15px;font-weight:700;cursor:pointer">Rechercher</button>
+</form>
 
 <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:28px">
 
@@ -90,8 +87,8 @@ input,select{font-family:inherit}
 <section aria-label="Offres à trier" style="flex:3 1 400px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:20px">
 
 <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;font-size:14.5px;color:#4a5f86">
-<strong id="compteur" style="color:#0f2a5c">Offre 1 sur 6</strong>
-<span>· 128 offres pour votre recherche · Source : France Travail</span>
+<strong id="compteur" style="color:#0f2a5c">Choisissez un métier</strong>
+<span id="resume-recherche">· Source : La bonne alternance</span>
 </div>
 
 <div id="stack" style="position:relative;width:100%;max-width:440px;height:600px"></div>
@@ -119,8 +116,8 @@ input,select{font-family:inherit}
 
 <div id="done" hidden style="width:100%;max-width:440px;min-height:420px;box-sizing:border-box;padding:32px;border-radius:32px;border:2px dashed #9dbbea;background:rgba(255,255,255,.65);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center">
 <svg aria-hidden="true" viewBox="0 0 120 70" style="width:72px"><path d="M2 38 L118 2 L82 68 L60 46 Z" fill="#2a64cc"/><path d="M2 38 L60 46 L118 2 Z" fill="#6f9ae6"/></svg>
-<h2 style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:38px;line-height:1.05">Vous avez tout vu</h2>
-<p style="margin:0;max-width:300px;font-size:15.5px;color:#4a5f86">Il n'y a plus d'offre pour cette recherche. Élargissez les filtres ou recommencez la pile.</p>
+<h2 id="done-titre" style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:38px;line-height:1.05">Vous avez tout vu</h2>
+<p id="done-texte" style="margin:0;max-width:300px;font-size:15.5px;color:#4a5f86">Il n'y a plus d'offre pour cette recherche. Élargissez les filtres ou recommencez la pile.</p>
 <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px">
 <a href="mes-candidatures.html" style="display:inline-flex;align-items:center;min-height:48px;box-sizing:border-box;padding:0 24px;border-radius:999px;background:#ffc933;color:#0f2a5c;font-size:15px;font-weight:700">Voir mes candidatures</a>
 <button id="btn-recommencer" type="button" style="min-height:48px;padding:0 22px;border-radius:999px;border:1.5px solid #9dbbea;background:#fff;color:#0f2a5c;font-size:15px;font-weight:600;cursor:pointer">Recommencer</button>
@@ -153,7 +150,6 @@ input,select{font-family:inherit}
 <button type="button" style="min-height:46px;border-radius:999px;border:1.5px solid #9dbbea;background:#fff;color:#0f2a5c;font-size:14.5px;font-weight:600;cursor:pointer">Ajouter à la pile</button>
 </section>
 
-<div style="font-size:12.5px;color:#4a5f86">Données d'exemple</div>
 </aside>
 
 </div>
@@ -161,16 +157,16 @@ input,select{font-family:inherit}
 
 </div>
 
-<script>
+<script type="module">
+import { appelerApi } from "/api.js";
+
 (function () {
-  // Offres d'exemple. Plus tard : données renvoyées par l'API REST (GET /api/v1/offres/recherche).
-  var OFFERS = [
-    { id: 'nordlys', titre: 'Développeur Java', entreprise: 'Nordlys', lieu: 'Puteaux (92)', contrat: 'Alternance', rythme: '3 j entreprise / 2 j école', teletravail: 'Télétravail partiel', publiee: '18 nov.', initiales: 'N', competences: ['Java 21', 'Spring Boot', 'PostgreSQL', 'Docker'], description: "Vous rejoignez l'équipe plateforme pour développer les API de suivi de commandes : services Spring Boot, tests JUnit et revues de code avec un tuteur dédié.", bg: 'linear-gradient(135deg,#2a64cc 0%,#6f9ae6 100%)' },
-    { id: 'kobalt', titre: 'Développeur full-stack', entreprise: 'Kobalt', lieu: 'Nanterre (92)', contrat: 'Alternance', rythme: '2 j entreprise / 3 j école', teletravail: 'Sur site', publiee: '8 nov.', initiales: 'K', competences: ['Java', 'React', 'SQL', 'Git'], description: "Application de gestion de flotte : vous construisez des écrans React et les services Java qui les alimentent, au sein d'une équipe de six personnes.", bg: 'linear-gradient(135deg,#1d4fa8 0%,#5a8de0 100%)' },
-    { id: 'helio', titre: 'Ingénieur logiciel Java / Spring', entreprise: 'Helio', lieu: 'La Défense (92)', contrat: 'Alternance', rythme: '3 j entreprise / 2 j école', teletravail: 'Télétravail 2 j / semaine', publiee: '17 nov.', initiales: 'H', competences: ['Java', 'Spring', 'Kafka', 'CI/CD'], description: "Vous participez à la refonte d'un moteur de facturation en Java et Spring, avec des déploiements automatisés et de la supervision.", bg: 'linear-gradient(135deg,#3672d6 0%,#9dbbea 100%)' },
-    { id: 'vega', titre: 'Développeur back-end Java', entreprise: 'Atelier Vega', lieu: 'Paris (75)', contrat: 'Alternance', rythme: '3 j entreprise / 2 j école', teletravail: 'Télétravail partiel', publiee: '15 nov.', initiales: 'V', competences: ['Java', 'SQL', 'API REST', 'Git'], description: "Vous faites évoluer l'API de la boutique en ligne et optimisez les requêtes SQL les plus lentes, en lien avec l'équipe data.", bg: 'linear-gradient(135deg,#2a64cc 0%,#8fb6ec 100%)' },
-    { id: 'nova', titre: 'Data engineer', entreprise: 'Nova Logistique', lieu: 'Nanterre (92)', contrat: 'Alternance', rythme: '3 j entreprise / 2 j école', teletravail: 'Télétravail partiel', publiee: '19 nov.', initiales: 'N', competences: ['Python', 'SQL', 'Airflow', 'Snowflake'], description: "Vous concevez des flux ETL en Python et SQL qui alimentent l'entrepôt de données, avant sa migration vers Snowflake.", bg: 'linear-gradient(135deg,#1d4fa8 0%,#6f9ae6 100%)' },
-    { id: 'corail', titre: 'Développeur web', entreprise: 'Corail', lieu: 'Courbevoie (92)', contrat: 'Stage · 6 mois', rythme: 'À partir de février', teletravail: 'Sur site', publiee: '14 nov.', initiales: 'C', competences: ['Java', 'Angular', 'SQL', 'Git'], description: "Vous développez des fonctionnalités d'un portail client en Java et Angular, de la conception jusqu'à la mise en production.", bg: 'linear-gradient(135deg,#3672d6 0%,#7aa7ee 100%)' }
+  // Offres renvoyées par GET /api/v1/offres/recherche (vide tant qu'aucune recherche n'est faite).
+  var OFFERS = [];
+  var FONDS = [
+    'linear-gradient(135deg,#2a64cc 0%,#6f9ae6 100%)',
+    'linear-gradient(135deg,#1d4fa8 0%,#5a8de0 100%)',
+    'linear-gradient(135deg,#3672d6 0%,#9dbbea 100%)'
   ];
 
   var state = { index: 0, applied: [], skipped: [], history: [], busy: false };
@@ -188,6 +184,13 @@ input,select{font-family:inherit}
   var btnPostuler = document.getElementById('btn-postuler');
   var btnAnnuler = document.getElementById('btn-annuler');
   var btnRecommencer = document.getElementById('btn-recommencer');
+  var doneTitre = document.getElementById('done-titre');
+  var doneTexte = document.getElementById('done-texte');
+  var formRecherche = document.getElementById('form-recherche');
+  var selectMetier = document.getElementById('metier');
+  var champDepartement = document.getElementById('departement');
+  var btnRechercher = document.getElementById('btn-rechercher');
+  var resumeEl = document.getElementById('resume-recherche');
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -209,34 +212,32 @@ input,select{font-family:inherit}
     if (l) l.style.opacity = clamp(-dx / 120);
   }
 
+  // Une pastille bleue, seulement si la valeur existe.
+  function pastille(texte) {
+    return texte ? '<span style="padding:4px 12px;border-radius:999px;background:#e3edfc;color:#1d4fa8;font-size:12.5px;font-weight:600">' + esc(texte) + '</span>' : '';
+  }
+
   function cardHTML(o) {
-    var chips = o.competences.map(function (c) {
-      return '<span style="padding:4px 12px;border-radius:999px;background:#ffe9bf;color:#8a5a00;font-size:13px;font-weight:600">' + esc(c) + '</span>';
-    }).join('');
+    var lignes = o.entreprise && o.lieu ? '<strong style="color:#0f2a5c">' + esc(o.entreprise) + '</strong> · ' + esc(o.lieu)
+      : '<strong style="color:#0f2a5c">' + esc(o.entreprise || o.lieu || '') + '</strong>';
     return '' +
       '<div style="position:relative;flex:none;height:170px;background:' + o.bg + '">' +
         '<svg aria-hidden="true" viewBox="0 0 120 70" style="position:absolute;right:26px;top:58px;width:84px;transform:rotate(-10deg);opacity:.95"><path d="M2 38 L118 2 L82 68 L60 46 Z" fill="#fff"/><path d="M2 38 L60 46 L118 2 Z" fill="#dbe8fb"/><path d="M60 46 L82 68 L66 40 Z" fill="#b5ccf0"/></svg>' +
         '<span style="position:absolute;left:20px;top:18px;padding:5px 14px;border-radius:999px;background:#fff;color:#0f2a5c;font-size:13px;font-weight:700">' + esc(o.contrat) + '</span>' +
-        '<span style="position:absolute;right:20px;top:18px;padding:5px 14px;border-radius:999px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.7);color:#fff;font-size:13px;font-weight:600">Publiée le ' + esc(o.publiee) + '</span>' +
+        (o.publiee ? '<span style="position:absolute;right:20px;top:18px;padding:5px 14px;border-radius:999px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.7);color:#fff;font-size:13px;font-weight:600">Publiée le ' + esc(o.publiee) + '</span>' : '') +
         '<div aria-hidden="true" style="position:absolute;left:24px;bottom:-30px;display:flex;align-items:center;justify-content:center;width:68px;height:68px;border-radius:50%;background:#fff;box-shadow:0 8px 22px rgba(15,42,92,.2);font-family:\'Instrument Serif\',Georgia,serif;font-size:36px;color:#2a64cc">' + esc(o.initiales) + '</div>' +
         '<div class="stamp-r" aria-hidden="true" style="position:absolute;left:22px;top:72px;padding:6px 14px;border:3px solid #2fa77a;border-radius:12px;background:rgba(255,255,255,.92);color:#14573f;font-size:22px;font-weight:700;letter-spacing:.06em;transform:rotate(-12deg);opacity:0">POSTULER</div>' +
         '<div class="stamp-l" aria-hidden="true" style="position:absolute;right:20px;top:72px;padding:6px 14px;border:3px solid #d1493f;border-radius:12px;background:rgba(255,255,255,.92);color:#8a2a22;font-size:22px;font-weight:700;letter-spacing:.06em;transform:rotate(12deg);opacity:0">PASSER</div>' +
       '</div>' +
       '<div style="flex:1;min-height:0;box-sizing:border-box;padding:44px 24px 22px;display:flex;flex-direction:column;gap:12px">' +
         '<div>' +
-          '<h2 style="margin:0;font-family:\'Instrument Serif\',Georgia,serif;font-weight:400;font-size:34px;line-height:1.05;letter-spacing:-.01em">' + esc(o.titre) + '</h2>' +
-          '<div style="margin-top:4px;font-size:15px;color:#4a5f86"><strong style="color:#0f2a5c">' + esc(o.entreprise) + '</strong> · ' + esc(o.lieu) + '</div>' +
+          '<h2 style="margin:0;font-family:\'Instrument Serif\',Georgia,serif;font-weight:400;font-size:30px;line-height:1.05;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">' + esc(o.titre) + '</h2>' +
+          '<div style="margin-top:4px;font-size:15px;color:#4a5f86">' + lignes + '</div>' +
         '</div>' +
-        '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
-          '<span style="padding:4px 12px;border-radius:999px;background:#e3edfc;color:#1d4fa8;font-size:12.5px;font-weight:600">' + esc(o.rythme) + '</span>' +
-          '<span style="padding:4px 12px;border-radius:999px;background:#e3edfc;color:#1d4fa8;font-size:12.5px;font-weight:600">' + esc(o.teletravail) + '</span>' +
-        '</div>' +
-        '<div>' +
-          '<div style="margin-bottom:6px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#4a5f86">Compétences demandées</div>' +
-          '<div style="display:flex;flex-wrap:wrap;gap:8px">' + chips + '</div>' +
-        '</div>' +
-        '<p style="margin:0;font-size:15px;line-height:1.55;color:#35476b">' + esc(o.description) + '</p>' +
-        '<a href="#" style="margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;font-size:14.5px;font-weight:700;color:#1d4fa8;text-decoration:underline;text-underline-offset:3px">Voir l\'offre complète</a>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px">' + pastille(o.source) + '</div>' +
+        // La description peut être longue : on n'en montre que le début (le détail est sur offre.html)
+        '<p style="margin:0;font-size:15px;line-height:1.55;color:#35476b;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line">' + esc(o.description || 'Pas de description.') + '</p>' +
+        '<a href="offre.html?id=' + encodeURIComponent(o.id) + '" style="margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;font-size:14.5px;font-weight:700;color:#1d4fa8;text-decoration:underline;text-underline-offset:3px">Voir l\'offre complète</a>' +
       '</div>';
   }
 
@@ -309,6 +310,7 @@ input,select{font-family:inherit}
       var o = OFFERS[state.index];
       state.history.push({ id: o.id, dir: dir });
       if (dir === 'right') { state.applied.push(o.id); } else { state.skipped.push(o.id); }
+      enregistrerTri(o.id, dir === 'right' ? 'GARDEE' : 'PASSEE');
       state.index += 1;
       state.busy = false;
       render();
@@ -318,6 +320,7 @@ input,select{font-family:inherit}
   function undo() {
     if (state.busy || !state.history.length) return;
     var last = state.history.pop();
+    retirerTri(last.id);
     state.index -= 1;
     state.applied = state.applied.filter(function (id) { return id !== last.id; });
     state.skipped = state.skipped.filter(function (id) { return id !== last.id; });
@@ -345,7 +348,15 @@ input,select{font-family:inherit}
     actionsEl.hidden = done;
     doneEl.hidden = !done;
 
-    compteurEl.textContent = done ? 'Pile terminée' : 'Offre ' + (state.index + 1) + ' sur ' + OFFERS.length;
+    if (done) {
+      doneTitre.textContent = OFFERS.length === 0 ? 'Aucune offre' : 'Vous avez tout vu';
+      doneTexte.textContent = OFFERS.length === 0
+        ? "Aucune offre d'alternance pour cette recherche. Essayez un autre métier ou retirez le département."
+        : "Il n'y a plus d'offre pour cette recherche. Élargissez les filtres ou recommencez la pile.";
+      btnRecommencer.hidden = OFFERS.length === 0;
+    }
+    compteurEl.textContent = OFFERS.length === 0 ? 'Aucune offre'
+      : done ? 'Pile terminée' : 'Offre ' + (state.index + 1) + ' sur ' + OFFERS.length;
     nbPostulees.textContent = String(state.applied.length);
     nbPassees.textContent = String(state.skipped.length);
     btnAnnuler.disabled = state.history.length === 0;
@@ -375,7 +386,126 @@ input,select{font-family:inherit}
   btnAnnuler.addEventListener('click', undo);
   btnRecommencer.addEventListener('click', reset);
 
-  render();
+  // ----- Appels à l'API -----
+
+  // Glisser à droite = garder l'offre, à gauche = la passer (POST /api/v1/offres/tri).
+  // L'envoi se fait en arrière-plan : la carte suivante s'affiche sans attendre le serveur.
+  async function enregistrerTri(offreId, choix) {
+    try {
+      var reponse = await appelerApi('POST', '/api/v1/offres/tri', { offreId: offreId, choix: choix });
+      if (!reponse.ok && reponse.status !== 401) throw new Error();
+    } catch (e) {
+      messageEl.textContent = "Votre choix n'a pas pu être enregistré. Vérifiez votre connexion.";
+    }
+  }
+
+  // Bouton « Annuler » : supprime le choix enregistré (DELETE /api/v1/offres/{id}/tri).
+  async function retirerTri(offreId) {
+    try {
+      var reponse = await appelerApi('DELETE', '/api/v1/offres/' + encodeURIComponent(offreId) + '/tri');
+      if (!reponse.ok && reponse.status !== 401) throw new Error();
+    } catch (e) {
+      messageEl.textContent = "L'annulation n'a pas pu être enregistrée. Vérifiez votre connexion.";
+    }
+  }
+
+  var NOMS_SOURCES = { LA_BONNE_ALTERNANCE: 'La bonne alternance', LIEN: 'Importée par lien', FRANCE_TRAVAIL: 'France Travail' };
+
+  // "2026-11-18" -> "18 nov." (on découpe la chaîne pour éviter les décalages de fuseau horaire)
+  function dateCourte(iso) {
+    if (!iso) return '';
+    var m = iso.split('-');
+    return new Date(Number(m[0]), Number(m[1]) - 1, Number(m[2])).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  }
+
+  // Transforme une offre de l'API (OffreDetail) en carte.
+  function versCarte(offre, i) {
+    var nom = offre.entreprise || offre.titre;
+    return {
+      id: offre.id,
+      titre: offre.titre,
+      entreprise: offre.entreprise,
+      lieu: offre.lieu,
+      contrat: offre.typeContrat || 'Alternance',
+      publiee: dateCourte(offre.datePublication),
+      description: offre.description,
+      source: NOMS_SOURCES[offre.source] || offre.source,
+      initiales: Array.from(nom.trim())[0].toUpperCase(),
+      bg: FONDS[i % FONDS.length]
+    };
+  }
+
+  // Affiche un message à la place des cartes (chargement ou erreur).
+  function afficherAttente(texte) {
+    stackEl.innerHTML = '';
+    stackEl.hidden = true;
+    actionsEl.hidden = true;
+    doneEl.hidden = true;
+    messageEl.textContent = texte;
+  }
+
+  async function chargerMetiers() {
+    try {
+      var reponse = await appelerApi('GET', '/api/v1/offres/metiers');
+      if (!reponse.ok) throw new Error();
+      var metiers = await reponse.json();
+      selectMetier.innerHTML = '';
+      metiers.forEach(function (m) {
+        var option = document.createElement('option');
+        option.value = m.code;
+        option.textContent = m.libelle;
+        selectMetier.appendChild(option);
+      });
+      rechercher();
+    } catch (e) {
+      selectMetier.innerHTML = '<option value="">Indisponible</option>';
+      afficherAttente('Impossible de charger les métiers. Actualisez la page.');
+    }
+  }
+
+  async function rechercher() {
+    if (!formRecherche.reportValidity() || !selectMetier.value) return;
+    var parametres = new URLSearchParams({ metier: selectMetier.value });
+    var departement = champDepartement.value.trim().toUpperCase();
+    if (departement) parametres.set('departement', departement);
+
+    btnRechercher.disabled = true;
+    compteurEl.textContent = 'Recherche…';
+    resumeEl.textContent = '';
+    afficherAttente('Recherche des offres en cours…');
+    try {
+      var reponse = await appelerApi('GET', '/api/v1/offres/recherche?' + parametres);
+      if (reponse.status === 401) return; // appelerApi renvoie vers la page de connexion
+      if (!reponse.ok) {
+        var messages = {
+          400: 'Vérifiez les filtres : le département doit être un numéro, par exemple 92.',
+          502: 'La bonne alternance ne répond pas pour le moment. Réessayez plus tard.',
+          503: "La recherche d'offres n'est pas configurée sur ce serveur."
+        };
+        compteurEl.textContent = 'Recherche impossible';
+        afficherAttente(messages[reponse.status] || 'La recherche a échoué. Réessayez dans un instant.');
+        return;
+      }
+      var offres = await reponse.json();
+      OFFERS = offres.map(versCarte);
+      resumeEl.textContent = '· ' + OFFERS.length + ' offre' + (OFFERS.length > 1 ? 's' : '') +
+        ' pour votre recherche · Source : La bonne alternance';
+      reset();
+    } catch (e) {
+      compteurEl.textContent = 'Recherche impossible';
+      afficherAttente('Le serveur ne répond pas. Vérifiez votre connexion et réessayez.');
+    } finally {
+      btnRechercher.disabled = false;
+    }
+  }
+
+  formRecherche.addEventListener('submit', function (evenement) {
+    evenement.preventDefault();
+    rechercher();
+  });
+
+  afficherAttente('Chargement…');
+  chargerMetiers();
 })();
 </script>
 </body>

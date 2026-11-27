@@ -144,7 +144,10 @@ a:focus-visible,button:focus-visible{outline:3px solid #0f2a5c;outline-offset:3p
 
   fetch('/api/v1/offres/' + id, { headers: { Accept: 'application/json' } })
     .then(function (reponse) {
-      if (reponse.status === 404) {
+      if (reponse.status === 401) {
+        // Pas connecté (l'API exige une connexion depuis l'authentification de Kyrylo)
+        window.location.replace('/connexion.html');
+      } else if (reponse.status === 404) {
         afficherErreur("Cette offre n'existe pas ou a été supprimée.");
       } else if (!reponse.ok) {
         afficherErreur("Impossible de charger l'offre pour le moment. Réessayez plus tard.");

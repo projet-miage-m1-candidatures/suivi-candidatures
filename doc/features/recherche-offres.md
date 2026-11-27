@@ -109,7 +109,8 @@ Pour pouvoir ajouter d'autres sites plus tard, chaque source implémente une mê
       exposer la réponse brute ni la clé ; sans clé configurée, elle renvoie HTTP 503.
 - [x] Une offre trouvée deux fois (dans la même recherche ou dans deux recherches) n'est enregistrée qu'une fois.
 - [x] `GET /api/v1/offres/{id}` renvoie le détail d'une offre, et HTTP 404 si elle n'existe pas.
-- [ ] Garder une offre des résultats la fait apparaître dans « Mes offres » ; une offre passée n'y apparaît pas.
+- [x] Garder une offre des résultats la fait apparaître dans « Mes offres » (`GET /api/v1/offres?choix=GARDEE`) ;
+      une offre passée n'y apparaît pas.
 - [ ] Deux candidats qui gardent la même offre partagent une seule ligne dans `offre`.
 - [ ] Importer un lien d'un site qui fournit un `JobPosting` crée l'offre avec titre, entreprise et description.
 - [ ] Importer un lien sans données exploitables crée une offre avec l'URL seule.
@@ -117,7 +118,8 @@ Pour pouvoir ajouter d'autres sites plus tard, chaque source implémente une mê
 - [ ] Après une recherche, le formulaire suivant est prérempli avec les mêmes filtres.
 - [ ] Un lien qui n'est pas en `http`/`https`, ou qui vise une adresse interne (`localhost`, `127.0.0.1`,
       `192.168.x.x`, etc.), est refusé avec HTTP 400.
-- [ ] Un candidat ne voit et ne modifie que ses propres tris et préférences.
+- [x] Un candidat ne voit et ne modifie que ses propres tris (le candidat vient de la session, jamais de la page).
+- [ ] Un candidat ne voit et ne modifie que ses propres préférences.
 
 ### Limites
 
@@ -138,8 +140,9 @@ Pour pouvoir ajouter d'autres sites plus tard, chaque source implémente une mê
   (piste : Redis ou cache Spring si nécessaire).
 - **Pas de recherche automatique** ni d'alertes sur de nouvelles offres (piste pour plus tard, avec le Scheduler).
 - Le score de correspondance offre / profil relève de la feature *Adaptation du CV*.
-- Dépend de l'entité `Utilisateur` et de l'authentification (socle, Kyrylo). En attendant, le tri et les
-  préférences ne sont pas exposés dans l'API ; seule la consultation d'une offre l'est.
+- Le tri utilise le candidat connecté (`CandidatCourant`, authentification de Kyrylo). La clé étrangère de
+  `tri_offre.utilisateur_id` vers `utilisateur` reste à ajouter par une migration. Les préférences de recherche ne
+  sont pas encore exposées.
 
 ## 2. Bilan (à compléter en fin de feature)
 

@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.test.context.support.WithAnonymousUser;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,10 +25,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Teste la route de recherche avec la vraie base, mais sans appeler La bonne alternance :
  * le client est remplacé par un faux (MockitoBean) qui renvoie des offres choisies par le test.
+ * Les tests sont faits avec un candidat connecté (@WithMockUser), sauf celui qui vérifie le 401.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
+@WithMockUser
 class RechercheOffresControllerTest {
 
     @Autowired
@@ -103,5 +107,15 @@ class RechercheOffresControllerTest {
                 .andExpect(jsonPath("$", hasSize(MetierRecherche.values().length)))
                 .andExpect(jsonPath("$[0].code").value("DEVELOPPEMENT"))
                 .andExpect(jsonPath("$[0].libelle").value("Développement informatique"));
+    }
+
+    @Test
+    @WithAnonymousUser
+    void repond_401_sans_utilisateur_connecte() throws Exception {
+        mockMvc.perform(get("/api/v1/offres/recherche").param("metier", "DATA"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/offres/metiers"))
+                .andExpect(status().isUnauthorized());
+        verify(laBonneAlternance, never()).rechercher(any());
     }
 }
