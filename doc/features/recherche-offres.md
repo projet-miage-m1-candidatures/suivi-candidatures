@@ -64,7 +64,7 @@ api.apprentissage.beta.gouv.fr). Elle regroupe les offres d'alternance de La bon
    la même API.
 
 Pour pouvoir ajouter d'autres sites plus tard, chaque source implémente une même interface
-`SourceOffres` (pattern **Strategy**), et chaque façon d'importer un lien implémente `ImporteurOffre`.
+`SourceOffres` (pattern **Strategy**), et le téléchargement d'une page passe par l'interface `TelechargeurPage` (remplacée par un faux dans les tests).
 
 **Exemple** : recherche `metier=DEVELOPPEMENT`, `departement=75`
 → les offres d'alternance correspondantes (titre, entreprise, adresse, contrat, date, description, lien pour postuler).
@@ -81,7 +81,8 @@ Pour pouvoir ajouter d'autres sites plus tard, chaque source implémente une mê
   - `preferences_recherche` (`utilisateur_id`, `mots_cles`, `lieu`, `type_contrat`, `date_modification`).
 - **Back-end** :
   - `SourceOffres` (interface), `LaBonneAlternanceClient` (client de l'API), `MetierRecherche` (métiers et codes ROME) ;
-  - `ImporteurOffre` (interface), `ImporteurJsonLd` ;
+  - `VerificateurLien` (protection SSRF), `TelechargeurPage` (interface) et `TelechargeurPageHttp`,
+    `ExtracteurOffre` (lecture du `JobPosting` JSON-LD), `ImportOffreService` ;
   - `RechercheOffresService`, `OffreService` (enregistrement, doublons), `TriOffreService`,
     `PreferencesRechercheService` ;
   - validation des liens importés (voir Limites et sécurité).
@@ -112,12 +113,12 @@ Pour pouvoir ajouter d'autres sites plus tard, chaque source implémente une mê
 - [x] Garder une offre des résultats la fait apparaître dans « Mes offres » (`GET /api/v1/offres?choix=GARDEE`) ;
       une offre passée n'y apparaît pas.
 - [ ] Deux candidats qui gardent la même offre partagent une seule ligne dans `offre`.
-- [ ] Importer un lien d'un site qui fournit un `JobPosting` crée l'offre avec titre, entreprise et description.
-- [ ] Importer un lien sans données exploitables crée une offre avec l'URL seule.
-- [ ] Importer deux fois la même offre ne crée pas de doublon.
+- [x] Importer un lien d'un site qui fournit un `JobPosting` crée l'offre avec titre, entreprise et description.
+- [x] Importer un lien sans données exploitables crée une offre avec l'URL seule (titre « Offre sur <site> »).
+- [x] Importer deux fois la même offre ne crée pas de doublon.
 - [ ] Après une recherche, le formulaire suivant est prérempli avec les mêmes filtres.
-- [ ] Un lien qui n'est pas en `http`/`https`, ou qui vise une adresse interne (`localhost`, `127.0.0.1`,
-      `192.168.x.x`, etc.), est refusé avec HTTP 400.
+- [x] Un lien qui n'est pas en `http`/`https`, ou qui vise une adresse interne (`localhost`, `127.0.0.1`,
+      `192.168.x.x`, `169.254.169.254`, etc.), est refusé avec HTTP 400.
 - [x] Un candidat ne voit et ne modifie que ses propres tris (le candidat vient de la session, jamais de la page).
 - [ ] Un candidat ne voit et ne modifie que ses propres préférences.
 
@@ -135,7 +136,9 @@ Pour pouvoir ajouter d'autres sites plus tard, chaque source implémente une mê
   modifier. Une note personnelle sur une offre pourra être ajoutée plus tard dans `tri_offre`.
 - **Sécurité de l'import (OWASP, SSRF)** : le serveur télécharge une page choisie par l'utilisateur ; on n'accepte
   que `http`/`https`, on refuse les adresses internes et privées, on limite le temps de réponse et la taille de la
-  page, et on ne suit qu'un nombre limité de redirections (chacune revérifiée).
+  page (2 Mo), et on ne suit que 3 redirections au plus (chacune revérifiée). On refuse aussi les ports autres que
+  80/443 et les liens contenant un identifiant. Risque restant : le « DNS rebinding » (le nom de domaine change
+  d'adresse entre la vérification et le téléchargement), non traité dans cette version.
 - **Quotas** : pas de limite annoncée par La bonne alternance ; pas de cache dans cette version
   (piste : Redis ou cache Spring si nécessaire).
 - **Pas de recherche automatique** ni d'alertes sur de nouvelles offres (piste pour plus tard, avec le Scheduler).
