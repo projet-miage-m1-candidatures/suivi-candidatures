@@ -5,7 +5,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.test.context.support.WithAnonymousUser;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,19 +24,24 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Teste la route de recherche avec la vraie base, mais sans appeler La bonne alternance :
  * le client est remplacé par un faux (MockitoBean) qui renvoie des offres choisies par le test.
- * Les tests sont faits avec un candidat connecté (@WithMockUser), sauf celui qui vérifie le 401.
+ * Les tests sont faits avec un candidat connecté (@CandidatConnecte), sauf celui qui vérifie le 401.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
-@WithMockUser
+@CandidatConnecte(RechercheOffresControllerTest.CANDIDAT)
 class RechercheOffresControllerTest {
+
+    static final long CANDIDAT = 3001L;
 
     @Autowired
     private MockMvc mockMvc;
 
     @Autowired
     private OffreRepository offreRepository;
+
+    @Autowired
+    private TriOffreRepository triOffreRepository;
 
     @MockitoBean
     private LaBonneAlternanceClient laBonneAlternance;
@@ -140,5 +144,29 @@ class RechercheOffresControllerTest {
         mockMvc.perform(get("/api/v1/offres/metiers"))
                 .andExpect(status().isUnauthorized());
         verify(laBonneAlternance, never()).rechercher(any());
+    }
+
+    @Test
+    void ne_propose_plus_les_offres_deja_triees_par_le_candidat() throws Exception {
+        Offre gardee = offreRepository.save(offreTrouvee("LBA-G", "Déjà gardée"));
+        triOffreRepository.save(new TriOffre(CANDIDAT, gardee, ChoixTri.GARDEE));
+        when(laBonneAlternance.rechercher(any()))
+                .thenReturn(List.of(offreTrouvee("LBA-G", "Déjà gardée"), offreTrouvee("LBA-N", "Nouvelle")));
+
+        mockMvc.perform(get("/api/v1/offres/recherche").param("metier", "DATA"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].titre").value("Nouvelle"));
+    }
+
+    @Test
+    @CandidatConnecte(3002L)
+    void un_autre_candidat_voit_toujours_l_offre() throws Exception {
+        Offre gardee = offreRepository.save(offreTrouvee("LBA-G", "Déjà gardée"));
+        triOffreRepository.save(new TriOffre(CANDIDAT, gardee, ChoixTri.GARDEE));
+        when(laBonneAlternance.rechercher(any())).thenReturn(List.of(offreTrouvee("LBA-G", "Déjà gardée")));
+
+        mockMvc.perform(get("/api/v1/offres/recherche").param("metier", "DATA"))
+                .andExpect(jsonPath("$", hasSize(1)));
     }
 }

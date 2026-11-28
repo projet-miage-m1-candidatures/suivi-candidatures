@@ -46,6 +46,7 @@ api.apprentissage.beta.gouv.fr). Elle regroupe les offres d'alternance de La bon
    (`MetierRecherche` : développement, data, systèmes et réseaux, gestion de projet SI), qui correspond à plusieurs
    codes ROME, ainsi qu'un **département**. Tous les critères sont facultatifs. Le client `LaBonneAlternanceClient` appelle `GET /job/v1/search` et convertit la
    réponse en objets `Offre` de notre application : le reste du code ne dépend pas du format de La bonne alternance.
+   Les offres que le candidat a **déjà gardées ou passées ne lui sont plus proposées**.
    Les offres trouvées **sont enregistrées** dans la table `offre` (sans doublon, 100 au maximum par recherche) :
    elles ont ainsi un identifiant que la page de détail, le tri et l'analyse du CV peuvent utiliser.
 3. **Enregistrement et tri** : une offre vient d'une source externe, elle est donc **la même pour tous les
@@ -98,6 +99,7 @@ Pour pouvoir ajouter d'autres sites plus tard, chaque source implémente une mê
   - `DELETE /api/v1/offres/{id}/tri` : retirer mon tri ;
   - `GET` / `PUT /api/v1/offres/preferences` : lire ou modifier mes préférences de recherche.
 - **Interface** (HTML, CSS et JavaScript simples dans `src/main/resources/static`, qui appellent l'API REST) :
+  écran « Mes offres gardées » (`mes-offres.html` : liste, lien vers le détail et l'analyse, bouton « Retirer ») ;
   écran « Rechercher des offres » (formulaire prérempli avec les préférences, résultats paginés, boutons
   « Garder » et « Passer »), champ « Importer depuis un lien », écran « Mes offres » (liste, détail).
 
