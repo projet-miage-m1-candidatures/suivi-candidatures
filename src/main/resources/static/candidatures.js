@@ -284,3 +284,8 @@ async function demarrer() {
 	await chargerListe();
 }
 demarrer();
+
+// Retour arrière vers une page gardée en mémoire : on recharge la liste et les compteurs.
+window.addEventListener("pageshow", evenement => {
+	if (evenement.persisted) chargerListe();
+});

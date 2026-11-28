@@ -312,7 +312,49 @@ input,select{font-family:inherit}
       state.index += 1;
       state.busy = false;
       render();
+      if (dir === 'right') { enregistrerCandidature(o); }
     }, 280);
+  }
+
+  // Postuler crée la candidature côté serveur : elle apparaît dans « Mes candidatures »
+  // et dans le tableau de bord. Une offre déjà enregistrée pendant cette visite ne l'est pas deux fois
+  // (après « Annuler » puis « Postuler » à nouveau, par exemple).
+  var candidaturesCreees = {};
+
+  function enregistrerCandidature(o) {
+    if (candidaturesCreees[o.id]) return;
+    candidaturesCreees[o.id] = 'en-cours';
+    import('/api.js')
+      .then(function (module) {
+        return module.appelerApi('POST', '/api/v1/candidatures', {
+          intitule: o.titre,
+          entreprise: o.entreprise,
+          lieu: o.lieu,
+          descriptionOffre: o.description
+        });
+      })
+      .then(function (reponse) {
+        if (reponse.status === 401) return null;
+        if (!reponse.ok) {
+          return reponse.json().catch(function () { return {}; }).then(function (corps) {
+            throw new Error(corps.detail || 'Le serveur a refusé la candidature.');
+          });
+        }
+        return reponse.json();
+      })
+      .then(function (candidature) {
+        if (!candidature) { delete candidaturesCreees[o.id]; return; }
+        candidaturesCreees[o.id] = candidature.id;
+        messageEl.textContent = 'Candidature enregistrée : ' + o.titre + ' chez ' + o.entreprise
+          + '. Retrouvez-la dans « Mes candidatures ».';
+      })
+      .catch(function (erreur) {
+        delete candidaturesCreees[o.id];
+        state.applied = state.applied.filter(function (id) { return id !== o.id; });
+        state.history = state.history.filter(function (h) { return !(h.id === o.id && h.dir === 'right'); });
+        render();
+        messageEl.textContent = 'La candidature n\'a pas pu être enregistrée : ' + erreur.message;
+      });
   }
 
   function undo() {
@@ -322,6 +364,9 @@ input,select{font-family:inherit}
     state.applied = state.applied.filter(function (id) { return id !== last.id; });
     state.skipped = state.skipped.filter(function (id) { return id !== last.id; });
     render();
+    if (last.dir === 'right' && candidaturesCreees[last.id]) {
+      messageEl.textContent = 'La candidature déjà enregistrée reste dans « Mes candidatures ».';
+    }
   }
 
   function reset() {
