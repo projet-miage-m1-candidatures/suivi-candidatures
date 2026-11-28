@@ -196,12 +196,12 @@ class CvController {
 
 	record ReponseCv(Long id, String titre, LangueCv langue, ModeleCv modele, PoliceCv police,
 			CouleurCv couleur, TailleCv taille, InterligneCv interligne, Instant dateCreation,
-			Instant dateModification, ContenuCv contenu) {
+			Instant dateModification, Instant dateAmeliorationIa, ContenuCv contenu) {
 
 		static ReponseCv depuis(Cv cv) {
 			return new ReponseCv(cv.getId(), cv.getTitre(), cv.getLangue(), cv.getModele(), cv.getPolice(),
 					cv.getCouleur(), cv.getTaille(), cv.getInterligne(), cv.getDateCreation(), cv.getDateModification(),
-					cv.getContenu());
+					cv.getDateAmeliorationIa(), cv.getContenu());
 		}
 	}
 }

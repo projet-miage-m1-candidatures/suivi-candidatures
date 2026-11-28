@@ -12,7 +12,13 @@ record DemandeCv(
 		CouleurCv couleur,
 		TailleCv taille,
 		InterligneCv interligne,
-		@NotNull @Valid ContenuCv contenu) {
+		@NotNull @Valid ContenuCv contenu,
+		Boolean amelioreParIa) {
+
+	DemandeCv(String titre, LangueCv langue, ModeleCv modele, PoliceCv police, CouleurCv couleur,
+			TailleCv taille, InterligneCv interligne, ContenuCv contenu) {
+		this(titre, langue, modele, police, couleur, taille, interligne, contenu, null);
+	}
 
 	PoliceCv policeEffective() {
 		return police == null ? modele.policeParDefaut() : police;

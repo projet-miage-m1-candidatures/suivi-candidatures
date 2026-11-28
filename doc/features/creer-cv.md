@@ -115,6 +115,7 @@ Le candidat lance la relecture depuis le formulaire. Le navigateur enregistre d�
 La route exige une session et un jeton CSRF. Elle renvoie jusqu’à 15 propositions avec le champ
 concerné, son texte actuel, le texte proposé et une raison courte. Le candidat les examine section
 par section. Les choix acceptés suivent la sauvegarde habituelle du formulaire.
+La première sauvegarde avec `amelioreParIa: true` fixe `dateAmeliorationIa` pour l’étiquette « Amélioré avec l’IA » dans Mes CV, et les copies conservent cette date.
 
 Le serveur vérifie que le champ peut être modifié et que le texte actuel correspond toujours à la
 proposition. Un nombre absent du CV est remplacé par `[nombre]` pour que le candidat puisse le

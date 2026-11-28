@@ -57,7 +57,7 @@ class CvService {
 		DemandeCv copie = new DemandeCv(titreDeCopie(source.getTitre()), source.getLangue(),
 				source.getModele(), source.getPolice(), source.getCouleur(), source.getTaille(),
 				source.getInterligne(), source.getContenu());
-		return creer(candidatId, copie);
+		return cvs.save(new Cv(candidatId, copie, maintenant(), source.getDateAmeliorationIa()));
 	}
 
 	private Cv trouverPourEcriture(Long candidatId, Long id) {

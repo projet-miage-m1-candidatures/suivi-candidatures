@@ -322,7 +322,7 @@ class CvControllerTests {
 		long id = cv.path("id").asLong();
 		assertThat(id).isPositive();
 		assertThat(creation.headers().firstValue("Location")).contains(API_CV + "/" + id);
-		assertThat(cv.size()).isEqualTo(11);
+		assertThat(cv.size()).isEqualTo(12);
 		assertThat(cv.path("titre").asString()).isEqualTo(demande.titre());
 		assertThat(cv.path("langue").asString()).isEqualTo("FR");
 		assertThat(cv.path("modele").asString()).isEqualTo("MODERNE");
@@ -331,6 +331,7 @@ class CvControllerTests {
 		assertThat(cv.path("taille").asString()).isEqualTo("PETITE");
 		assertThat(cv.path("interligne").asString()).isEqualTo("SERRE");
 		assertThat(date(cv, "dateCreation")).isEqualTo(date(cv, "dateModification"));
+		assertThat(cv.path("dateAmeliorationIa").isNull()).isTrue();
 		JsonNode contenu = json.valueToTree(demande.contenu());
 		assertThat(cv.path("contenu")).isEqualTo(contenu);
 
@@ -343,6 +344,45 @@ class CvControllerTests {
 		assertThat(relu.path("contenu").path("identite").path("mobilite").asString())
 				.isEqualTo("Île-de-France et télétravail");
 		assertThat(listerCv(candidat)).containsExactly(cv);
+	}
+
+	@Test
+	void dateLeCvAmelioreDesLaCreationEtRenseigneLeDetailEtLaListe() throws Exception {
+		Navigateur candidat = connecter();
+		ObjectNode demande = json.valueToTree(exemple("CV amélioré"));
+		demande.put("amelioreParIa", true);
+
+		JsonNode cree = creerCv(candidat, demande);
+		assertThat(date(cree, "dateAmeliorationIa")).isEqualTo(date(cree, "dateModification"));
+		assertThat(lireCv(candidat, cree.path("id").asLong())).isEqualTo(cree);
+		assertThat(listerCv(candidat)).containsExactly(cree);
+	}
+
+	@Test
+	void fixeLaDateALaPremiereAmeliorationEtLaConserveAuxSauvegardesSuivantes() throws Exception {
+		Navigateur candidat = connecter();
+		ObjectNode demande = json.valueToTree(exemple("CV à améliorer"));
+		demande.put("amelioreParIa", false);
+		JsonNode cree = creerCv(candidat, demande);
+		assertThat(cree.path("dateAmeliorationIa").isNull()).isTrue();
+		long id = cree.path("id").asLong();
+
+		demande.put("amelioreParIa", true);
+		JsonNode ameliore = modifierCv(candidat, id, demande);
+		Instant premiereAmelioration = date(ameliore, "dateAmeliorationIa");
+		assertThat(premiereAmelioration).isEqualTo(date(ameliore, "dateModification"));
+		assertThat(premiereAmelioration).isAfter(date(cree, "dateCreation"));
+
+		JsonNode reameliore = modifierCv(candidat, id, demande);
+		assertThat(date(reameliore, "dateModification")).isAfter(premiereAmelioration);
+		assertThat(date(reameliore, "dateAmeliorationIa")).isEqualTo(premiereAmelioration);
+
+		demande.remove("amelioreParIa");
+		assertThat(date(modifierCv(candidat, id, demande), "dateAmeliorationIa")).isEqualTo(premiereAmelioration);
+
+		demande.put("amelioreParIa", false);
+		assertThat(date(modifierCv(candidat, id, demande), "dateAmeliorationIa")).isEqualTo(premiereAmelioration);
+		assertThat(date(lireCv(candidat, id), "dateAmeliorationIa")).isEqualTo(premiereAmelioration);
 	}
 
 	@Test
@@ -403,7 +443,9 @@ class CvControllerTests {
 	@Test
 	void dupliquePuisSupprimeLOriginalSansAffecterLaCopie() throws Exception {
 		Navigateur candidat = connecter();
-		JsonNode original = creerCv(candidat, exemple("Data engineer"));
+		ObjectNode demande = json.valueToTree(exemple("Data engineer"));
+		demande.put("amelioreParIa", true);
+		JsonNode original = creerCv(candidat, demande);
 		long id = original.path("id").asLong();
 		JsonNode copie = dupliquerCv(candidat, id);
 		long idCopie = copie.path("id").asLong();
@@ -415,6 +457,7 @@ class CvControllerTests {
 		}
 		assertThat(date(copie, "dateCreation")).isAfter(date(original, "dateCreation"));
 		assertThat(date(copie, "dateModification")).isEqualTo(date(copie, "dateCreation"));
+		assertThat(date(copie, "dateAmeliorationIa")).isEqualTo(date(original, "dateAmeliorationIa"));
 		HttpResponse<String> suppression = candidat.envoyerCv("DELETE", "/" + id, null);
 		assertThat(suppression.statusCode()).isEqualTo(204);
 		assertThat(suppression.body()).isEmpty();
@@ -687,6 +730,12 @@ class CvControllerTests {
 	private JsonNode creerCv(Navigateur candidat, Object demande) throws Exception {
 		HttpResponse<String> reponse = candidat.envoyerCv("POST", "", demande);
 		assertThat(reponse.statusCode()).as(reponse.body()).isEqualTo(201);
+		return json.readTree(reponse.body());
+	}
+
+	private JsonNode modifierCv(Navigateur candidat, long id, Object demande) throws Exception {
+		HttpResponse<String> reponse = candidat.envoyerCv("PUT", "/" + id, demande);
+		assertThat(reponse.statusCode()).as(reponse.body()).isEqualTo(200);
 		return json.readTree(reponse.body());
 	}
 

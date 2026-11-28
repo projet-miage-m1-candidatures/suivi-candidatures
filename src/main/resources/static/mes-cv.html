@@ -45,8 +45,12 @@ main.page>*{width:100%;max-width:1200px;margin-left:auto;margin-right:auto;box-s
 .barre{height:8px;border-radius:999px;background:#e3edfc;overflow:hidden}
 .barre span{display:block;height:100%;border-radius:inherit;background:#2a64cc}
 .etat-complet{display:flex;align-items:center;gap:8px;margin:0;font-size:14.5px;font-weight:600;color:#14573f}
-.etat-incomplet{margin:0;font-size:14px;line-height:1.5;color:#4a5f86}
-.etat-incomplet a{color:#1d4fa8;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+/* « Amélioré avec l'IA » à côté de « CV complet », sur la même ligne quand il y a la place */
+.etats{display:flex;align-items:center;gap:12px;white-space:nowrap} /* toujours une seule ligne */
+.etat-ia{display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border-radius:999px;background:#fff3c4;color:#5a3d00;font-size:13px;font-weight:700;line-height:1.45;white-space:nowrap}
+.etat-incomplet{display:flex;align-items:center;gap:8px;margin:0;font-size:14.5px;font-weight:600}
+.etat-incomplet a{color:#1d4fa8;text-decoration:underline;text-underline-offset:3px}
+.alerte-cv{display:inline-flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;border-radius:50%;background:#ffc933;color:#3d2a00;font-size:12.5px;font-weight:800;text-decoration:none}
 .miniature{display:block;position:relative;height:300px;overflow:hidden;border-radius:14px;border:1px solid #dbe6f7;background:#fff}
 .miniature:hover{opacity:1;border-color:#9dbbea}
 .miniature-page{position:absolute;top:0;left:0;width:794px;transform-origin:top left;pointer-events:none}
@@ -170,13 +174,17 @@ function progression(cv, lienModifier) {
 	const manquantes = SECTIONS.map((nom, etape) => ({ nom, etape })).filter(s => !sectionRemplie(contenu, s.etape));
 	const remplies = SECTIONS.length - manquantes.length;
 	const pourcentage = Math.round(remplies / SECTIONS.length * 100);
+	// Une seule ligne : le détail des sections manquantes est dans l'infobulle et à l'étape Vérification.
 	const etat = manquantes.length
-		? `<p class="etat-incomplet">À compléter : ${manquantes.map(s => `<a href="${lienModifier}&etape=${s.etape}">${s.nom}</a>`).join(", ")}</p>`
+		? `<p class="etat-incomplet"><span class="alerte-cv" aria-hidden="true">!</span><a href="${lienModifier}&etape=verification" title="Sections à compléter : ${manquantes.map(s => s.nom).join(", ")}">À compléter</a></p>`
 		: `<p class="etat-complet">${ICONE_OK}CV complet</p>`;
+	// Date enregistrée la première fois qu'une proposition de l'IA est acceptée (ou une version « en un clic » gardée).
+	const ia = cv.dateAmeliorationIa
+		? `<span class="etat-ia" title="Amélioré avec l'IA le ${formatDate.format(new Date(cv.dateAmeliorationIa))}">✦ Amélioré avec l'IA</span>` : "";
 	return `<div class="progression">
 <div class="progression-tete"><strong>${remplies}/${SECTIONS.length} sections remplies</strong><span>${pourcentage} %</span></div>
 <div class="barre" role="progressbar" aria-label="Sections remplies" aria-valuemin="0" aria-valuemax="${SECTIONS.length}" aria-valuenow="${remplies}"><span style="width:${pourcentage}%"></span></div>
-${etat}</div>`;
+<div class="etats">${etat}${ia}</div></div>`;
 }
 
 function carte(cv) {

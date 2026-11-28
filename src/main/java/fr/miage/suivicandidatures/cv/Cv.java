@@ -65,12 +65,20 @@ public class Cv {
 	@Column(name = "date_modification", nullable = false)
 	private Instant dateModification;
 
+	@Column(name = "date_amelioration_ia")
+	private Instant dateAmeliorationIa;
+
 	protected Cv() {
 	}
 
 	Cv(Long utilisateurId, DemandeCv demande, Instant maintenant) {
+		this(utilisateurId, demande, maintenant, null);
+	}
+
+	Cv(Long utilisateurId, DemandeCv demande, Instant maintenant, Instant dateAmeliorationIa) {
 		this.utilisateurId = utilisateurId;
 		this.dateCreation = maintenant;
+		this.dateAmeliorationIa = dateAmeliorationIa;
 		modifier(demande, maintenant);
 	}
 
@@ -84,6 +92,9 @@ public class Cv {
 		interligne = demande.interligneEffectif();
 		contenu = demande.contenu();
 		dateModification = maintenant;
+		if (dateAmeliorationIa == null && Boolean.TRUE.equals(demande.amelioreParIa())) {
+			dateAmeliorationIa = maintenant;
+		}
 	}
 
 	Long getId() {
@@ -128,5 +139,9 @@ public class Cv {
 
 	Instant getDateModification() {
 		return dateModification;
+	}
+
+	Instant getDateAmeliorationIa() {
+		return dateAmeliorationIa;
 	}
 }

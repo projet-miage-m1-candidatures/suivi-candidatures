@@ -22,7 +22,7 @@ main.page>*{width:100%;max-width:1280px;margin-left:auto;margin-right:auto;box-s
 .actions-tete{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .actions-tete .boutons{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
 .contenu-panneau{display:flex;flex-direction:column;gap:16px;min-width:0}
-.ia{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:20px 22px;border-radius:22px;background:linear-gradient(160deg,#fffaf0 0%,#fff3d1 100%);border:1.5px solid #f3dfa0;box-shadow:0 10px 30px rgba(15,42,92,.06)}
+.ia{display:flex;flex-direction:column;gap:12px;padding:20px 22px;border-radius:22px;background:linear-gradient(160deg,#fffaf0 0%,#fff3d1 100%);border:1.5px solid #f3dfa0;box-shadow:0 10px 30px rgba(15,42,92,.06)}
 .page-tete h1{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:34px;line-height:1;letter-spacing:-.015em;color:#0f2a5c}
 .colonnes{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:22px;align-items:start}
 .panneau{display:flex;flex-direction:column;gap:16px;min-width:0;padding:22px 24px;border-radius:24px;background:#fff;box-shadow:0 10px 30px rgba(15,42,92,.08)}
@@ -180,6 +180,43 @@ select:hover:not(:disabled){border-color:#9dbbea}
 @keyframes relecture{from{margin-left:0}to{margin-left:65%}}
 @media (prefers-reduced-motion:reduce){.attente-ia span{width:100%;animation:none;opacity:.5}}
 /* Aperçu en mode IA : proposition à revoir (pointillés) ou acceptée (vert). Jamais dans le PDF. */
+/* Deux façons d'améliorer : le bloc de Vérification et le menu de la pastille */
+.choix-ia{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;background:#fff;border:1.5px solid #f0d49a}
+.choix-ia.principal{border:2px solid #ffc933}
+.choix-ia>div{flex:1;min-width:0}
+.choix-ia strong{display:block;font-size:15px}
+.choix-ia span{font-size:13.5px;color:#4a5f86}
+.choix-ia .bouton{flex:none;white-space:nowrap}
+.etapes .reglage{position:relative}
+.etapes .menu-ia{left:auto;right:0;min-width:290px}
+.etapes .menu-ia button{flex-direction:column;align-items:flex-start;gap:2px;min-height:0;padding:10px 12px;border-radius:10px;background:transparent;color:#0f2a5c;font-size:14.5px;font-weight:700;white-space:normal;text-align:left}
+.etapes .menu-ia button:hover{background:#f1f6fd}
+.etapes .menu-ia button span{font-size:12.5px;font-weight:500;color:#4a5f86}
+.etapes .etape-ia>button svg{transition:transform .15s}
+.etapes .etape-ia>button[aria-expanded=true] svg{transform:rotate(180deg)}
+/* Améliorer en un clic : barre d'actions, puis les deux versions côte à côte */
+.barre-un-clic{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:22px;background:#fff;border:1.5px solid #f3dfa0;box-shadow:0 6px 20px rgba(15,42,92,.06)}
+.barre-un-clic .resume-un-clic{flex:1 1 220px;font-size:14px;color:#33476b}
+.note-un-clic{margin:-6px 4px 0;font-size:13px;color:#4a5f86}
+.comparaison{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.colonne-comparaison{display:flex;flex-direction:column;gap:12px;min-width:0}
+.colonne-comparaison h2{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:26px}
+.tete-comparaison{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:0 4px}
+.tete-comparaison p{margin:0;font-size:13.5px;color:#4a5f86}
+.legende{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#4a5f86}
+.legende i{width:12px;height:12px;border-radius:3px;background:#d6f0e1}
+.legende i+i,.legende .pointilles{width:14px;height:0;border-radius:0;background:none;border-bottom:2px dotted #e09a12}
+.attente-un-clic{display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:32px;background:#fff;box-shadow:0 12px 32px rgba(15,42,92,.16);font-size:15px;color:#7d8aa3;text-align:center}
+.cadre-feuille.estompe{opacity:.45}
+.chiffres-un-clic{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 18px;border-radius:18px;background:#fffaf0;border:1.5px solid #f0d49a}
+.chiffres-un-clic>div{flex:1 1 360px;min-width:0;font-size:13.5px;color:#4a5f86}
+.chiffres-un-clic strong{display:block;font-size:14.5px;color:#0f2a5c}
+.copie-creee{display:flex;align-items:flex-start;gap:10px;margin:0;padding:12px 14px;border-radius:14px;background:#eef8f2;border:1.5px solid #bfe3cf;color:#14573f;font-size:14px}
+.barre-un-clic .mode{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:999px;background:#ffc933;font-size:13.5px;font-weight:700;white-space:nowrap}
+.alerte-ronde{display:flex;align-items:center;justify-content:center;flex:none;width:26px;height:26px;border-radius:50%;background:#ffc933;color:#3d2a00;font-weight:800}
+.copie-creee svg{flex:none;margin-top:1px}
+.copie-creee a{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+@media (max-width:1100px){.comparaison{grid-template-columns:minmax(0,1fr)}}
 mark.ia-attente{background:#fffaf0;color:inherit;border-bottom:2px dotted #e09a12}
 mark.ia-acceptee{background:#d6f0e1;color:inherit}
 </style>
@@ -240,6 +277,23 @@ mark.ia-acceptee{background:#d6f0e1;color:inherit}
 
 <ol class="etapes" data-etapes aria-label="Étapes"></ol>
 
+<!-- Améliorer en un clic : remplace la barre d'étapes et les deux colonnes pendant la comparaison -->
+<div class="barre-un-clic" data-barre-un-clic hidden></div>
+<p class="note-un-clic" data-note-un-clic hidden></p>
+<div class="comparaison" data-comparaison hidden>
+<section class="colonne-comparaison" aria-labelledby="titre-origine">
+<div class="tete-comparaison"><div><h2 id="titre-origine">Version d'origine</h2><p data-sous-titre-origine></p></div></div>
+<div class="cadre-feuille" data-cadre-origine><div class="feuille"><div class="fonds" aria-hidden="true"></div><article></article></div></div>
+</section>
+<section class="colonne-comparaison" aria-labelledby="titre-ameliore">
+<div class="tete-comparaison"><div><h2 id="titre-ameliore">Version améliorée</h2><p data-sous-titre-ameliore></p></div>
+<span class="legende"><i></i>modifié<i></i>chiffre à compléter</span></div>
+<div class="attente-un-clic" data-attente-un-clic hidden>La version améliorée apparaîtra ici.</div>
+<div class="cadre-feuille" data-cadre-ameliore><div class="feuille"><div class="fonds" aria-hidden="true"></div><article></article></div></div>
+</section>
+</div>
+<div class="chiffres-un-clic" data-chiffres-un-clic hidden></div>
+
 <div class="colonnes">
 <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
 <section class="panneau">
@@ -258,7 +312,7 @@ mark.ia-acceptee{background:#d6f0e1;color:inherit}
 <button type="button" class="bouton bouton-jaune" data-pdf>Télécharger le PDF</button></div>
 <div class="reglages" data-reglages></div>
 </div>
-<div class="bureau"><div class="cadre-feuille" data-cadre><div class="feuille" data-feuille><div data-fonds aria-hidden="true"></div><article></article></div></div></div>
+<div class="bureau"><div class="cadre-feuille" data-cadre><div class="feuille" data-feuille><div class="fonds" data-fonds aria-hidden="true"></div><article></article></div></div></div>
 </aside>
 </div>
 
@@ -296,6 +350,9 @@ const etat = {
 	descriptions: new Set(), // expériences dont la zone « Description » est ouverte
 	pages: 1, // nombre de pages de l'aperçu, pour le conseil de Vérification
 	ia: null, // mode « Améliorer avec l'IA » : { chargement } puis { section, propositions }
+	unClic: null, // « Améliorer en un clic » : { chargement, version } puis { version, contenu, appliquees, chiffres, propositions }
+	copie: null, // { origine, titre } après « Garder cette version »
+	chiffres: null, // propositions avec [nombre] laissées de côté par « en un clic », à compléter dans la copie
 };
 let minuteur;
 
@@ -536,7 +593,9 @@ function panneauVerification() {
 	const total = ETAPES.length - 1;
 	const remplies = ETAPES.slice(0, total).filter((_, i) => sectionRemplie(c, i)).length;
 	const pourcentage = Math.round(remplies / total * 100);
-	return `<h2>Vérification</h2>
+	const copie = etat.copie ? `<p class="copie-creee" role="status">${ICONE_OK}<span><strong>Copie créée : « ${echapper(etat.copie.titre)} ».</strong>
+Votre CV « ${echapper(etat.copie.origine)} » n'a pas changé. <a href="mes-cv.html">Voir mes CV</a></span></p>` : "";
+	return `<h2>Vérification</h2>${copie}
 <div class="bilan"><div class="bilan-tete"><strong>${remplies}/${total} sections remplies</strong><span>${pourcentage} %</span></div>
 <div class="barre" role="progressbar" aria-label="Sections remplies" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${remplies}"><span style="width:${pourcentage}%"></span></div></div>
 <p class="aide" style="margin:0">Relisez chaque section, choisissez la mise en page dans l'aperçu, puis téléchargez le PDF.</p>
@@ -560,9 +619,24 @@ ${conseils.length
 		? `<p class="aide">Facultatifs : vous pouvez télécharger votre CV sans les suivre.</p><ul class="a-completer">${conseils.map(p => `<li><span>${echapper(p.texte)}</span><button type="button" class="bouton bouton-petit" ${p.action}>${p.bouton}</button></li>`).join("")}</ul>`
 		: `<p class="tout-bon">${ICONE_OK}Votre CV suit tous nos conseils.</p>`}
 </section>
-<section class="ia" aria-labelledby="titre-ia"><div style="flex:1 1 240px;min-width:0"><h3 id="titre-ia"><span aria-hidden="true">✦</span>Améliorer avec l'IA</h3>
-<p class="aide" style="margin:4px 0 0">L'IA relit votre CV section par section et propose de meilleures formulations, sans inventer d'informations : un chiffre qu'elle ne connaît pas reste à compléter. Vous acceptez ou refusez chaque proposition. Le contenu du CV est envoyé à l'IA d'OpenAI.</p></div>
-<button type="button" class="bouton bouton-jaune" data-ameliorer-ia>Améliorer avec l'IA</button></section>`;
+${blocIa()}`;
+}
+
+// Deux façons d'améliorer, plus les suggestions « en un clic » qui attendent encore un chiffre.
+function blocIa() {
+	const chiffres = (etat.chiffres ?? []).filter(p => texteActuel(p.chemin) === p.avant);
+	const n = chiffres.length;
+	const aCompleter = n ? `<div class="choix-ia principal"><div><strong>${pluriel(n, "suggestion")} ${n > 1 ? "attendent" : "attend"} un chiffre</strong>
+<span>${chiffres.map(p => `« ${echapper(p.avant)} »`).join(", ")}</span></div>
+<button type="button" class="bouton bouton-jaune" data-completer-chiffres>Compléter</button></div>` : "";
+	return `<section class="ia" aria-labelledby="titre-ia"><h3 id="titre-ia"><span aria-hidden="true">✦</span>Améliorer avec l'IA</h3>
+<p class="aide" style="margin:0">L'IA relit tout votre CV et propose des formulations plus claires, sans inventer d'informations. Le contenu du CV est envoyé à l'IA d'OpenAI.</p>
+${aCompleter}
+<div class="choix-ia"><div><strong>Section par section</strong><span>Vous acceptez ou refusez chaque proposition.</span></div>
+<button type="button" class="bouton" data-ameliorer-ia="guide">Relire</button></div>
+<div class="choix-ia${n ? "" : " principal"}"><div><strong>En un clic</strong><span>Tout le CV d'un coup. Vous comparez avant et après, puis vous gardez une copie : ce CV ne change pas.</span></div>
+<button type="button" class="bouton${n ? "" : " bouton-jaune"}" data-ameliorer-ia="un-clic">En un clic</button></div>
+</section>`;
 }
 
 // Même ordre que ETAPES et que les sections du CV.
@@ -578,15 +652,21 @@ const NOMBRE = /\[nombre\]/g;
 const STATUTS_IA = { attente: "À revoir", acceptee: "Acceptée", refusee: "Refusée", perimee: "Ne s'applique plus" };
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
-function texteActuel(chemin) {
-	const valeur = lire(`contenu.${chemin}`);
+// Lit ou écrit un texte proposé par l'IA dans un contenu de CV (celui affiché, ou la version « en un clic »).
+function texteDans(contenu, chemin) {
+	const valeur = chemin.split(".").reduce((objet, cle) => objet?.[cle], contenu);
 	return Array.isArray(valeur) ? valeur.join(", ") : valeur;
 }
 
-function ecrireTexte(chemin, texte) {
-	const liste = Array.isArray(lire(`contenu.${chemin}`));
-	ecrire(`contenu.${chemin}`, liste ? texte.split(",").map(t => t.trim()).filter(Boolean) : texte);
+function ecrireDans(contenu, chemin, texte) {
+	const cles = chemin.split(".");
+	const derniere = cles.pop();
+	const parent = cles.reduce((objet, cle) => objet[cle], contenu);
+	parent[derniere] = Array.isArray(parent[derniere]) ? texte.split(",").map(t => t.trim()).filter(Boolean) : texte;
 }
+
+const texteActuel = chemin => texteDans(etat.cv.contenu, chemin);
+const ecrireTexte = (chemin, texte) => ecrireDans(etat.cv.contenu, chemin, texte);
 
 // Où se trouve le texte dans le CV, en clair : « Stagiaire data · Nordlys », « Résumé »…
 function lieuProposition(chemin) {
@@ -697,16 +777,38 @@ function marquer(racine, texte, classe) {
 	}
 }
 
+const RIEN_A_AMELIORER = "L'IA n'a rien trouvé à améliorer : votre CV est déjà bien rédigé.";
+
+// Un seul appel pour les deux façons d'améliorer. On ne garde que ce qui correspond encore au CV affiché,
+// dans l'ordre des sections.
+async function demanderPropositions() {
+	const { propositions = [] } = await proposerAmeliorations(etat.cv.id);
+	return propositions
+		.filter(p => CHEMINS_IA.test(p?.chemin ?? "") && texteActuel(p.chemin) === p.avant && rempli(p.apres) && p.apres !== p.avant)
+		.map(p => ({ chemin: p.chemin, avant: p.avant, apres: p.apres, raison: p.raison ?? "", section: SECTION_IA[p.chemin.split(".")[0]] }))
+		.sort((a, b) => a.section - b.section);
+}
+
+// Relecture guidée sur des propositions déjà reçues (après l'appel, ou depuis « en un clic »).
+function ouvrirRelecture(propositions) {
+	const retenues = propositions.filter(p => texteActuel(p.chemin) === p.avant)
+		.map(p => ({ chemin: p.chemin, avant: p.avant, apres: p.apres, raison: p.raison, section: p.section, statut: "attente", chiffres: [] }));
+	etat.ia = retenues.length ? { section: retenues[0].section, propositions: retenues } : null;
+	afficherPanneau();
+	afficherApercu();
+	if (!retenues.length) notifier(RIEN_A_AMELIORER);
+}
+
 async function demarrerIa() {
-	if (etat.ia || !(await sauvegarderMaintenant())) return; // l'IA relit le CV enregistré
+	if (etat.ia || etat.unClic || !(await sauvegarderMaintenant())) return; // l'IA relit le CV enregistré
 	const demande = { chargement: true };
 	etat.ia = demande;
 	fermerMenus();
 	afficherPanneau();
 	window.scrollTo({ top: 0, behavior: "smooth" });
-	let propositions = [];
+	let retenues;
 	try {
-		({ propositions = [] } = await proposerAmeliorations(etat.cv.id));
+		retenues = await demanderPropositions();
 	} catch (erreur) {
 		if (etat.ia !== demande) return;
 		etat.ia = null;
@@ -715,20 +817,208 @@ async function demarrerIa() {
 		return;
 	}
 	if (etat.ia !== demande) return; // relecture annulée entre-temps
-	// On ne garde que ce qui correspond encore au CV affiché, dans l'ordre des sections.
-	const retenues = propositions
-		.filter(p => CHEMINS_IA.test(p?.chemin ?? "") && texteActuel(p.chemin) === p.avant && rempli(p.apres) && p.apres !== p.avant)
-		.map(p => ({ chemin: p.chemin, avant: p.avant, apres: p.apres, raison: p.raison ?? "", section: SECTION_IA[p.chemin.split(".")[0]], statut: "attente", chiffres: [] }))
-		.sort((a, b) => a.section - b.section);
-	if (!retenues.length) {
-		etat.ia = null;
-		afficherPanneau();
-		notifier("L'IA n'a rien trouvé à améliorer : votre CV est déjà bien rédigé.");
+	ouvrirRelecture(retenues);
+}
+
+// ----- Améliorer en un clic -----
+// Même appel que la relecture guidée. La page applique d'un coup les propositions qui n'attendent pas de chiffre,
+// montre les deux versions côte à côte, et « Garder cette version » crée une copie : le CV d'origine ne change pas.
+
+const titreCopie = () => `${etat.cv.titre.trim()} (amélioré)`;
+const ETAPES_UN_CLIC = ["Lecture de votre CV", "Recherche des formulations à améliorer", "Vérification des faits et des chiffres", "Préparation de la version améliorée"];
+const COCHE_FENETRE = `<svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>`;
+let minuteurUnClic;
+
+// Même fenêtre que l'import (styles de cv-import.css) : la durée réelle est inconnue, la barre avance vite
+// puis ralentit, et n'atteint 100 % qu'à la réponse.
+function fenetreUnClic() {
+	let fenetre = $("[data-fenetre-un-clic]");
+	if (fenetre) return fenetre;
+	fenetre = document.createElement("dialog");
+	fenetre.className = "fenetre-import";
+	fenetre.dataset.fenetreUnClic = "";
+	fenetre.setAttribute("aria-labelledby", "titre-un-clic");
+	fenetre.innerHTML = `<h2 id="titre-un-clic">Améliorer en un clic</h2>
+<p class="message-analyse" data-message-un-clic></p>
+<div class="progression-import" role="progressbar" aria-label="Préparation de la version améliorée" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-progression-un-clic></span></div>
+<p class="pourcentage-import" data-pourcentage-un-clic>0 %</p>
+<ol class="etapes-import" data-etapes-un-clic></ol>
+<p class="note-import">Étapes indicatives. Rien n'est enregistré tant que vous ne gardez pas cette version.</p>
+<div class="actions-import"><button type="button" class="bouton-import" data-annuler-generation>Annuler</button></div>`;
+	fenetre.addEventListener("cancel", evenement => { // touche Échap
+		evenement.preventDefault();
+		annulerGeneration();
+	});
+	document.body.append(fenetre);
+	return fenetre;
+}
+
+function afficherProgression(pourcent) {
+	const fenetre = fenetreUnClic();
+	fenetre.querySelector("[data-progression-un-clic]").style.width = `${pourcent}%`;
+	fenetre.querySelector("[data-pourcentage-un-clic]").textContent = `${pourcent} %`;
+	fenetre.querySelector("[role=progressbar]").setAttribute("aria-valuenow", String(pourcent));
+	const etape = pourcent >= 100 ? ETAPES_UN_CLIC.length : pourcent >= 70 ? 3 : pourcent >= 40 ? 2 : pourcent >= 10 ? 1 : 0;
+	fenetre.querySelector("[data-etapes-un-clic]").innerHTML = ETAPES_UN_CLIC.map((texte, i) =>
+		`<li class="${i < etape ? "faite" : i === etape ? "en-cours" : ""}"><span class="marque-import">${i < etape ? COCHE_FENETRE : ""}</span>${texte}</li>`).join("");
+}
+
+function ouvrirFenetreUnClic(autreVersion) {
+	const fenetre = fenetreUnClic();
+	fenetre.querySelector("[data-message-un-clic]").textContent = autreVersion
+		? "L'IA prépare une autre version de votre CV. Cela prend environ 15 secondes."
+		: "L'IA relit votre CV et prépare une version améliorée. Cela prend environ 15 secondes.";
+	const debut = performance.now();
+	afficherProgression(0);
+	clearInterval(minuteurUnClic);
+	minuteurUnClic = setInterval(() => {
+		const secondes = (performance.now() - debut) / 1000;
+		afficherProgression(Math.min(95, Math.round(95 * (1 - Math.exp(-secondes / 9)))));
+	}, 200);
+	if (!fenetre.open) fenetre.showModal();
+}
+
+async function fermerFenetreUnClic({ termine = false } = {}) {
+	clearInterval(minuteurUnClic);
+	const fenetre = $("[data-fenetre-un-clic]");
+	if (!fenetre?.open) return;
+	if (termine) { // on montre 100 % un court instant, puis la nouvelle version apparaît
+		afficherProgression(100);
+		await new Promise(resoudre => setTimeout(resoudre, 400));
+	}
+	fenetre.close();
+}
+
+// « Annuler » dans la fenêtre : on revient à la version affichée avant (ou on quitte « en un clic »).
+function annulerGeneration() {
+	if (etat.unClic?.chargement) revenirA(etat.unClic.precedente);
+	else fermerFenetreUnClic();
+}
+
+async function demarrerUnClic() {
+	if (etat.ia || etat.unClic?.chargement || etat.unClic?.enregistrement || !(await sauvegarderMaintenant())) return;
+	fermerMenus();
+	const precedente = etat.unClic; // « Générer une autre version » : on la garde en cas d'échec ou d'annulation
+	const demande = { chargement: true, version: (precedente?.version ?? 0) + 1, precedente };
+	etat.unClic = demande;
+	afficherUnClic();
+	ouvrirFenetreUnClic(Boolean(precedente));
+	window.scrollTo({ top: 0, behavior: "smooth" });
+	let retenues;
+	try {
+		retenues = await demanderPropositions();
+	} catch (erreur) {
+		if (etat.unClic !== demande) return;
+		revenirA(precedente);
+		notifier(erreur.message || "L'IA n'a pas pu améliorer votre CV. Réessayez dans un instant.");
 		return;
 	}
-	etat.ia = { section: retenues[0].section, propositions: retenues };
-	afficherPanneau();
-	afficherApercu();
+	if (etat.unClic !== demande) return; // annulé entre-temps
+	const contenu = structuredClone(etat.cv.contenu);
+	const appliquees = [];
+	const chiffres = [];
+	for (const p of retenues) {
+		if (p.apres.includes("[nombre]")) chiffres.push(p);
+		else if (texteDans(contenu, p.chemin) === p.avant) { // une seule proposition par texte
+			ecrireDans(contenu, p.chemin, p.apres);
+			appliquees.push(p);
+		}
+	}
+	if (!appliquees.length) {
+		revenirA(precedente);
+		if (precedente) notifier("L'IA n'a pas proposé d'autre version. Réessayez dans un instant.");
+		else if (chiffres.length) ouvrirRelecture(chiffres); // tout attend un chiffre : on les complète une par une
+		else notifier(RIEN_A_AMELIORER);
+		return;
+	}
+	await fermerFenetreUnClic({ termine: true });
+	if (etat.unClic !== demande) return;
+	etat.unClic = { version: demande.version, contenu, appliquees, chiffres, propositions: retenues };
+	afficherUnClic();
+}
+
+function revenirA(precedente) {
+	fermerFenetreUnClic();
+	etat.unClic = precedente ?? null;
+	afficherUnClic();
+	if (!precedente) afficherApercu();
+}
+
+function quitterUnClic() {
+	revenirA(null);
+}
+
+async function garderVersion() {
+	const u = etat.unClic;
+	if (!u?.contenu || u.enregistrement) return;
+	u.enregistrement = true;
+	afficherUnClic();
+	const origine = etat.cv.titre.trim();
+	const { langue, modele, police, couleur, taille, interligne } = etat.cv;
+	const copie = { titre: titreCopie(), langue, modele, police, couleur, taille, interligne, contenu: u.contenu, amelioreParIa: true };
+	try {
+		const { id } = await creerCv(copie);
+		etat.cv = { ...copie, id };
+		history.replaceState(null, "", `?id=${id}`);
+		etat.copie = { origine, titre: copie.titre };
+		etat.chiffres = u.chiffres.length ? u.chiffres : null; // leur texte d'origine est resté tel quel dans la copie
+		etat.unClic = null;
+		etat.etape = ETAPES.length - 1;
+		afficherEnTete();
+		afficherUnClic();
+		afficherPanneau();
+		afficherApercu();
+		afficherStatut(`Sauvegarde automatique · ${FORMAT_SAUVEGARDE.format(new Date())}`, "ok");
+		window.scrollTo({ top: 0, behavior: "smooth" });
+	} catch (erreur) {
+		u.enregistrement = false;
+		afficherUnClic();
+		notifier(erreur.message || "La copie n'a pas pu être créée. Réessayez.");
+	}
+}
+
+function afficherUnClic() {
+	const u = etat.unClic;
+	$("[data-etapes]").hidden = Boolean(u);
+	$(".colonnes").hidden = Boolean(u);
+	["[data-barre-un-clic]", "[data-note-un-clic]", "[data-comparaison]"].forEach(zone => { $(zone).hidden = !u; });
+	$("[data-chiffres-un-clic]").hidden = !u || Boolean(u.chargement) || !u.chiffres.length;
+	if (!u) return;
+
+	const titre = etat.cv.titre.trim();
+	const occupe = u.chargement || u.enregistrement ? " disabled" : "";
+	const sections = new Set(u.appliquees?.map(p => p.section)).size;
+	const resumeVersion = u.chargement ? `L'IA prépare la version ${u.version}…`
+		: `Version ${u.version} · ${pluriel(u.appliquees.length, "modification")} dans ${pluriel(sections, "section")}`;
+	$("[data-barre-un-clic]").innerHTML = `<span class="mode">✦ Améliorer en un clic</span><span class="resume-un-clic" role="status">${resumeVersion}</span>
+<button type="button" class="lien" style="align-self:center" data-quitter-un-clic>Annuler</button>
+<button type="button" class="bouton" data-autre-version${occupe}>↻ Générer une autre version</button>
+<button type="button" class="bouton bouton-jaune" data-garder-version${occupe}>${u.enregistrement ? "Création de la copie…" : "Garder cette version"}</button>`;
+	$("[data-note-un-clic]").textContent = `« Garder cette version » crée une copie « ${titreCopie()} ». Votre CV « ${titre} » ne change pas.`;
+	$("[data-sous-titre-origine]").textContent = `Votre CV « ${titre} », tel qu'il est enregistré`;
+	// Pendant une nouvelle génération, la version précédente reste affichée, estompée.
+	const affichee = u.chargement ? u.precedente : u;
+	$("[data-sous-titre-ameliore]").textContent = u.chargement ? `Version ${u.version} en préparation` : `Version ${u.version} · rien n'est encore enregistré`;
+
+	mettreEnPage($("[data-cadre-origine]"), etat.cv);
+	const cadre = $("[data-cadre-ameliore]");
+	cadre.hidden = !affichee;
+	cadre.classList.toggle("estompe", Boolean(u.chargement));
+	$("[data-attente-un-clic]").hidden = Boolean(affichee);
+	if (affichee) {
+		mettreEnPage(cadre, { ...etat.cv, contenu: affichee.contenu }, article => {
+			affichee.appliquees.forEach(p => marquer(article, texteDans(affichee.contenu, p.chemin), "ia-acceptee"));
+			affichee.chiffres.forEach(p => marquer(article, p.avant, "ia-attente"));
+		});
+	}
+	ajusterAttente();
+	if (!u.chargement && u.chiffres.length) {
+		const n = u.chiffres.length;
+		$("[data-chiffres-un-clic]").innerHTML = `<span class="alerte-ronde" aria-hidden="true">!</span>
+<div><strong>${n > 1 ? `${n} suggestions nécessitent un chiffre : elles ne sont pas appliquées.` : "1 suggestion nécessite un chiffre : elle n'est pas appliquée."}</strong>
+${u.chiffres.map(p => `« ${echapper(p.avant)} »`).join(", ")}. Vous pourrez ${n > 1 ? "les" : "la"} compléter après avoir gardé cette version.</div>
+<button type="button" class="bouton" data-revoir-une-par-une>Revoir une par une</button>`;
+	}
 }
 
 function quitterIa() {
@@ -822,7 +1112,10 @@ function afficherEtapes() {
 		const titre = i < derniere ? (remplie ? " (remplie)" : " (à compléter)")
 			: remplie ? " (toutes les sections sont remplies)" : ` (${manquantes} section${manquantes > 1 ? "s" : ""} à compléter)`;
 		return `<li${classe}${courante}><button type="button" data-aller="${i}" title="${nom}${titre}">${marque}${nom}</button></li>`;
-	}).join("") + `<li class="etape-ia"><button type="button" data-ameliorer-ia title="Relecture du CV par l'IA, section par section">✦ Améliorer avec l'IA</button></li>`;
+	}).join("") + `<li class="etape-ia reglage"><button type="button" data-menu="ia" aria-haspopup="true" aria-expanded="false">✦ Améliorer avec l'IA${CHEVRON}</button>
+<div class="menu-reglage menu-ia" role="menu" aria-label="Améliorer avec l'IA" hidden>
+<button type="button" role="menuitem" data-ameliorer-ia="guide">Section par section<span>Vous acceptez ou refusez chaque proposition.</span></button>
+<button type="button" role="menuitem" data-ameliorer-ia="un-clic">En un clic<span>Comparez avant et après, puis gardez une copie.</span></button></div></li>`;
 }
 
 // ----- Barre de réglages de l'aperçu : Modèle, Couleur, Police, Taille, Langue -----
@@ -925,27 +1218,45 @@ function paginer(article) {
 	return Math.max(1, Math.floor(Math.max(0, finTexte - 1) / pas) + 1);
 }
 
-function afficherPages() {
-	const feuille = $("[data-feuille]");
-	const pages = paginer(feuille.querySelector("article"));
+// Pagine un aperçu en feuilles A4 et le met à l'échelle de son cadre. Avec un CV, l'aperçu est d'abord redessiné.
+function mettreEnPage(cadre, cv, marquerTextes) {
+	const feuille = cadre.querySelector(".feuille");
+	const article = feuille.querySelector("article");
+	if (cv) {
+		afficherCv(article, cv);
+		marquerTextes?.(article);
+	}
+	const pages = paginer(article);
 	const pas = HAUTEUR_PAGE + ECART_PAGES;
 	feuille.style.minHeight = `${pages * pas - ECART_PAGES}px`;
-	$("[data-fonds]").innerHTML = Array.from({ length: pages }, (_, i) => `<div class="fond-page" style="top:${i * pas}px"></div>`).join("");
-	// Le nombre de pages alimente un conseil de Vérification : on met l'étape à jour si elle est ouverte.
-	if (pages !== etat.pages) {
-		etat.pages = pages;
-		if (etat.etape === ETAPES.length - 1 && !etat.ia) afficherPanneau();
-	}
-}
-
-function ajusterEchelle() {
-	const cadre = $("[data-cadre]");
-	const feuille = $("[data-feuille]");
-	afficherPages();
+	feuille.querySelector(".fonds").innerHTML = Array.from({ length: pages }, (_, i) => `<div class="fond-page" style="top:${i * pas}px"></div>`).join("");
 	const echelle = Math.min(1, cadre.clientWidth / 794);
 	feuille.style.transform = `scale(${echelle})`;
 	feuille.style.left = `${Math.max(0, (cadre.clientWidth - 794 * echelle) / 2)}px`;
 	cadre.style.height = `${Math.ceil(feuille.offsetHeight * echelle)}px`;
+	return pages;
+}
+
+function ajusterEchelle() {
+	const cadre = $("[data-cadre]");
+	if (cadre.clientWidth) { // caché pendant « en un clic »
+		const pages = mettreEnPage(cadre);
+		// Le nombre de pages alimente un conseil de Vérification : on met l'étape à jour si elle est ouverte.
+		if (pages !== etat.pages) {
+			etat.pages = pages;
+			if (etat.etape === ETAPES.length - 1 && !etat.ia) afficherPanneau();
+		}
+	}
+	if (etat.unClic) {
+		mettreEnPage($("[data-cadre-origine]"));
+		if (!$("[data-cadre-ameliore]").hidden) mettreEnPage($("[data-cadre-ameliore]"));
+		ajusterAttente();
+	}
+}
+
+// L'emplacement de la version améliorée a la taille de la feuille d'origine.
+function ajusterAttente() {
+	$("[data-attente-un-clic]").style.height = $("[data-cadre-origine]").style.height;
 }
 
 function afficherEnTete() {
@@ -1147,7 +1458,25 @@ document.addEventListener("click", async evenement => {
 		menu.scrollIntoView({ block: "nearest" });
 		menu.click();
 	} else if (d.ameliorerIa !== undefined) {
-		demarrerIa();
+		if (d.ameliorerIa === "un-clic") demarrerUnClic();
+		else demarrerIa();
+	} else if (d.autreVersion !== undefined) {
+		demarrerUnClic();
+	} else if (d.garderVersion !== undefined) {
+		garderVersion();
+	} else if (d.quitterUnClic !== undefined) {
+		quitterUnClic();
+	} else if (d.annulerGeneration !== undefined) {
+		annulerGeneration();
+	} else if (d.revoirUneParUne !== undefined) {
+		const propositions = etat.unClic.propositions;
+		quitterUnClic();
+		ouvrirRelecture(propositions);
+	} else if (d.completerChiffres !== undefined) {
+		const propositions = etat.chiffres;
+		etat.chiffres = null;
+		ouvrirRelecture(propositions);
+		window.scrollTo({ top: 0, behavior: "smooth" });
 	} else if (d.iaSection) {
 		etat.ia.section = Number(d.iaSection);
 		afficherPanneau();
@@ -1157,7 +1486,10 @@ document.addEventListener("click", async evenement => {
 		const i = Number(d.accepterIa ?? d.refuserIa ?? d.annulerIa);
 		const p = etat.ia.propositions[i];
 		let modifie = false;
-		if (d.accepterIa) modifie = accepterProposition(p);
+		if (d.accepterIa) {
+			modifie = accepterProposition(p);
+			if (modifie) etat.cv.amelioreParIa = true; // le serveur date la première amélioration (« Mes CV »)
+		}
 		else if (d.refuserIa) p.statut = "refusee";
 		else modifie = annulerChoix(p);
 		afficherPanneau({ focus: p.statut === "attente" ? `[data-accepter-ia="${i}"]:not([disabled]), [data-refuser-ia="${i}"]` : `[data-annuler-ia="${i}"]` });
