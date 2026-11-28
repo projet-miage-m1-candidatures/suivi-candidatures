@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Créer un CV · Suivi Candidatures</title>
+<title>Mon CV · Suivi Candidatures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/commun.css">
 <style>
 body{margin:0;font-family:'Instrument Sans',system-ui,sans-serif;color:#0f2a5c;background:#f1f6fd}
 a{text-decoration:none;color:inherit}
@@ -14,8 +15,6 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{ou
 button{font-family:inherit}
 [hidden]{display:none!important}
 /* Menu de gauche : toujours en entier à l'écran, seul le contenu de droite défile (sur mobile, il reste au-dessus). */
-@media (min-width:900px){.menu-lateral{position:sticky!important;top:0;align-self:flex-start;height:100vh;overflow-y:auto}}
-main.page>*{width:100%;max-width:1280px;margin-left:auto;margin-right:auto;box-sizing:border-box}
 .fil{display:flex;flex-wrap:wrap;gap:8px;font-size:13.5px;color:#4a5f86}
 .fil a{color:#1d4fa8;text-decoration:underline;text-underline-offset:3px}
 .page-tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px}
@@ -23,6 +22,11 @@ main.page>*{width:100%;max-width:1280px;margin-left:auto;margin-right:auto;box-s
 .actions-tete .boutons{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
 .contenu-panneau{display:flex;flex-direction:column;gap:16px;min-width:0}
 .ia{display:flex;flex-direction:column;gap:12px;padding:20px 22px;border-radius:22px;background:linear-gradient(160deg,#fffaf0 0%,#fff3d1 100%);border:1.5px solid #f3dfa0;box-shadow:0 10px 30px rgba(15,42,92,.06)}
+.titre-cv{display:flex;align-items:center;gap:8px;min-width:0}
+.titre-cv [data-titre-page]{min-width:0;overflow-wrap:anywhere;cursor:text}
+.renommer{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:transparent;color:#4a5f86;cursor:pointer}
+.renommer:hover,.renommer:focus-visible{background:#e3edfc;color:#0f2a5c}
+.titre-cv-saisie{width:100%;box-sizing:border-box;margin:0;padding:2px 10px;border:0;border-bottom:2px solid #1d4fa8;border-radius:8px 8px 0 0;background:#fff;color:#0f2a5c;font-family:'Instrument Serif',Georgia,serif;font-size:34px;line-height:1.15;outline:none}
 .page-tete h1{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:34px;line-height:1;letter-spacing:-.015em;color:#0f2a5c}
 .colonnes{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:22px;align-items:start}
 .panneau{display:flex;flex-direction:column;gap:16px;min-width:0;padding:22px 24px;border-radius:24px;background:#fff;box-shadow:0 10px 30px rgba(15,42,92,.08)}
@@ -107,7 +111,8 @@ select:hover:not(:disabled){border-color:#9dbbea}
 /* Chaque page A4 est une feuille blanche séparée ; le CV est dessiné par-dessus, sans fond. */
 .fond-page{position:absolute;left:0;width:794px;height:1123px;background:#fff;box-shadow:0 12px 32px rgba(15,42,92,.16)}
 .feuille>article{position:relative;background:transparent}
-.recap{margin:0;padding:0;list-style:none}
+main.page{gap:16px;padding-top:22px}
+.recap{display:grid;grid-template-columns:20px max-content minmax(0,1fr) auto;column-gap:12px;margin:0;padding:0;list-style:none}
 .a-completer{margin:0;padding:0;list-style:none}
 .a-completer li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #e3edfc;font-size:14.5px}
 .a-completer .bouton{flex:none;white-space:nowrap}
@@ -122,11 +127,16 @@ select:hover:not(:disabled){border-color:#9dbbea}
 .encadre-conseils h3{margin:0;font-size:17px;font-weight:700}
 .encadre-conseils .aide{margin:-6px 0 0}
 .tout-bon{display:flex;align-items:center;gap:8px;margin:0;font-size:14.5px;font-weight:600;color:#14573f}
-.recap li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #e3edfc}
-.recap span{font-size:14px;color:#4a5f86}
+.recap li{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:center;padding:9px 0;border-bottom:1px solid #e3edfc;font-size:14.5px}
+.recap li:last-child{border-bottom:0}
+.recap .resume-section{font-size:14px;color:#4a5f86}
+.recap .resume-section em{font-style:normal;color:#7d8aa3}
+.recap .rond{display:block;width:18px;height:18px;box-sizing:border-box;border-radius:50%;border:2px solid #b7c6de}
+.recap .fait{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#3a9a6a;color:#fff}
+.recap .lien{justify-self:end}
 .notification{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:20;max-width:min(560px,calc(100% - 32px));padding:12px 18px;border-radius:14px;background:#0f2a5c;color:#fff;font-size:14.5px;box-shadow:0 12px 32px rgba(15,42,92,.3)}
 @media (max-width:1100px){.colonnes{grid-template-columns:minmax(0,1fr)}.apercu{position:static;max-height:none}}
-@media (max-width:700px){main.page{padding:22px 16px 48px!important}.rangee,.rangee-langue{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){.rangee,.rangee-langue{grid-template-columns:minmax(0,1fr)}}
 
 
 .etapes{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0;padding:6px;list-style:none;border-radius:999px;background:#fff;box-shadow:0 6px 20px rgba(15,42,92,.06)}
@@ -160,6 +170,7 @@ select:hover:not(:disabled){border-color:#9dbbea}
 .proposition[data-choix=refusee],.proposition[data-choix=perimee]{border-color:#e3edfc;background:#f8f9fb}
 .proposition .lieu{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;color:#4a5f86}
 .proposition .lieu b{flex:none;color:#a35b00}
+.proposition .lieu i{font-style:normal;color:#0f2a5c}
 .proposition[data-choix=acceptee] .lieu b{color:#14573f}
 .proposition[data-choix=refusee] .lieu b,.proposition[data-choix=perimee] .lieu b{color:#6b7a96}
 .proposition p{margin:0}
@@ -167,10 +178,18 @@ select:hover:not(:disabled){border-color:#9dbbea}
 .proposition .apres{font-size:15px;font-weight:600}
 .proposition .raison{font-size:13px;color:#4a5f86}
 .proposition .choix{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.proposition .variantes{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.proposition .reformuler{margin-left:auto}
+.bouton-reformuler{gap:6px;border-color:#f0d49a;background:#fffaf0;color:#5a3d00}
+.bouton-reformuler[aria-expanded=true] svg{transform:rotate(180deg)}
+.reformuler .menu-reglage{left:auto;right:0;min-width:250px}
+@media (max-width:480px){.proposition{padding:12px}.proposition .choix{gap:6px}.proposition .choix .bouton-petit{padding:0 11px}}
+.reformuler .menu-reglage button{flex-direction:column;align-items:flex-start;gap:1px;min-height:0;padding:8px 12px;font-size:14px;font-weight:700}
+.reformuler .menu-reglage button span{font-size:12.5px;font-weight:500;color:#4a5f86}
 .trou{padding:0 4px;border-radius:6px;background:#fff1c2;color:#8a5a00}
-.chiffres{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:#fffaf0;font-size:13px;color:#5a3d00}
-.chiffres input{width:120px;min-height:38px;box-sizing:border-box;padding:6px 12px;border-radius:12px;border:1.5px solid #f0d49a;background:#fff;color:#0f2a5c;font-family:inherit;font-size:14.5px}
+.consigne-trous{margin:0;font-size:13px;color:#8a5a00}
+.case-chiffre{field-sizing:content;width:4.5em;min-width:3.2em;max-width:9em;height:1.7em;margin:0 3px;padding:0 8px;box-sizing:border-box;border:1.5px dashed #d9a93a;border-radius:8px;background:#fff8e1;color:#0f2a5c;font:inherit;text-align:center;vertical-align:baseline}
+.case-chiffre:focus{outline:none;border-style:solid;border-color:#1d4fa8;background:#fff}
+.case-chiffre:not(:placeholder-shown){border-style:solid;border-color:#3a9a6a;background:#f1faf5}
 .bouton-vert{border:0;background:#3a9a6a;color:#fff;font-weight:700}
 .bouton:disabled{opacity:.45;cursor:default}
 .bouton-ia{min-height:32px;padding:0 10px;border-radius:999px;border:1px solid #f0d49a;background:#fffaf0;color:#5a3d00;font-size:12.5px;font-weight:600;cursor:pointer}
@@ -211,12 +230,39 @@ select:hover:not(:disabled){border-color:#9dbbea}
 .chiffres-un-clic{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 18px;border-radius:18px;background:#fffaf0;border:1.5px solid #f0d49a}
 .chiffres-un-clic>div{flex:1 1 360px;min-width:0;font-size:13.5px;color:#4a5f86}
 .chiffres-un-clic strong{display:block;font-size:14.5px;color:#0f2a5c}
-.copie-creee{display:flex;align-items:flex-start;gap:10px;margin:0;padding:12px 14px;border-radius:14px;background:#eef8f2;border:1.5px solid #bfe3cf;color:#14573f;font-size:14px}
+.chiffres-un-clic .par-section{display:block;margin-top:4px;font-size:13px;font-weight:600;color:#8a5a00}
+.chiffres-un-clic .actions-suite{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;margin-left:auto}
 .barre-un-clic .mode{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:999px;background:#ffc933;font-size:13.5px;font-weight:700;white-space:nowrap}
 .alerte-ronde{display:flex;align-items:center;justify-content:center;flex:none;width:26px;height:26px;border-radius:50%;background:#ffc933;color:#3d2a00;font-weight:800}
-.copie-creee svg{flex:none;margin-top:1px}
-.copie-creee a{font-weight:700;text-decoration:underline;text-underline-offset:3px}
 @media (max-width:1100px){.comparaison{grid-template-columns:minmax(0,1fr)}}
+/* Mode IA : ce que seul le candidat peut compléter, et un champ vide pour lequel l'IA propose un texte */
+.points-ia{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:16px;background:#fffaf0;border:1.5px solid #f0d49a}
+.points-ia h3{margin:0;font-size:15.5px;font-weight:700}
+.points-ia ul{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.points-ia li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:10px 0;border-top:1px solid #f3e3bd;font-size:14px}
+.points-ia li>span{flex:1 1 220px;min-width:0}
+.points-ia li .bouton{flex:none}
+.reponse-rapide{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1 1 100%}
+.reponse-rapide input,.reponse-rapide select{flex:1 1 200px;min-width:0;min-height:40px;box-sizing:border-box;padding:0 12px;border-radius:12px;border:1.5px solid #f0d49a;background:#fff;color:#0f2a5c;font:inherit;font-size:14px}
+.reponse-rapide input[type=date]{flex:0 1 170px}
+.reponse-rapide .ou{font-size:13.5px;color:#4a5f86}
+.reponse-rapide .lien,.points-ia .passer{align-self:center;padding:4px 2px;font-size:13.5px}
+.erreur-rapide{flex:1 1 100%;margin:0;font-size:13px;color:#a02738}
+.formulaire-rapide{flex-direction:column;align-items:stretch}
+.formulaire-rapide textarea{min-height:72px;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1.5px solid #f0d49a;background:#fff;color:#0f2a5c;font:inherit;font-size:14px;resize:vertical}
+.formulaire-rapide input{flex:none}
+.formulaire-rapide input.annee{width:120px}
+.actions-rapides{display:flex;align-items:center;justify-content:flex-end;gap:12px}
+.reponse-rapide input[aria-invalid=true]{border-color:#a02738}
+.points-ia .plus-tard{flex:1 1 auto;font-size:12.5px;color:#7d8aa3}
+.reponse-conseil.sans-champ{align-items:center;justify-content:flex-end}
+.reponse-conseil:not(.sans-champ) .passer{align-self:flex-end;padding-bottom:10px}
+/* Répondre au conseil : la réponse part à l'IA, qui propose une nouvelle version du champ */
+.reponse-conseil{display:flex;align-items:flex-end;gap:8px;flex:1 1 100%}
+.reponse-conseil textarea{flex:1;min-width:0;min-height:44px;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1.5px solid #f0d49a;background:#fff;color:#0f2a5c;font:inherit;font-size:14px;resize:vertical}
+.reponse-conseil select{flex:1;min-width:0;min-height:40px;padding:0 10px;border-radius:12px;border:1.5px solid #f0d49a;background:#fff;color:#0f2a5c;font:inherit}
+.source-ia{margin-right:6px;color:#a35b00}
+.proposition .avant.vide{font-style:italic;text-decoration:none}
 mark.ia-attente{background:#fffaf0;color:inherit;border-bottom:2px dotted #e09a12}
 mark.ia-acceptee{background:#d6f0e1;color:inherit}
 </style>
@@ -260,13 +306,14 @@ mark.ia-acceptee{background:#d6f0e1;color:inherit}
 </div>
 </aside>
 
-<main class="page" style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:22px 44px 56px;display:flex;flex-direction:column;gap:16px;background:radial-gradient(520px 220px at 94% -4%,#fff 0%,rgba(255,255,255,0) 100%),linear-gradient(180deg,#d6e6fb 0%,#f1f6fd 300px)">
+<main class="page">
 
 <nav class="fil" aria-label="Fil d'Ariane"><a href="mes-cv.html">Mes CV</a><span aria-hidden="true">›</span><span data-fil>Nouveau CV</span></nav>
 
 <div class="page-tete">
 <div style="flex:1 1 420px;min-width:0">
-<h1 data-titre-page>Créer un CV</h1>
+<h1 class="titre-cv"><span data-titre-page title="Double-cliquez pour renommer ce CV">Nouveau CV</span><button type="button" class="renommer" data-renommer aria-label="Renommer ce CV" title="Renommer ce CV"><svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5l3 3L5 14H2v-3z"/><path d="M9 4l3 3"/></svg></button></h1>
+<input class="titre-cv-saisie" data-titre-saisie maxlength="120" aria-label="Titre du CV" hidden>
 <p class="intro">Remplissez les sections : l'aperçu se met à jour en direct. Vous pouvez aussi importer votre CV actuel.</p>
 
 </div>
@@ -322,11 +369,10 @@ mark.ia-acceptee{background:#d6f0e1;color:inherit}
 
 </div>
 <script type="module">
-import { nouveauCv, lireCv, creerCv, enregistrerCv, telechargerPdf, proposerAmeliorations, reformulerProposition } from "./cv-api.js";
+import { nouveauCv, lireCv, creerCv, enregistrerCv, telechargerPdf, proposerAmeliorations, reformulerProposition, integrerReponse } from "./cv-api.js";
 import { brancherImport, reprendreCvImporte } from "./cv-import.js";
-import { MODELES, POLICES, COULEURS, TAILLES, INTERLIGNES, reglages, PERMIS, ETAPES, afficherCv, evaluerCv, sectionRemplie, normaliserContenu, nomComplet, echapper, periode, formaterDate } from "./cv-rendu.js";
+import { MODELES, POLICES, COULEURS, TAILLES, INTERLIGNES, reglages, PERMIS, ETAPES, ETAPES_FACULTATIVES, NIVEAUX_LANGUE, afficherCv, evaluerCv, sectionRemplie, sectionsEssentiellesManquantes, normaliserContenu, nomComplet, echapper, periode, formaterDate } from "./cv-rendu.js";
 
-const NIVEAUX = ["Langue maternelle", "C2", "C1", "B2", "B1", "A2", "A1"];
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const VIDES = {
 	liens: { libelle: "", url: "" },
@@ -351,8 +397,7 @@ const etat = {
 	pages: 1, // nombre de pages de l'aperçu, pour le conseil de Vérification
 	ia: null, // mode « Améliorer avec l'IA » : { chargement } puis { section, propositions }
 	unClic: null, // « Améliorer en un clic » : { chargement, version } puis { version, contenu, appliquees, chiffres, propositions }
-	copie: null, // { origine, titre } après « Garder cette version »
-	chiffres: null, // propositions avec [nombre] laissées de côté par « en un clic », à compléter dans la copie
+	suiteIa: null, // après « en un clic » : { propositions avec [nombre], conseils de l'IA } à compléter dans la copie
 };
 let minuteur;
 
@@ -552,7 +597,7 @@ function panneauLangues() {
 	const langues = etat.cv.contenu.langues.map((l, i) => `<div class="rangee rangee-langue">
 ${champ("Langue", `contenu.langues.${i}.langue`)}
 <label class="champ"><span>Niveau</span><select data-chemin="contenu.langues.${i}.niveau">
-<option value="">Choisir</option>${NIVEAUX.map(n => `<option${n === l.niveau ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+<option value="">Choisir</option>${niveauAPreciser(l.niveau)}${NIVEAUX_LANGUE.map(n => `<option${n === l.niveau ? " selected" : ""}>${n}</option>`).join("")}</select></label>
 ${corbeille(`contenu.langues.${i}`, "Retirer cette langue")}</div>`).join("");
 	return `<h2>Langues</h2><p class="aide">Niveau du cadre européen (A1 à C2) ou langue maternelle.</p>
 ${langues}${boutonAjouter("contenu.langues", "Ajouter une langue")}
@@ -586,27 +631,34 @@ function conseilsMiseEnPage() {
 
 function panneauVerification() {
 	const c = etat.cv.contenu;
-	const compte = (n, singulier) => `${n} ${singulier}${n > 1 ? "s" : ""}`;
-	const ligne = (nom, detail, etape) => `<li><div><strong>${nom}</strong><br><span>${detail}</span></div>
-<button type="button" class="bouton bouton-petit" data-aller="${etape}">Modifier</button></li>`;
-	const dispo = c.disponibilite.immediate ? "Immédiate" : c.disponibilite.date ? `À partir du ${c.disponibilite.date.split("-").reverse().join("/")}` : "Non précisée";
-	const total = ETAPES.length - 1;
-	const remplies = ETAPES.slice(0, total).filter((_, i) => sectionRemplie(c, i)).length;
+	// Résumés courts, sans texte du candidat à couper : un nom ou des nombres.
+	const compte = (n, singulier, aucun) => n ? `${n} ${singulier}${n > 1 ? "s" : ""}` : aucun;
+	const ligne = (nom, detail, etape) => {
+		const remplie = sectionRemplie(c, etape);
+		const marque = remplie ? COCHE_ETAPE : `<span class="rond" aria-hidden="true"></span>`;
+		const etatSection = remplie ? "remplie" : ETAPES_FACULTATIVES.has(etape) ? "facultative, vide" : "à compléter";
+		return `<li>${marque}<strong>${nom}</strong><span class="resume-section">${detail}</span>
+<button type="button" class="lien" data-aller="${etape}" aria-label="Modifier la section ${nom} (${etatSection})">Modifier</button></li>`;
+	};
+	const facultatif = (n, texte, accord) => n ? texte : `${texte} <em>· ${accord}</em>`;
+	const competences = c.competences.reduce((n, g) => n + g.elements.filter(rempli).length, 0);
+	const savoirEtre = c.savoirEtre.filter(rempli).length;
+	const langues = c.langues.filter(l => rempli(l.langue)).length;
+	const total = ETAPES.length - 1 - ETAPES_FACULTATIVES.size;
+	const remplies = total - sectionsEssentiellesManquantes(c).length;
 	const pourcentage = Math.round(remplies / total * 100);
-	const copie = etat.copie ? `<p class="copie-creee" role="status">${ICONE_OK}<span><strong>Copie créée : « ${echapper(etat.copie.titre)} ».</strong>
-Votre CV « ${echapper(etat.copie.origine)} » n'a pas changé. <a href="mes-cv.html">Voir mes CV</a></span></p>` : "";
-	return `<h2>Vérification</h2>${copie}
-<div class="bilan"><div class="bilan-tete"><strong>${remplies}/${total} sections remplies</strong><span>${pourcentage} %</span></div>
-<div class="barre" role="progressbar" aria-label="Sections remplies" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${remplies}"><span style="width:${pourcentage}%"></span></div></div>
+	return `<h2>Vérification</h2>
+<div class="bilan"><div class="bilan-tete"><strong>${remplies}/${total} sections essentielles remplies</strong><span>${pourcentage} %</span></div>
+<div class="barre" role="progressbar" aria-label="Sections essentielles remplies" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${remplies}"><span style="width:${pourcentage}%"></span></div></div>
 <p class="aide" style="margin:0">Relisez chaque section, choisissez la mise en page dans l'aperçu, puis téléchargez le PDF.</p>
 <ul class="recap">
-${ligne("Profil", echapper([nomComplet(c.identite), c.identite.titre].filter(v => v?.trim()).join(" · ") || "À compléter") + ` · disponibilité : ${dispo.toLowerCase()}`, 0)}
-${ligne("Compétences", `${compte(c.competences.reduce((n, g) => n + g.elements.length, 0), "compétence")}, ${c.savoirEtre.length} savoir-être`, 1)}
-${ligne("Expériences", compte(c.experiences.length, "expérience"), 2)}
-${ligne("Projets", compte(c.projets.length, "projet"), 3)}
-${ligne("Formation", compte(c.formations.length, "formation"), 4)}
-${ligne("Certifications", compte(c.certifications.length, "certification"), 5)}
-${ligne("Langues", `${compte(c.langues.length, "langue")}, ${compte(c.centresInteret.length, "centre")} d'intérêt`, 6)}
+${ligne("Profil", echapper(nomComplet(c.identite)) || "À compléter", 0)}
+${ligne("Compétences", [compte(competences, "compétence", "Aucune compétence"), savoirEtre ? `${savoirEtre} savoir-être` : ""].filter(Boolean).join(" · "), 1)}
+${ligne("Expériences", compte(c.experiences.length, "expérience", "Aucune expérience"), 2)}
+${ligne("Projets", facultatif(c.projets.length, compte(c.projets.length, "projet", "Aucun"), "facultatif"), 3)}
+${ligne("Formation", compte(c.formations.length, "formation", "Aucune formation"), 4)}
+${ligne("Certifications", facultatif(c.certifications.length, compte(c.certifications.length, "certification", "Aucune"), "facultative"), 5)}
+${ligne("Langues", compte(langues, "langue", "Aucune langue") + (langues && !sectionRemplie(c, 6) ? " · niveau à préciser" : ""), 6)}
 </ul>`;
 }
 
@@ -624,10 +676,10 @@ ${blocIa()}`;
 
 // Deux façons d'améliorer, plus les suggestions « en un clic » qui attendent encore un chiffre.
 function blocIa() {
-	const chiffres = (etat.chiffres ?? []).filter(p => texteActuel(p.chemin) === p.avant);
-	const n = chiffres.length;
-	const aCompleter = n ? `<div class="choix-ia principal"><div><strong>${pluriel(n, "suggestion")} ${n > 1 ? "attendent" : "attend"} un chiffre</strong>
-<span>${chiffres.map(p => `« ${echapper(p.avant)} »`).join(", ")}</span></div>
+	const chiffres = (etat.suiteIa?.propositions ?? []).filter(p => texteActuel(p.chemin) === p.avant);
+	const n = chiffres.length + (etat.suiteIa?.conseils.length ?? 0);
+	const aCompleter = n ? `<div class="choix-ia principal"><div><strong>${pluriel(n, "point")} de l'IA ${n > 1 ? "attendent" : "attend"} vos informations</strong>
+<span>${chiffres.length ? `${pluriel(chiffres.length, "suggestion")} avec un chiffre à compléter. ` : ""}${etat.suiteIa.conseils.length ? `${pluriel(etat.suiteIa.conseils.length, "conseil")} de l'IA.` : ""}</span></div>
 <button type="button" class="bouton bouton-jaune" data-completer-chiffres>Compléter</button></div>` : "";
 	return `<section class="ia" aria-labelledby="titre-ia"><h3 id="titre-ia"><span aria-hidden="true">✦</span>Améliorer avec l'IA</h3>
 <p class="aide" style="margin:0">L'IA relit tout votre CV et propose des formulations plus claires, sans inventer d'informations. Le contenu du CV est envoyé à l'IA d'OpenAI.</p>
@@ -639,6 +691,12 @@ ${aCompleter}
 </section>`;
 }
 
+// Un niveau hors du cadre européen (souvent importé : « Courant ») reste visible dans la liste, pour être précisé.
+function niveauAPreciser(niveau) {
+	const valeur = (niveau ?? "").trim();
+	return valeur && !NIVEAUX_LANGUE.includes(valeur) ? `<option value="${echapper(valeur)}" selected>${echapper(valeur)} (à préciser)</option>` : "";
+}
+
 // Même ordre que ETAPES et que les sections du CV.
 const PANNEAUX = [panneauProfil, panneauCompetences, panneauExperiences, panneauProjets, panneauFormations, panneauCertifications, panneauLangues, panneauVerification];
 
@@ -646,8 +704,12 @@ const PANNEAUX = [panneauProfil, panneauCompetences, panneauExperiences, panneau
 // L'IA renvoie des propositions { chemin, avant, apres, raison } ; rien n'est modifié tant qu'on n'accepte pas.
 // « chemin » part de « contenu » (ex. « experiences.0.realisations.1 ») ; une liste de compétences se lit « a, b, c ».
 
-const CHEMINS_IA = /^(profil|identite\.titre|competences\.\d+\.(groupe|elements)|experiences\.\d+\.(description|realisations\.\d+)|(projets|formations)\.\d+\.description|langues\.\d+\.langue)$/;
-const SECTION_IA = { profil: 0, identite: 0, competences: 1, experiences: 2, projets: 3, formations: 4, langues: 6 };
+const CHEMINS_IA = /^(profil|identite\.titre|competences\.\d+\.(groupe|elements)|savoirEtre\.\d+|experiences\.\d+\.(description|realisations\.\d+)|projets\.\d+\.(titre|description)|formations\.\d+\.description|certifications\.\d+\.nom|langues\.\d+\.langue|centresInteret\.\d+)$/;
+const SECTION_IA = { profil: 0, identite: 0, competences: 1, savoirEtre: 1, experiences: 2, projets: 3, formations: 4, certifications: 5, langues: 6, centresInteret: 6 };
+// Les conseils de l'IA : ce que seul le candidat peut compléter (un niveau de langue, une date, une mesure…).
+const SECTIONS_CONSEIL = ["PROFIL", "COMPETENCES", "EXPERIENCES", "PROJETS", "FORMATION", "CERTIFICATIONS", "LANGUES"];
+// Un conseil peut viser un champ : un texte (le candidat répond, l'IA rédige) ou le niveau d'une langue (liste A1 à C2).
+const CHEMIN_NIVEAU = /^langues\.\d+\.niveau$/;
 const NOMBRE = /\[nombre\]/g;
 const STATUTS_IA = { attente: "À revoir", acceptee: "Acceptée", refusee: "Refusée", perimee: "Ne s'applique plus" };
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
@@ -665,7 +727,7 @@ function ecrireDans(contenu, chemin, texte) {
 	parent[derniere] = Array.isArray(parent[derniere]) ? texte.split(",").map(t => t.trim()).filter(Boolean) : texte;
 }
 
-const texteActuel = chemin => texteDans(etat.cv.contenu, chemin);
+const texteActuel = chemin => texteDans(etat.cv.contenu, chemin) ?? ""; // un champ absent se lit comme vide
 const ecrireTexte = (chemin, texte) => ecrireDans(etat.cv.contenu, chemin, texte);
 
 // Où se trouve le texte dans le CV, en clair : « Stagiaire data · Nordlys », « Résumé »…
@@ -677,15 +739,54 @@ function lieuProposition(chemin) {
 		case "profil": return "Résumé";
 		case "identite": return "Poste visé";
 		case "competences": return champ === "groupe" ? "Thème d'un groupe" : nom([element?.groupe]) || "Compétences";
+		case "savoirEtre": return "Savoir-être";
 		case "experiences": return nom([element?.poste, element?.entreprise]) || "Expérience";
-		case "projets": return nom([element?.titre]) || "Projet";
+		case "projets": return champ === "titre" ? "Titre du projet" : nom([element?.titre]) || "Projet";
 		case "formations": return nom([element?.diplome]) || "Formation";
+		case "certifications": return "Nom de la certification";
+		case "centresInteret": return "Centre d'intérêt";
 		default: return "Langue";
 	}
 }
 
+// Le champ précis visé, pour que le candidat sache ce qui change : « Description du poste », « Réalisation 2 »…
+function nomDuChamp(chemin) {
+	const [cle, index, champ, rang] = chemin.split(".");
+	if (cle === "experiences") {
+		if (champ === "description") return "Description du poste";
+		return Number(rang) >= (etat.cv.contenu.experiences[index]?.realisations.length ?? 0) ? "Nouvelle réalisation" : `Réalisation ${Number(rang) + 1}`;
+	}
+	if (cle === "projets") return champ === "titre" ? "" : "Description du projet";
+	if (cle === "formations") return "Description de la formation";
+	if (cle === "competences") return champ === "groupe" ? "" : "Liste des compétences";
+	return "";
+}
+
 const trous = p => (p.apres.match(NOMBRE) ?? []).length;
 const chiffresComplets = p => Array.from({ length: trous(p) }, (_, k) => rempli(p.chiffres[k])).every(Boolean);
+
+const MOTS_DE_LIAISON = new Set(["de", "d'", "du", "des", "lors", "en", "par", "pour", "sur", "à", "au", "aux", "dans", "avec", "et", "per", "in", "for", "on", "of", "with", "and"]);
+
+// Texte à trous : chaque [nombre] devient une case à sa place dans la phrase, nommée par les mots qui la suivent
+// (« Réuni [nombre] participants » → case « participants »), pour savoir ce que l'on saisit.
+function texteATrous(p, i) {
+	const morceaux = p.apres.split(NOMBRE);
+	return morceaux.map((morceau, k) => {
+		if (k === morceaux.length - 1) return echapper(morceau);
+		const mots = morceaux[k + 1].trim().split(/\s+/).slice(0, 3);
+		const fin = mots.findIndex((mot, j) => j > 0 && MOTS_DE_LIAISON.has(mot.toLowerCase()));
+		const unite = mots.slice(0, fin < 0 ? mots.length : fin).join(" ").replace(/[.,;:!?)]+$/, "");
+		return `${echapper(morceau)}<input class="case-chiffre" data-chiffre="${i}.${k}" value="${echapper(p.chiffres[k] ?? "")}" placeholder="?" autocomplete="off" aria-label="Chiffre à compléter${unite ? ` : ${echapper(unite)}` : ""}"${p.enCours ? " disabled" : ""}>`;
+	}).join("");
+}
+
+// D'où vient le texte d'un champ vide : du CV, ou de la réponse du candidat à un conseil (nouvelle puce comprise).
+function origineTexte(p) {
+	if (!p.depuisReponse) return "Ce champ était vide : l'IA propose un texte à partir des informations de votre CV.";
+	if (/\.realisations\.\d+$/.test(p.chemin)) return "Nouvelle réalisation, rédigée par l'IA à partir de votre réponse.";
+	if (/^projets\.\d+\.description$/.test(p.chemin)) return "Description rédigée par l'IA à partir de votre réponse.";
+	return "Ce champ était vide : l'IA l'a rédigé à partir de votre réponse.";
+}
 
 function carteProposition(p) {
 	const i = etat.ia.propositions.indexOf(p);
@@ -693,23 +794,23 @@ function carteProposition(p) {
 	let actions = "";
 	if (p.statut === "attente") {
 		const occupe = p.enCours ? " disabled" : "";
-		const chiffres = n ? `<div class="chiffres"><span>L'IA ne connaît pas ce chiffre : complétez-le ou demandez une version sans chiffre.</span>
-${Array.from({ length: n }, (_, k) => `<input data-chiffre="${i}.${k}" value="${echapper(p.chiffres[k] ?? "")}" placeholder="[nombre]" aria-label="Chiffre ${n > 1 ? k + 1 : ""} à la place de [nombre]"${occupe}>`).join("")}</div>` : "";
-		const reformuler = (consigne, texte) => `<button type="button" class="bouton-ia" data-reformuler-ia="${i}" data-consigne="${consigne}"${occupe}>${texte}</button>`;
+		const chiffres = n ? `<p class="consigne-trous">Complétez ${n > 1 ? "les cases" : "la case"} dans le texte : seul vous connaissez ${n > 1 ? "ces chiffres" : "ce chiffre"}. Sinon : Reformuler › Sans chiffre.</p>` : "";
+		const reformuler = (consigne, texte, aide) => `<button type="button" role="menuitem" data-reformuler-ia="${i}" data-consigne="${consigne}">${texte}<span>${aide}</span></button>`;
 		actions = `${chiffres}<div class="choix">
-<button type="button" class="bouton bouton-petit bouton-vert" data-accepter-ia="${i}"${p.enCours || !chiffresComplets(p) ? " disabled" : ""}>Accepter</button>
+<button type="button" class="bouton bouton-petit bouton-vert" data-accepter-ia="${i}"${p.enCours || !chiffresComplets(p) ? " disabled" : ""}${n ? ` title="Complétez les cases du texte ou choisissez Reformuler › Sans chiffre"` : ""}>Accepter</button>
 <button type="button" class="bouton bouton-petit" data-refuser-ia="${i}"${occupe}>Refuser</button>
-<div class="variantes" role="group" aria-label="Demander une autre proposition">${n ? reformuler("SANS_CHIFFRE", "Sans chiffre") : ""}${reformuler("PLUS_COURT", "Plus court")}${reformuler("AUTRE_VERSION", "Autre version")}</div></div>
+<div class="reglage reformuler"><button type="button" class="bouton bouton-petit bouton-reformuler" data-menu="reformuler-${i}" aria-haspopup="true" aria-expanded="false"${occupe}>Reformuler${CHEVRON}</button>
+<div class="menu-reglage" role="menu" aria-label="Demander une autre version" hidden>${reformuler("PLUS_COURT", "Plus court", "Mêmes faits, en moins de mots.")}${reformuler("AUTRE_VERSION", "Autre version", "Une autre tournure, même sens.")}${n ? reformuler("SANS_CHIFFRE", "Sans chiffre", "Si vous ne connaissez pas le chiffre.") : ""}</div></div></div>
 ${p.enCours ? `<p class="raison" role="status">L'IA prépare une nouvelle version…</p>` : ""}`;
 	} else if (p.statut === "perimee") {
 		actions = `<p class="raison">Ce texte a changé depuis la proposition : elle ne peut plus être appliquée.</p>`;
 	} else {
 		actions = `<button type="button" class="lien" data-annuler-ia="${i}">Annuler mon choix</button>`;
 	}
-	const apres = p.statut === "acceptee" ? echapper(p.texte) : echapper(p.apres).replace(NOMBRE, `<span class="trou">[nombre]</span>`);
+	const apres = p.statut === "acceptee" ? echapper(p.texte) : p.statut === "attente" ? texteATrous(p, i) : echapper(p.apres).replace(NOMBRE, `<span class="trou">[nombre]</span>`);
 	return `<article class="proposition" data-choix="${p.statut}"${p.enCours ? ' aria-busy="true"' : ""}>
-<div class="lieu"><span>${echapper(lieuProposition(p.chemin))}</span><b>${STATUTS_IA[p.statut]}</b></div>
-<p class="avant"><span class="sr-only">Avant : </span>${echapper(p.avant)}</p>
+<div class="lieu"><span>${echapper(lieuProposition(p.chemin))}${nomDuChamp(p.chemin) ? ` <i>› ${nomDuChamp(p.chemin)}</i>` : ""}</span><b>${STATUTS_IA[p.statut]}</b></div>
+${rempli(p.avant) ? `<p class="avant"><span class="sr-only">Avant : </span>${echapper(p.avant)}</p>` : `<p class="avant vide">${origineTexte(p)}</p>`}
 <p class="apres"><span class="sr-only">Proposition : </span>${apres}</p>
 ${rempli(p.raison) ? `<span class="raison">${echapper(p.raison)}</span>` : ""}
 ${actions}</article>`;
@@ -727,27 +828,180 @@ function panneauIa() {
 	const s = ia.section;
 	const derniere = ETAPES.length - 2;
 	const liste = ia.propositions.filter(p => p.section === s);
+	const points = pointsACompleter(s);
 	const acceptees = ia.propositions.filter(p => p.statut === "acceptee").length;
-	const resumeSection = liste.length
-		? `${pluriel(liste.length, "proposition")} · ${pluriel(acceptees, "acceptée")} dans tout le CV`
-		: "L'IA a relu cette section.";
+	const resumeSection = [liste.length ? `${pluriel(liste.length, "proposition")} · ${pluriel(acceptees, "acceptée")} dans tout le CV` : "",
+		points.length ? `${pluriel(points.length, "point")} à compléter par vous` : ""].filter(Boolean).join(" · ") || "L'IA a relu cette section.";
+	const aCompleter = points.length ? `<section class="points-ia" aria-labelledby="titre-a-completer"><h3 id="titre-a-completer">À compléter par vous</h3>
+<p class="aide" style="margin:0">L'IA ne peut pas inventer ces informations : répondez ici, sans quitter la relecture.</p>
+<ul>${points.map(point => `<li><span>${point.ia ? `<b class="source-ia" title="Signalé par l'IA">✦</b>` : ""}${echapper(point.texte)}</span>
+${point.rapide ? point.rapide.reponse : point.ia ? reponseConseil(point) : `<div class="reponse-conseil sans-champ"><span class="plus-tard">À ajouter dans l'étape ${ETAPES[point.etape]}, après la relecture.</span><button type="button" class="lien passer" data-passer-rapide="regle:${echapper(point.texte)}">Passer</button></div>`}</li>`).join("")}</ul></section>` : "";
 	return `<div class="ia-tete"><span class="surtitre">✦ Améliorer avec l'IA · section ${s + 1} sur ${derniere + 1}</span>
 <h2>${ETAPES[s]}</h2><span class="aide" style="margin:0">${resumeSection}</span></div>
-${liste.length ? liste.map(carteProposition).join("") : `<p class="rien">${ICONE_OK}Rien à améliorer dans cette section.</p>`}
+${aCompleter}${liste.map(carteProposition).join("")}
+${liste.length || points.length ? "" : `<p class="rien">${ICONE_OK}Rien à améliorer dans cette section.</p>`}
 <div class="navigation">
 ${s > 0 ? `<button type="button" class="bouton" data-ia-section="${s - 1}">← ${ETAPES[s - 1]}</button>` : ""}<span class="espace"></span>
 ${s < derniere ? `<button type="button" class="bouton bouton-jaune" data-ia-section="${s + 1}">${ETAPES[s + 1]} →</button>`
 		: `<button type="button" class="bouton bouton-jaune" data-quitter-ia>Terminer la relecture</button>`}</div>`;
 }
 
-// Barre d'étapes du mode IA : propositions à revoir par section, coche verte quand il n'en reste plus.
+// Ce que le candidat doit compléter lui-même dans une section : les conseils de Vérification (mêmes règles,
+// recalculés à chaque changement) puis ceux de l'IA. Le mode IA reste ainsi cohérent avec la page Vérification.
+function pointsACompleter(section) {
+	// Un conseil que l'IA traite déjà par une proposition (un résumé vide, par exemple) n'est pas répété.
+	const proposes = new Set((etat.ia?.propositions ?? []).filter(p => p.statut !== "refusee").map(p => p.chemin));
+	const conseils = etat.ia?.conseils ?? [];
+	const passees = etat.ia?.passees ?? new Set(); // points écartés avec « Passer » pendant cette relecture
+	return [...questionsRapides(section).map(q => ({ texte: q.question, rapide: q })),
+		...evaluerCv(etat.cv.contenu).aCompleter.filter(c => c.etape === section && !proposes.has(c.champ) && !REMPLACEES.has(c.champ) && !passees.has(`regle:${c.texte}`)).map(c => ({ texte: c.texte, etape: c.etape })),
+		...conseils.filter(c => c.section === section && !conseilTraite(c) && !CHEMIN_NIVEAU.test(c.chemin ?? "") && !passees.has(`ia:${conseils.indexOf(c)}`)).map(c => ({ texte: c.message, ia: true, conseil: c, index: conseils.indexOf(c) }))];
+}
+
+// Règles de Vérification remplacées dans le mode IA : par une question rapide, ou par les propositions de l'IA,
+// qui relit chaque description et chaque réalisation (verbe d'action, chiffres).
+const REMPLACEES = new Set(["identite", "disponibilite", "langues.niveau", "experiences.texte", "projets.ajout", "certifications.ajout"]);
+
+// Questions rapides : ce que l'application demande elle-même, seulement si le champ est vide, avec la réponse
+// sur place (sans IA ni changement d'étape). Une question passée ne revient pas pendant cette relecture.
+function questionsRapides(section) {
+	const c = etat.cv.contenu;
+	const id = c.identite;
+	const passees = etat.ia?.passees ?? new Set();
+	const texte = (cle, question, type, exemple, complete) => ({ cle, question, reponse: `<div class="reponse-rapide">
+<input type="${type}" data-rapide="${cle}" placeholder="${exemple}" autocomplete="${complete}" aria-label="${question}">
+<button type="button" class="bouton bouton-petit bouton-jaune" data-valider-rapide="${cle}" disabled>Ajouter</button>${passer(cle)}
+<p class="erreur-rapide" data-erreur-rapide="${cle}" role="alert" hidden></p></div>` });
+	const passer = cle => `<button type="button" class="lien" data-passer-rapide="${cle}">Passer</button>`;
+	const questions = [];
+	if (section === 0) {
+		if (!c.disponibilite.immediate && !rempli(c.disponibilite.date)) questions.push({ cle: "disponibilite", question: "À partir de quand êtes-vous disponible ?", reponse: `<div class="reponse-rapide">
+<button type="button" class="bouton bouton-petit" data-dispo-immediate>Immédiatement</button><span class="ou">ou à partir du</span>
+<input type="date" data-rapide="disponibilite" aria-label="Disponible à partir du">
+<button type="button" class="bouton bouton-petit bouton-jaune" data-valider-rapide="disponibilite" disabled>Ajouter</button>${passer("disponibilite")}</div>` });
+		if (!rempli(id.ville)) questions.push(texte("ville", "Dans quelle ville habitez-vous ?", "text", "Ex. : Lyon", "address-level2"));
+		if (!rempli(id.telephone)) questions.push(texte("telephone", "Quel numéro de téléphone afficher ?", "tel", "Ex. : 06 12 34 56 78", "tel"));
+		if (!rempli(id.email)) questions.push(texte("email", "Quelle adresse e-mail afficher ?", "email", "Ex. : prenom.nom@exemple.fr", "email"));
+		if (!id.liens.some(l => /linkedin\.com/i.test(l.url ?? ""))) questions.push(texte("linkedin", "Avez-vous un profil LinkedIn ? Collez son adresse.", "url", "https://www.linkedin.com/in/…", "url"));
+	}
+	const formulaire = (cle, question, champs, bouton) => ({ cle, question, reponse: `<div class="reponse-rapide formulaire-rapide" data-formulaire="${cle}">
+${champs}<div class="actions-rapides"><button type="button" class="bouton bouton-petit bouton-jaune" data-ajouter-rapide="${cle}" disabled>${bouton}</button>${passer(cle)}</div>
+<p class="erreur-rapide" data-erreur-rapide="${cle}" role="alert" hidden></p></div>` });
+	if (section === 3 && !c.projets.some(p => rempli(p.titre))) {
+		questions.push(formulaire("projet", "Avez-vous un projet à présenter ? Personnel, universitaire ou professionnel, il montre ce que vous savez faire.",
+			`<input data-champ-rapide="titre" required maxlength="120" placeholder="Titre du projet" aria-label="Titre du projet">
+<textarea data-champ-rapide="description" required rows="3" placeholder="Décrivez-le en quelques mots : le but, votre rôle, les outils utilisés. L'IA rédige la description." aria-label="Description du projet, en quelques mots"></textarea>`,
+			"Ajouter avec l'IA"));
+	}
+	if (section === 5 && !c.certifications.some(x => rempli(x.nom))) {
+		questions.push(formulaire("certification", "Avez-vous une certification ? Cours en ligne certifiant, test de langue, certification d'un outil…",
+			`<input data-champ-rapide="nom" required placeholder="Nom de la certification" aria-label="Nom de la certification">
+<input data-champ-rapide="organisme" placeholder="Organisme (facultatif)" aria-label="Organisme">
+<input data-champ-rapide="date" class="annee" maxlength="7" inputmode="numeric" placeholder="AAAA" aria-label="Année d'obtention (AAAA ou AAAA-MM)">`,
+			"Ajouter"));
+	}
+	if (section === 6) {
+		c.langues.forEach((l, i) => {
+			if (!rempli(l.langue) || NIVEAUX_LANGUE.includes((l.niveau ?? "").trim())) return;
+			const nom = etat.cv.langue === "EN" ? l.langue.trim() : l.langue.trim().toLocaleLowerCase("fr");
+			questions.push({ cle: `niveau-${i}`, question: `Quel est votre niveau en ${nom} ?`, reponse: `<div class="reponse-rapide">
+<select data-chemin="contenu.langues.${i}.niveau" aria-label="Niveau en ${echapper(nom)}"><option value="">${rempli(l.niveau) ? `${echapper(l.niveau.trim())} (à préciser)` : "Choisir le niveau"}</option>
+${NIVEAUX_LANGUE.map(n => `<option>${n}</option>`).join("")}</select>${passer(`niveau-${i}`)}</div>` });
+		});
+	}
+	return questions.filter(q => !passees.has(q.cle));
+}
+
+// Enregistre la réponse à une question rapide, puis passe à la suivante.
+function validerRapide(cle) {
+	const saisie = $(`[data-rapide="${cle}"]`);
+	const valeur = saisie?.value.trim();
+	if (!valeur) return;
+	const erreur = cle === "linkedin" && !/linkedin\.com\/./i.test(valeur) ? "Collez l'adresse de votre profil LinkedIn, par exemple https://www.linkedin.com/in/prenom-nom."
+		: cle === "email" && !saisie.checkValidity() ? "Cette adresse e-mail n'est pas valide." : "";
+	if (erreur) {
+		const message = $(`[data-erreur-rapide="${cle}"]`);
+		message.textContent = erreur;
+		message.hidden = false;
+		saisie.setAttribute("aria-invalid", "true");
+		saisie.focus();
+		return;
+	}
+	const c = etat.cv.contenu;
+	if (cle === "disponibilite") c.disponibilite = { ...c.disponibilite, immediate: false, date: valeur };
+	else if (cle === "linkedin") c.identite.liens.push({ libelle: "LinkedIn", url: /^https?:\/\//i.test(valeur) ? valeur : `https://${valeur}` });
+	else c.identite[cle] = valeur;
+	reprendreQuestions();
+}
+
+// Formulaires guidés du mode IA : le projet est ajouté puis l'IA rédige sa description à partir des mots du
+// candidat (une carte à accepter) ; la certification est ajoutée telle quelle.
+async function ajouterRapide(cle) {
+	const formulaire = $(`[data-formulaire="${cle}"]`);
+	const valeur = champ => formulaire.querySelector(`[data-champ-rapide="${champ}"]`)?.value.trim() ?? "";
+	const c = etat.cv.contenu;
+	if (cle === "certification") {
+		const date = valeur("date");
+		if (date && !/^\d{4}(-(0[1-9]|1[0-2]))?$/.test(date)) {
+			const message = $(`[data-erreur-rapide="${cle}"]`);
+			message.textContent = "Indiquez l'année au format AAAA (ou AAAA-MM), par exemple 2024.";
+			message.hidden = false;
+			return;
+		}
+		c.certifications.push({ nom: valeur("nom"), organisme: valeur("organisme"), date, lien: "" });
+		reprendreQuestions();
+		return;
+	}
+	const titre = valeur("titre");
+	const reponse = valeur("description");
+	c.projets.push({ titre, lien: "", description: "" });
+	apresModification();
+	// L'IA lit le CV enregistré : le nouveau projet doit être sauvegardé avant de lui demander la description.
+	if (!(await sauvegarderMaintenant())) {
+		afficherPanneau();
+		return;
+	}
+	const conseil = { section: 3, chemin: `projets.${c.projets.length - 1}.description`, reponse,
+		message: `Décrivez le projet « ${titre} » : le but, votre rôle et les outils utilisés.` };
+	etat.ia.conseils.push(conseil);
+	await integrer(conseil);
+}
+
+function reprendreQuestions() {
+	apresModification();
+	afficherPanneau({ focus: ".points-ia [data-rapide], .points-ia select, .points-ia textarea" });
+}
+
+// Un conseil est traité quand sa réponse a donné une proposition, ou quand le niveau de langue visé est choisi.
+function conseilTraite(conseil) {
+	return conseil.integre || (CHEMIN_NIVEAU.test(conseil.chemin ?? "") && NIVEAUX_LANGUE.includes(texteActuel(conseil.chemin)));
+}
+
+// Sous un conseil de l'IA qui vise un champ : un champ de réponse (texte) ou la liste des niveaux (langue).
+function reponseConseil(point) {
+	const c = point.conseil;
+	const passer = `<button type="button" class="lien passer" data-passer-rapide="ia:${point.index}">Passer</button>`;
+	if (!c?.chemin) return `<div class="reponse-conseil sans-champ">${passer}</div>`;
+	if (CHEMIN_NIVEAU.test(c.chemin)) {
+		return `<div class="reponse-conseil"><select data-chemin="contenu.${c.chemin}" aria-label="Niveau de ${echapper(texteActuel(c.chemin.replace(/niveau$/, "langue")))}">
+<option value="">Choisir le niveau</option>${NIVEAUX_LANGUE.map(n => `<option>${n}</option>`).join("")}</select></div>`;
+	}
+	const occupe = c.enCours ? " disabled" : "";
+	return `<div class="reponse-conseil"><textarea rows="2" data-reponse-conseil="${point.index}" placeholder="Votre réponse, l'IA l'intègre au CV" aria-label="Votre réponse"${occupe}>${echapper(c.reponse)}</textarea>
+<button type="button" class="bouton bouton-petit bouton-jaune" data-integrer="${point.index}"${c.enCours || !rempli(c.reponse) ? " disabled" : ""}>${c.enCours ? "L'IA rédige…" : "Intégrer"}</button>${passer}</div>`;
+}
+
+// Barre d'étapes du mode IA : propositions à revoir par section, « ! » s'il ne reste que des points
+// à compléter par le candidat, coche verte quand tout est traité.
 function etapesIa() {
 	const ia = etat.ia;
 	const sections = ia.chargement ? "" : ETAPES.slice(0, -1).map((nom, i) => {
 		const reste = ia.propositions.filter(p => p.section === i && p.statut === "attente").length;
+		const points = pointsACompleter(i).length;
 		const courante = i === ia.section ? ' aria-current="step"' : "";
-		const titre = reste ? `${pluriel(reste, "proposition")} à revoir` : "rien à revoir";
-		return `<li${reste ? "" : ' class="remplie"'}${courante}><button type="button" data-ia-section="${i}" title="${nom} (${titre})">${nom}${reste ? `<span class="compte">${reste}</span>` : COCHE_ETAPE}</button></li>`;
+		const titre = reste ? `${pluriel(reste, "proposition")} à revoir` : points ? `${pluriel(points, "point")} à compléter` : "rien à revoir";
+		const marque = reste ? `<span class="compte">${reste}</span>` : points ? `<span class="alerte" aria-hidden="true">!</span>` : COCHE_ETAPE;
+		return `<li${reste || points ? "" : ' class="remplie"'}${courante}><button type="button" data-ia-section="${i}" title="${nom} (${titre})">${nom}${marque}</button></li>`;
 	}).join("");
 	return `<li class="mode">✦ Mode IA</li>${sections}<li class="quitter"><button type="button" data-quitter-ia>Quitter le mode IA</button></li>`;
 }
@@ -782,21 +1036,35 @@ const RIEN_A_AMELIORER = "L'IA n'a rien trouvé à améliorer : votre CV est dé
 // Un seul appel pour les deux façons d'améliorer. On ne garde que ce qui correspond encore au CV affiché,
 // dans l'ordre des sections.
 async function demanderPropositions() {
-	const { propositions = [] } = await proposerAmeliorations(etat.cv.id);
-	return propositions
-		.filter(p => CHEMINS_IA.test(p?.chemin ?? "") && texteActuel(p.chemin) === p.avant && rempli(p.apres) && p.apres !== p.avant)
-		.map(p => ({ chemin: p.chemin, avant: p.avant, apres: p.apres, raison: p.raison ?? "", section: SECTION_IA[p.chemin.split(".")[0]] }))
-		.sort((a, b) => a.section - b.section);
+	const { propositions = [], conseils = [] } = await proposerAmeliorations(etat.cv.id);
+	return {
+		propositions: propositions
+			.filter(p => CHEMINS_IA.test(p?.chemin ?? "") && texteActuel(p.chemin) === (p.avant ?? "") && rempli(p.apres) && p.apres !== p.avant)
+			.map(p => ({ chemin: p.chemin, avant: p.avant ?? "", apres: p.apres, raison: p.raison ?? "", section: SECTION_IA[p.chemin.split(".")[0]] }))
+			.sort((a, b) => a.section - b.section),
+		conseils: conseils
+			.filter(c => SECTIONS_CONSEIL.includes(c?.section) && rempli(c.message))
+			.map(c => ({
+				section: SECTIONS_CONSEIL.indexOf(c.section),
+				message: c.message.trim(),
+				chemin: CHEMINS_IA.test(c.chemin ?? "") || CHEMIN_NIVEAU.test(c.chemin ?? "") ? c.chemin : null,
+				reponse: "",
+			})),
+	};
 }
 
 // Relecture guidée sur des propositions déjà reçues (après l'appel, ou depuis « en un clic »).
-function ouvrirRelecture(propositions) {
+// Elle s'ouvre sur la première section qui a quelque chose à traiter, comme la page Vérification.
+function ouvrirRelecture(propositions, conseils = []) {
 	const retenues = propositions.filter(p => texteActuel(p.chemin) === p.avant)
 		.map(p => ({ chemin: p.chemin, avant: p.avant, apres: p.apres, raison: p.raison, section: p.section, statut: "attente", chiffres: [] }));
-	etat.ia = retenues.length ? { section: retenues[0].section, propositions: retenues } : null;
+	etat.ia = { section: 0, propositions: retenues, conseils };
+	const premiere = ETAPES.slice(0, -1).findIndex((_, i) => retenues.some(p => p.section === i) || pointsACompleter(i).length);
+	if (premiere < 0) etat.ia = null;
+	else etat.ia.section = premiere;
 	afficherPanneau();
 	afficherApercu();
-	if (!retenues.length) notifier(RIEN_A_AMELIORER);
+	if (!etat.ia) notifier(RIEN_A_AMELIORER);
 }
 
 async function demarrerIa() {
@@ -806,9 +1074,9 @@ async function demarrerIa() {
 	fermerMenus();
 	afficherPanneau();
 	window.scrollTo({ top: 0, behavior: "smooth" });
-	let retenues;
+	let reponse;
 	try {
-		retenues = await demanderPropositions();
+		reponse = await demanderPropositions();
 	} catch (erreur) {
 		if (etat.ia !== demande) return;
 		etat.ia = null;
@@ -817,14 +1085,15 @@ async function demarrerIa() {
 		return;
 	}
 	if (etat.ia !== demande) return; // relecture annulée entre-temps
-	ouvrirRelecture(retenues);
+	ouvrirRelecture(reponse.propositions, reponse.conseils);
 }
 
 // ----- Améliorer en un clic -----
 // Même appel que la relecture guidée. La page applique d'un coup les propositions qui n'attendent pas de chiffre,
 // montre les deux versions côte à côte, et « Garder cette version » crée une copie : le CV d'origine ne change pas.
 
-const titreCopie = () => `${etat.cv.titre.trim()} (amélioré)`;
+// Une copie de copie ne devient pas « (amélioré) (amélioré) » ; le titre reste dans les 120 caractères permis.
+const titreCopie = () => `${etat.cv.titre.trim().replace(/(\s*\(amélioré\))+$/u, "").slice(0, 120 - " (amélioré)".length)} (amélioré)`;
 const ETAPES_UN_CLIC = ["Lecture de votre CV", "Recherche des formulations à améliorer", "Vérification des faits et des chiffres", "Préparation de la version améliorée"];
 const COCHE_FENETRE = `<svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>`;
 let minuteurUnClic;
@@ -905,8 +1174,9 @@ async function demarrerUnClic() {
 	ouvrirFenetreUnClic(Boolean(precedente));
 	window.scrollTo({ top: 0, behavior: "smooth" });
 	let retenues;
+	let conseils;
 	try {
-		retenues = await demanderPropositions();
+		({ propositions: retenues, conseils } = await demanderPropositions());
 	} catch (erreur) {
 		if (etat.unClic !== demande) return;
 		revenirA(precedente);
@@ -919,7 +1189,7 @@ async function demarrerUnClic() {
 	const chiffres = [];
 	for (const p of retenues) {
 		if (p.apres.includes("[nombre]")) chiffres.push(p);
-		else if (texteDans(contenu, p.chemin) === p.avant) { // une seule proposition par texte
+		else if ((texteDans(contenu, p.chemin) ?? "") === p.avant) { // une seule proposition par texte
 			ecrireDans(contenu, p.chemin, p.apres);
 			appliquees.push(p);
 		}
@@ -927,13 +1197,12 @@ async function demarrerUnClic() {
 	if (!appliquees.length) {
 		revenirA(precedente);
 		if (precedente) notifier("L'IA n'a pas proposé d'autre version. Réessayez dans un instant.");
-		else if (chiffres.length) ouvrirRelecture(chiffres); // tout attend un chiffre : on les complète une par une
-		else notifier(RIEN_A_AMELIORER);
+		else ouvrirRelecture(chiffres, conseils); // tout attend le candidat : on le guide section par section
 		return;
 	}
 	await fermerFenetreUnClic({ termine: true });
 	if (etat.unClic !== demande) return;
-	etat.unClic = { version: demande.version, contenu, appliquees, chiffres, propositions: retenues };
+	etat.unClic = { version: demande.version, contenu, appliquees, chiffres, conseils, propositions: retenues };
 	afficherUnClic();
 }
 
@@ -948,7 +1217,26 @@ function quitterUnClic() {
 	revenirA(null);
 }
 
-async function garderVersion() {
+// Après « Garder cette version » : on informe une fois, puis on reste sur la copie.
+function ouvrirFenetreCopie(origine, titre) {
+	let fenetre = $("[data-fenetre-copie]");
+	if (!fenetre) {
+		fenetre = document.createElement("dialog");
+		fenetre.className = "fenetre-import";
+		fenetre.dataset.fenetreCopie = "";
+		fenetre.setAttribute("aria-labelledby", "titre-fenetre-copie");
+		document.body.append(fenetre);
+	}
+	fenetre.innerHTML = `<button type="button" class="fermer-import" aria-label="Fermer" data-fermer-copie>×</button>
+<h2 id="titre-fenetre-copie">Votre CV amélioré est prêt</h2>
+<p class="intro-import">Vous êtes maintenant sur la copie « ${echapper(titre)} ». Votre CV d'origine « ${echapper(origine)} » est conservé tel quel.</p>
+<div class="actions-import"><a class="bouton-import" style="display:inline-flex;align-items:center;text-decoration:none" href="mes-cv.html">Voir mes CV</a>
+<button type="button" class="bouton-import principal" data-fermer-copie>J'ai compris</button></div>`;
+	fenetre.showModal();
+	fenetre.querySelector(".principal").focus();
+}
+
+async function garderVersion({ completer = false } = {}) {
 	const u = etat.unClic;
 	if (!u?.contenu || u.enregistrement) return;
 	u.enregistrement = true;
@@ -960,8 +1248,8 @@ async function garderVersion() {
 		const { id } = await creerCv(copie);
 		etat.cv = { ...copie, id };
 		history.replaceState(null, "", `?id=${id}`);
-		etat.copie = { origine, titre: copie.titre };
-		etat.chiffres = u.chiffres.length ? u.chiffres : null; // leur texte d'origine est resté tel quel dans la copie
+		// Ce qui reste à compléter dans la copie : les suggestions avec un chiffre et les conseils de l'IA.
+		etat.suiteIa = u.chiffres.length || u.conseils.length ? { propositions: u.chiffres, conseils: u.conseils } : null;
 		etat.unClic = null;
 		etat.etape = ETAPES.length - 1;
 		afficherEnTete();
@@ -969,7 +1257,14 @@ async function garderVersion() {
 		afficherPanneau();
 		afficherApercu();
 		afficherStatut(`Sauvegarde automatique · ${FORMAT_SAUVEGARDE.format(new Date())}`, "ok");
+		// « Garder cette version et compléter » : la relecture guidée s'ouvre directement sur la copie.
+		if (completer && etat.suiteIa) {
+			const { propositions, conseils } = etat.suiteIa;
+			etat.suiteIa = null;
+			ouvrirRelecture(propositions, conseils);
+		}
 		window.scrollTo({ top: 0, behavior: "smooth" });
+		ouvrirFenetreCopie(origine, copie.titre);
 	} catch (erreur) {
 		u.enregistrement = false;
 		afficherUnClic();
@@ -982,7 +1277,7 @@ function afficherUnClic() {
 	$("[data-etapes]").hidden = Boolean(u);
 	$(".colonnes").hidden = Boolean(u);
 	["[data-barre-un-clic]", "[data-note-un-clic]", "[data-comparaison]"].forEach(zone => { $(zone).hidden = !u; });
-	$("[data-chiffres-un-clic]").hidden = !u || Boolean(u.chargement) || !u.chiffres.length;
+	$("[data-chiffres-un-clic]").hidden = !u || Boolean(u.chargement) || !(u.chiffres.length || u.conseils.length);
 	if (!u) return;
 
 	const titre = etat.cv.titre.trim();
@@ -1012,12 +1307,17 @@ function afficherUnClic() {
 		});
 	}
 	ajusterAttente();
-	if (!u.chargement && u.chiffres.length) {
-		const n = u.chiffres.length;
+	// Sous la comparaison : ce qui reste à compléter, en deux lignes, et comment le faire avec l'IA.
+	if (!u.chargement && (u.chiffres.length || u.conseils.length)) {
+		const parSection = ETAPES.slice(0, -1).map((nom, i) => [nom, [...u.chiffres, ...u.conseils].filter(x => x.section === i).length]).filter(([, n]) => n);
+		const reste = [u.chiffres.length ? pluriel(u.chiffres.length, "chiffre") : "", u.conseils.length ? pluriel(u.conseils.length, "information") : ""].filter(Boolean).join(" et ");
+		const occupe = u.enregistrement ? " disabled" : "";
 		$("[data-chiffres-un-clic]").innerHTML = `<span class="alerte-ronde" aria-hidden="true">!</span>
-<div><strong>${n > 1 ? `${n} suggestions nécessitent un chiffre : elles ne sont pas appliquées.` : "1 suggestion nécessite un chiffre : elle n'est pas appliquée."}</strong>
-${u.chiffres.map(p => `« ${echapper(p.avant)} »`).join(", ")}. Vous pourrez ${n > 1 ? "les" : "la"} compléter après avoir gardé cette version.</div>
-<button type="button" class="bouton" data-revoir-une-par-une>Revoir une par une</button>`;
+<div><strong>L'IA a amélioré votre CV avec les informations qu'il contient déjà.</strong>
+Vous pouvez encore l'enrichir : il reste ${reste} que vous seul connaissez.
+<span class="par-section">${parSection.map(([nom, n]) => `${nom} ${n}`).join(" · ")}</span></div>
+<div class="actions-suite"><button type="button" class="bouton" data-garder-version${occupe}>Garder cette version</button>
+<button type="button" class="bouton bouton-jaune" data-garder-completer${occupe}>Garder et parcourir section par section</button></div>`;
 	}
 }
 
@@ -1075,6 +1375,39 @@ async function reformuler(p, consigne) {
 	}
 }
 
+// Le candidat répond à un conseil : l'IA propose une nouvelle version du champ, à accepter ou refuser comme les autres.
+async function integrer(conseil) {
+	const reponse = conseil.reponse.trim();
+	if (!reponse || conseil.enCours) return;
+	conseil.enCours = true;
+	afficherPanneau();
+	let proposition = null;
+	try {
+		const avant = texteActuel(conseil.chemin);
+		const resultat = await integrerReponse(etat.cv.id, { chemin: conseil.chemin, avant, question: conseil.message, reponse });
+		if (!rempli(resultat?.apres) || resultat.apres === avant) {
+			notifier(resultat?.raison || "L'IA n'a pas pu intégrer cette réponse dans ce champ. Complétez-le directement.");
+			return;
+		}
+		proposition = etat.ia.propositions.find(p => p.chemin === conseil.chemin && p.statut === "attente");
+		if (proposition) Object.assign(proposition, { apres: resultat.apres, raison: resultat.raison ?? "", chiffres: [] });
+		else {
+			proposition = { chemin: conseil.chemin, avant, apres: resultat.apres, raison: resultat.raison ?? "", section: conseil.section, statut: "attente", chiffres: [], depuisReponse: true };
+			etat.ia.propositions.push(proposition);
+		}
+		conseil.integre = true;
+	} catch (erreur) {
+		notifier(erreur.message || "L'IA n'a pas pu intégrer votre réponse. Réessayez.");
+	} finally {
+		conseil.enCours = false;
+		if (etat.ia?.conseils?.includes(conseil)) {
+			const i = proposition ? etat.ia.propositions.indexOf(proposition) : -1;
+			afficherPanneau({ focus: i >= 0 ? `[data-accepter-ia="${i}"]:not([disabled]), [data-chiffre^="${i}."]` : undefined });
+			afficherApercu();
+		}
+	}
+}
+
 // ----- Affichage -----
 
 function afficherPanneau({ focus } = {}) {
@@ -1103,14 +1436,14 @@ function afficherEtapes() {
 	}
 	const derniere = ETAPES.length - 1;
 	const remplies = ETAPES.slice(0, derniere).map((_, i) => sectionRemplie(etat.cv.contenu, i));
-	const manquantes = remplies.filter(ok => !ok).length;
+	const manquantes = sectionsEssentiellesManquantes(etat.cv.contenu).length;
 	$("[data-etapes]").innerHTML = ETAPES.map((nom, i) => {
 		const remplie = i < derniere ? remplies[i] : manquantes === 0;
 		const marque = remplie ? COCHE_ETAPE : i === derniere ? `<span class="alerte" aria-hidden="true">!</span>` : `<span class="rond" aria-hidden="true"></span>`;
 		const classe = remplie ? ' class="remplie"' : "";
 		const courante = i === etat.etape ? ' aria-current="step"' : "";
-		const titre = i < derniere ? (remplie ? " (remplie)" : " (à compléter)")
-			: remplie ? " (toutes les sections sont remplies)" : ` (${manquantes} section${manquantes > 1 ? "s" : ""} à compléter)`;
+		const titre = i < derniere ? (remplie ? " (remplie)" : ETAPES_FACULTATIVES.has(i) ? " (facultative)" : " (à compléter)")
+			: remplie ? " (toutes les sections essentielles sont remplies)" : ` (${manquantes} section${manquantes > 1 ? "s" : ""} essentielle${manquantes > 1 ? "s" : ""} à compléter)`;
 		return `<li${classe}${courante}><button type="button" data-aller="${i}" title="${nom}${titre}">${marque}${nom}</button></li>`;
 	}).join("") + `<li class="etape-ia reglage"><button type="button" data-menu="ia" aria-haspopup="true" aria-expanded="false">✦ Améliorer avec l'IA${CHEVRON}</button>
 <div class="menu-reglage menu-ia" role="menu" aria-label="Améliorer avec l'IA" hidden>
@@ -1259,11 +1592,39 @@ function ajusterAttente() {
 	$("[data-attente-un-clic]").style.height = $("[data-cadre-origine]").style.height;
 }
 
+// Le grand titre est le titre du CV : on le renomme sur place (double-clic ou crayon), depuis n'importe quelle étape.
 function afficherEnTete() {
-	const titre = etat.cv.titre?.trim();
-	$("[data-titre-page]").textContent = etat.cv.id ? "Modifier le CV" : "Créer un CV";
-	$("[data-fil]").textContent = etat.cv.id && titre ? titre : "Nouveau CV";
-	document.title = `${etat.cv.id ? "Modifier le CV" : "Créer un CV"} · Suivi Candidatures`;
+	const titre = etat.cv.titre?.trim() || "Nouveau CV";
+	$("[data-titre-page]").textContent = titre;
+	$("[data-fil]").textContent = titre;
+	document.title = `${titre} · Suivi Candidatures`;
+}
+
+function ouvrirRenommage() {
+	const saisie = $("[data-titre-saisie]");
+	saisie.value = etat.cv.titre ?? "";
+	$(".titre-cv").hidden = true;
+	saisie.hidden = false;
+	saisie.focus();
+	saisie.select();
+}
+
+// Entrée ou sortie du champ : on garde le nouveau titre ; Échap ou titre vide : on garde l'ancien.
+// Au clavier, le focus revient au crayon ; après un clic ailleurs, on le laisse où l'utilisateur a cliqué.
+function fermerRenommage(garder, auClavier = false) {
+	const saisie = $("[data-titre-saisie]");
+	if (saisie.hidden) return;
+	const titre = saisie.value.trim();
+	saisie.hidden = true;
+	$(".titre-cv").hidden = false;
+	if (garder && titre && titre !== etat.cv.titre?.trim()) {
+		etat.cv.titre = titre;
+		delete etat.erreurs.titre;
+		afficherEnTete();
+		if (etat.etape === 0 && !etat.ia) afficherPanneau();
+		apresModification();
+	}
+	if (auClavier) $("[data-renommer]").focus();
 }
 
 // ----- Enregistrement -----
@@ -1356,6 +1717,25 @@ function apresModification() {
 document.addEventListener("input", evenement => {
 	const cible = evenement.target;
 	const d = cible.dataset;
+	if (d.reponseConseil) {
+		const conseil = etat.ia.conseils[Number(d.reponseConseil)];
+		conseil.reponse = cible.value;
+		$(`[data-integrer="${d.reponseConseil}"]`).disabled = !rempli(cible.value);
+		return;
+	}
+	if (d.champRapide) {
+		const formulaire = cible.closest("[data-formulaire]");
+		formulaire.querySelector("[data-ajouter-rapide]").disabled = [...formulaire.querySelectorAll("[required]")].some(champ => !rempli(champ.value));
+		formulaire.querySelector(".erreur-rapide").hidden = true;
+		return;
+	}
+	if (d.rapide) {
+		$(`[data-valider-rapide="${d.rapide}"]`).disabled = !rempli(cible.value);
+		const message = $(`[data-erreur-rapide="${d.rapide}"]`);
+		if (message) message.hidden = true;
+		cible.removeAttribute("aria-invalid");
+		return;
+	}
 	if (d.chiffre) {
 		const [i, k] = d.chiffre.split(".").map(Number);
 		const p = etat.ia.propositions[i];
@@ -1365,6 +1745,7 @@ document.addEventListener("input", evenement => {
 	}
 	if (d.chemin && cible.type !== "checkbox") {
 		ecrire(d.chemin, cible.value);
+		if (d.chemin === "titre") afficherEnTete();
 		if (etat.erreurs[d.chemin] && cible.value.trim()) {
 			delete etat.erreurs[d.chemin];
 			cible.removeAttribute("aria-invalid");
@@ -1394,6 +1775,7 @@ document.addEventListener("change", evenement => {
 	} else if (cible.tagName === "SELECT" && cible.dataset.chemin) {
 		ecrire(cible.dataset.chemin, cible.value);
 		apresModification();
+		if (etat.ia) afficherPanneau(); // le conseil sur ce niveau de langue est traité
 	}
 });
 
@@ -1444,12 +1826,14 @@ document.addEventListener("click", async evenement => {
 		else permis.splice(PERMIS.filter(p => permis.includes(p) || p === d.permis).indexOf(d.permis), 0, d.permis);
 		bouton.setAttribute("aria-pressed", String(position < 0));
 		apresModification();
+	} else if (d.renommer !== undefined) {
+		ouvrirRenommage();
 	} else if (d.menu) {
 		const ouvrir = bouton.getAttribute("aria-expanded") !== "true";
 		fermerMenus(bouton);
 		bouton.setAttribute("aria-expanded", String(ouvrir));
 		bouton.nextElementSibling.hidden = !ouvrir;
-		if (ouvrir) bouton.nextElementSibling.querySelector("[aria-checked=true]")?.focus();
+		if (ouvrir) (bouton.nextElementSibling.querySelector("[aria-checked=true]") ?? bouton.nextElementSibling.querySelector("button"))?.focus();
 	} else if (d.reglage) {
 		appliquerReglage(d.reglage, d.valeur);
 		$(`[data-menu="${d.reglage}"]`)?.focus();
@@ -1468,15 +1852,30 @@ document.addEventListener("click", async evenement => {
 		quitterUnClic();
 	} else if (d.annulerGeneration !== undefined) {
 		annulerGeneration();
-	} else if (d.revoirUneParUne !== undefined) {
-		const propositions = etat.unClic.propositions;
-		quitterUnClic();
-		ouvrirRelecture(propositions);
+	} else if (d.garderCompleter !== undefined) {
+		garderVersion({ completer: true });
 	} else if (d.completerChiffres !== undefined) {
-		const propositions = etat.chiffres;
-		etat.chiffres = null;
-		ouvrirRelecture(propositions);
+		const { propositions, conseils } = etat.suiteIa;
+		etat.suiteIa = null;
+		ouvrirRelecture(propositions, conseils);
 		window.scrollTo({ top: 0, behavior: "smooth" });
+	} else if (d.integrer) {
+		integrer(etat.ia.conseils[Number(d.integrer)]);
+	} else if (d.fermerCopie !== undefined) {
+		$("[data-fenetre-copie]").close();
+	} else if (d.validerRapide) {
+		validerRapide(d.validerRapide);
+	} else if (d.ajouterRapide) {
+		bouton.disabled = true;
+		bouton.textContent = d.ajouterRapide === "projet" ? "L'IA rédige…" : bouton.textContent;
+		await ajouterRapide(d.ajouterRapide);
+	} else if (d.dispoImmediate !== undefined) {
+		etat.cv.contenu.disponibilite = { ...etat.cv.contenu.disponibilite, immediate: true, date: "" };
+		reprendreQuestions();
+	} else if (d.passerRapide) {
+		(etat.ia.passees ??= new Set()).add(d.passerRapide);
+		afficherPanneau({ focus: ".points-ia [data-rapide], .points-ia select, .points-ia textarea" });
+		afficherEtapes();
 	} else if (d.iaSection) {
 		etat.ia.section = Number(d.iaSection);
 		afficherPanneau();
@@ -1525,6 +1924,29 @@ brancherImport({ depot: $("[data-depot]"), avantImport });
 document.addEventListener("click", evenement => {
 	if (!evenement.target.closest(".reglage, [data-ouvrir-menu]")) fermerMenus();
 });
+// Entrée dans une question rapide ou dans un champ d'un formulaire guidé : comme le bouton « Ajouter ».
+document.addEventListener("keydown", evenement => {
+	const cible = evenement.target;
+	if (evenement.key !== "Enter" || cible.tagName !== "INPUT") return;
+	if (cible.dataset.rapide) {
+		evenement.preventDefault();
+		validerRapide(cible.dataset.rapide);
+	} else if (cible.dataset.champRapide) {
+		evenement.preventDefault();
+		const bouton = cible.closest("[data-formulaire]").querySelector("[data-ajouter-rapide]");
+		if (!bouton.disabled) bouton.click();
+	}
+});
+
+$("[data-titre-page]").addEventListener("dblclick", ouvrirRenommage);
+$("[data-titre-saisie]").addEventListener("keydown", evenement => {
+	if (evenement.key !== "Enter" && evenement.key !== "Escape") return;
+	evenement.preventDefault();
+	evenement.stopPropagation();
+	fermerRenommage(evenement.key === "Enter", true);
+});
+$("[data-titre-saisie]").addEventListener("blur", () => fermerRenommage(true));
+
 document.addEventListener("keydown", evenement => {
 	if (evenement.key !== "Escape") return;
 	const ouvert = document.querySelector("[data-menu][aria-expanded=true]");

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ETAPES, evaluerCv, sectionRemplie } from "../../main/resources/static/cv-rendu.js";
+import { ETAPES, evaluerCv, sectionRemplie, sectionsEssentiellesManquantes } from "../../main/resources/static/cv-rendu.js";
 
 const SECTIONS = ETAPES.length - 1; // toutes les étapes sauf « Vérification »
 
@@ -61,4 +61,45 @@ test("sans expérience, on ne demande pas aussi de la détailler", () => {
 	contenu.experiences = [];
 	const conseils = evaluerCv(contenu).aCompleter.filter(conseil => conseil.etape === 2);
 	assert.equal(conseils.length, 1);
+});
+
+test("une langue sans niveau du cadre européen donne un conseil vers l'étape Langues", () => {
+	const contenu = complet();
+	contenu.langues = [{ langue: "Français", niveau: "Langue maternelle" }, { langue: "Anglais", niveau: "Courant" }, { langue: "Espagnol", niveau: "" }];
+	const conseil = evaluerCv(contenu).aCompleter.find(c => c.etape === 6);
+	assert.match(conseil.texte, /Anglais, Espagnol/);
+	assert.doesNotMatch(conseil.texte, /Français/);
+});
+
+test("une langue sans niveau reconnu laisse la section Langues à compléter", () => {
+	const contenu = complet();
+	contenu.langues = [{ langue: "Français", niveau: "Langue maternelle" }, { langue: "Anglais", niveau: "Courant" }];
+	assert.equal(sectionRemplie(contenu, 6), false);
+	contenu.langues[1].niveau = "C1";
+	assert.equal(sectionRemplie(contenu, 6), true);
+	contenu.langues.push({ langue: "", niveau: "" });
+	assert.equal(sectionRemplie(contenu, 6), true, "une ligne vide ne compte pas");
+});
+
+test("Projets et Certifications sont facultatives : vides, le CV reste complet", () => {
+	const contenu = complet();
+	contenu.projets = [];
+	contenu.certifications = [];
+	assert.deepEqual(sectionsEssentiellesManquantes(contenu), []);
+	contenu.formations = [];
+	contenu.langues = [];
+	assert.deepEqual(sectionsEssentiellesManquantes(contenu), [4, 6]);
+});
+
+test("une réalisation qui commence par un nom ou un infinitif donne un conseil", () => {
+	for (const realisation of ["Gestion de la stratégie de communication", "Organiser des événements", "Mise en place d'un entrepôt"]) {
+		const contenu = complet();
+		contenu.experiences[0].realisations = ["Réduit de 40 % le temps de chargement", realisation];
+		assert.ok(evaluerCv(contenu).aCompleter.some(c => c.etape === 2 && c.texte.includes(realisation)), realisation);
+	}
+	for (const realisation of ["Géré la stratégie de communication", "Mis en place un entrepôt", "Built a data pipeline"]) {
+		const contenu = complet();
+		contenu.experiences[0].realisations = ["Réduit de 40 % le temps de chargement", realisation];
+		assert.deepEqual(evaluerCv(contenu).aCompleter, [], realisation);
+	}
 });

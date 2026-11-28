@@ -239,6 +239,16 @@ export function afficherCv(article, cv) {
 export const ETAPES = ["Profil", "Compétences", "Expériences", "Projets", "Formation", "Certifications", "Langues", "Vérification"];
 
 // Une section est « remplie » dès qu'elle contient l'essentiel ; les conseils restent dans Vérification.
+// Projets et Certifications enrichissent un CV, mais beaucoup de bons CV n'en ont pas : ces deux sections sont
+// facultatives. Elles gardent leurs conseils, sans rendre le CV « à compléter ».
+export const ETAPES_FACULTATIVES = new Set([3, 5]);
+
+// Sections essentielles encore vides (numéros d'étape) : c'est ce qui décide de « CV complet ».
+export function sectionsEssentiellesManquantes(contenuBrut) {
+	return ETAPES.slice(0, -1).map((_, etape) => etape)
+		.filter(etape => !ETAPES_FACULTATIVES.has(etape) && !sectionRemplie(contenuBrut, etape));
+}
+
 export function sectionRemplie(contenuBrut, etape) {
 	const c = normaliserContenu(contenuBrut);
 	switch (etape) {
@@ -248,9 +258,23 @@ export function sectionRemplie(contenuBrut, etape) {
 		case 3: return c.projets.some(p => rempli(p.titre));
 		case 4: return c.formations.some(f => rempli(f.diplome));
 		case 5: return c.certifications.some(x => rempli(x.nom));
-		case 6: return c.langues.some(l => rempli(l.langue));
+		// Une langue sans niveau n'apprend rien au recruteur : la section reste à compléter.
+		case 6: return c.langues.some(l => rempli(l.langue))
+			&& c.langues.every(l => !rempli(l.langue) || NIVEAUX_LANGUE.includes((l.niveau ?? "").trim()));
 		default: return evaluerCv(contenuBrut).aCompleter.length === 0;
 	}
+}
+
+// Niveaux proposés dans le formulaire (cadre européen) : une autre valeur, par exemple importée (« Courant »), est à préciser.
+export const NIVEAUX_LANGUE = ["Langue maternelle", "C2", "C1", "B2", "B1", "A2", "A1"];
+
+// Une réalisation commence par un verbe d'action (« Géré », « Conçu »), pas par un nom (« Gestion », « Développement »)
+// ni par un infinitif (« Gérer ») : on regarde la terminaison du premier mot.
+const DEBUT_SANS_VERBE = /^[\p{L}'’-]*(tion|sion|ment|age|er|ir)$/iu;
+const NOMS_SANS_VERBE = new Set(["mise", "veille", "aide", "appui", "responsable"]);
+function sansVerbeAction(texte) {
+	const mot = texte.trim().split(/\s+/)[0].replace(/[«"“(]/g, "");
+	return DEBUT_SANS_VERBE.test(mot) || NOMS_SANS_VERBE.has(mot.toLowerCase());
 }
 
 // Conseils de Vérification : des règles simples, sans IA, dans l'ordre des étapes. Chaque conseil renvoie à son étape.
@@ -263,21 +287,25 @@ export function evaluerCv(contenuBrut) {
 	const nbCompetences = c.competences.reduce((n, g) => n + g.elements.length, 0);
 	// Une expérience est détaillée avec une description ou au moins deux réalisations.
 	const peuDetaillee = experiences.find(e => !rempli(e.description) && e.realisations.filter(rempli).length < 2);
+	const realisationsSansVerbe = experiences.flatMap(e => e.realisations).filter(r => rempli(r) && sansVerbeAction(r));
+	const languesSansNiveau = c.langues.filter(l => rempli(l.langue) && !NIVEAUX_LANGUE.includes((l.niveau ?? "").trim())).map(l => l.langue.trim());
 
 	const regles = [
-		[rempli(id.prenom) && rempli(id.nom) && rempli(id.titre) && rempli(id.email), "Complétez votre profil : prénom, nom, poste visé et e-mail.", 0],
-		[rempli(c.profil), "Ajoutez un résumé de deux ou trois lignes en haut du CV.", 0],
-		[c.disponibilite.immediate || rempli(c.disponibilite.date), "Indiquez votre disponibilité.", 0],
+		[rempli(id.prenom) && rempli(id.nom) && rempli(id.titre) && rempli(id.email), "Complétez votre profil : prénom, nom, poste visé et e-mail.", 0, "identite"],
+		[rempli(c.profil), "Ajoutez un résumé de deux ou trois lignes en haut du CV.", 0, "profil"], // l'IA peut le proposer
+		[c.disponibilite.immediate || rempli(c.disponibilite.date), "Indiquez votre disponibilité.", 0, "disponibilite"],
 		[nbCompetences >= 3, "Ajoutez au moins trois compétences techniques au total, tous thèmes confondus. Par exemple : « Langages : SQL, Python, Java ».", 1],
 		[experiences.length > 0, "Ajoutez au moins une expérience (stage, emploi, alternance).", 2],
 		[experiences.length === 0 || !peuDetaillee, peuDetaillee
 			? `Décrivez « ${peuDetaillee.poste.trim()} » : une description ou au moins deux réalisations.`
-			: "Décrivez chaque expérience : une description ou au moins deux réalisations.", 2],
-		[experiences.length === 0 || textes.some(r => /\d/.test(r)), "Ajoutez un résultat chiffré (pourcentage, volume, durée) dans une expérience.", 2],
-		[c.projets.some(p => rempli(p.titre)), "Ajoutez un projet (personnel, universitaire ou professionnel) : il montre concrètement ce que vous savez faire.", 3],
+			: "Décrivez chaque expérience : une description ou au moins deux réalisations.", 2, "experiences.texte"],
+		[experiences.length === 0 || textes.some(r => /\d/.test(r)), "Ajoutez un résultat chiffré (pourcentage, volume, durée) dans une expérience.", 2, "experiences.texte"],
+		[realisationsSansVerbe.length === 0, `Commencez chaque réalisation par un verbe d'action (« Géré », « Conçu », « Organisé »…), pas par un nom ou un infinitif. À revoir : « ${realisationsSansVerbe[0]?.trim()} »${realisationsSansVerbe.length > 1 ? ` et ${realisationsSansVerbe.length - 1} autre${realisationsSansVerbe.length > 2 ? "s" : ""}` : ""}.`, 2, "experiences.texte"],
+		[c.projets.some(p => rempli(p.titre)), "Ajoutez un projet (personnel, universitaire ou professionnel) : il montre concrètement ce que vous savez faire.", 3, "projets.ajout"],
 		[c.formations.some(f => rempli(f.diplome)), "Ajoutez votre formation.", 4],
-		[c.certifications.some(x => rempli(x.nom)), "Ajoutez une certification si vous en avez une (cours en ligne certifiant, test de langue…).", 5],
+		[c.certifications.some(x => rempli(x.nom)), "Ajoutez une certification si vous en avez une (cours en ligne certifiant, test de langue…).", 5, "certifications.ajout"],
 		[c.langues.some(l => rempli(l.langue)), "Indiquez au moins une langue et son niveau.", 6],
+		[languesSansNiveau.length === 0, `Indiquez le niveau de chaque langue (A1 à C2, ou langue maternelle) : ${languesSansNiveau.join(", ")}. Les recruteurs le regardent.`, 6, "langues.niveau"],
 	];
-	return { aCompleter: regles.filter(([ok]) => !ok).map(([, texte, etape]) => ({ texte, etape })) };
+	return { aCompleter: regles.filter(([ok]) => !ok).map(([, texte, etape, champ]) => ({ texte, etape, ...(champ ? { champ } : {}) })) };
 }

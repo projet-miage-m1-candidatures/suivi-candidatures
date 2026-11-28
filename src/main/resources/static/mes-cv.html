@@ -6,6 +6,7 @@
 <title>Mes CV · Suivi Candidatures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/commun.css">
 <style>
 body{margin:0;font-family:'Instrument Sans',system-ui,sans-serif;color:#0f2a5c;background:#f1f6fd}
 a{text-decoration:none;color:inherit}
@@ -14,8 +15,6 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{ou
 button{font-family:inherit}
 [hidden]{display:none!important}
 /* Menu de gauche : toujours en entier à l'écran, seul le contenu de droite défile (sur mobile, il reste au-dessus). */
-@media (min-width:900px){.menu-lateral{position:sticky!important;top:0;align-self:flex-start;height:100vh;overflow-y:auto}}
-main.page>*{width:100%;max-width:1200px;margin-left:auto;margin-right:auto;box-sizing:border-box}
 .page-tete{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px}
 .page-tete h1{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:56px;line-height:1;letter-spacing:-.015em;color:#0f2a5c}
 .page-tete p{margin:10px 0 0;max-width:560px;font-size:17px;color:#4a5f86}
@@ -81,7 +80,7 @@ main.page>*{width:100%;max-width:1200px;margin-left:auto;margin-right:auto;box-s
 .depot{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(15,42,92,.55);color:#fff;font-size:22px;font-weight:700;pointer-events:none}
 .depot span{padding:28px 40px;border:3px dashed #fff;border-radius:24px}
 .notification{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:20;max-width:min(560px,calc(100% - 32px));padding:12px 18px;border-radius:14px;background:#0f2a5c;color:#fff;font-size:14.5px;box-shadow:0 12px 32px rgba(15,42,92,.3)}
-@media (max-width:700px){main.page{padding:28px 16px 48px!important}.page-tete h1{font-size:44px}}
+@media (max-width:700px){.page-tete h1{font-size:44px}}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Inter:wght@400;600;700&family=IBM+Plex+Sans:wght@400;600;700&family=Lato:wght@400;700&family=Open+Sans:wght@400;600;700&family=Roboto:wght@400;500;700&family=EB+Garamond:wght@400;600;700&family=Lora:wght@400;600;700&family=Source+Serif+4:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/cv-modeles.css">
@@ -123,7 +122,7 @@ main.page>*{width:100%;max-width:1200px;margin-left:auto;margin-right:auto;box-s
 </div>
 </aside>
 
-<main class="page" style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:40px 44px 56px;display:flex;flex-direction:column;gap:24px;background:radial-gradient(520px 220px at 94% -4%,#fff 0%,rgba(255,255,255,0) 100%),linear-gradient(180deg,#d6e6fb 0%,#f1f6fd 300px)">
+<main class="page">
 
 <div class="page-tete">
 <div style="flex:1 1 380px;min-width:0">
@@ -144,7 +143,7 @@ main.page>*{width:100%;max-width:1200px;margin-left:auto;margin-right:auto;box-s
 </div>
 <script type="module">
 import { listerCv, supprimerCv, dupliquerCv, telechargerPdf } from "./cv-api.js";
-import { MODELES, ETAPES, afficherCv, sectionRemplie, normaliserContenu, echapper } from "./cv-rendu.js";
+import { MODELES, ETAPES, ETAPES_FACULTATIVES, afficherCv, sectionsEssentiellesManquantes, echapper } from "./cv-rendu.js";
 import { brancherImport } from "./cv-import.js";
 
 const grille = document.querySelector("[data-grille]");
@@ -168,12 +167,13 @@ function notifier(message) {
 	minuteur = setTimeout(() => { notification.hidden = true; }, 4500);
 }
 
-// Sections remplies (même règle que la barre d'étapes de « Créer un CV ») ; chaque section manquante ouvre son étape.
+// Sections essentielles remplies (même règle que la barre d'étapes de « Créer un CV ») ; chaque section manquante ouvre son étape.
 function progression(cv, lienModifier) {
-	const contenu = normaliserContenu(cv.contenu);
-	const manquantes = SECTIONS.map((nom, etape) => ({ nom, etape })).filter(s => !sectionRemplie(contenu, s.etape));
-	const remplies = SECTIONS.length - manquantes.length;
-	const pourcentage = Math.round(remplies / SECTIONS.length * 100);
+	// Seules les sections essentielles comptent : Projets et Certifications sont facultatives.
+	const manquantes = sectionsEssentiellesManquantes(cv.contenu).map(etape => ({ nom: SECTIONS[etape], etape }));
+	const total = SECTIONS.length - ETAPES_FACULTATIVES.size;
+	const remplies = total - manquantes.length;
+	const pourcentage = Math.round(remplies / total * 100);
 	// Une seule ligne : le détail des sections manquantes est dans l'infobulle et à l'étape Vérification.
 	const etat = manquantes.length
 		? `<p class="etat-incomplet"><span class="alerte-cv" aria-hidden="true">!</span><a href="${lienModifier}&etape=verification" title="Sections à compléter : ${manquantes.map(s => s.nom).join(", ")}">À compléter</a></p>`
@@ -182,8 +182,8 @@ function progression(cv, lienModifier) {
 	const ia = cv.dateAmeliorationIa
 		? `<span class="etat-ia" title="Amélioré avec l'IA le ${formatDate.format(new Date(cv.dateAmeliorationIa))}">✦ Amélioré avec l'IA</span>` : "";
 	return `<div class="progression">
-<div class="progression-tete"><strong>${remplies}/${SECTIONS.length} sections remplies</strong><span>${pourcentage} %</span></div>
-<div class="barre" role="progressbar" aria-label="Sections remplies" aria-valuemin="0" aria-valuemax="${SECTIONS.length}" aria-valuenow="${remplies}"><span style="width:${pourcentage}%"></span></div>
+<div class="progression-tete"><strong>${remplies}/${total} sections essentielles</strong><span>${pourcentage} %</span></div>
+<div class="barre" role="progressbar" aria-label="Sections essentielles remplies" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${remplies}"><span style="width:${pourcentage}%"></span></div>
 <div class="etats">${etat}${ia}</div></div>`;
 }
 

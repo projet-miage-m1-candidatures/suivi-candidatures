@@ -99,6 +99,12 @@ class CvController {
 		return ameliorations.reformuler(service.lire(candidatCourant.id(), id), demande);
 	}
 
+	@PostMapping("/{id}/ameliorations/integrer")
+	AmeliorationsCv.Reformulation integrer(@PathVariable Long id,
+			@Valid @RequestBody AmeliorationsCv.DemandeIntegration demande) {
+		return ameliorations.integrer(service.lire(candidatCourant.id(), id), demande);
+	}
+
 	@GetMapping("/{id}/pdf")
 	ResponseEntity<byte[]> telechargerPdf(@PathVariable Long id) {
 		Cv cv = service.lire(candidatCourant.id(), id);

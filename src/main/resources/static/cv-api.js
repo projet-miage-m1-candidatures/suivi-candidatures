@@ -75,6 +75,11 @@ export async function reformulerProposition(id, { chemin, avant, apres }, consig
 	return requeteCv("POST", `/${encodeURIComponent(id)}/ameliorations/reformuler`, { chemin, avant, apres, consigne });
 }
 
+// Réponse du candidat à un conseil de l'IA : l'IA propose une nouvelle version du champ qui l'intègre.
+export async function integrerReponse(id, { chemin, avant, question, reponse }) {
+	return requeteCv("POST", `/${encodeURIComponent(id)}/ameliorations/integrer`, { chemin, avant, question, reponse });
+}
+
 export async function telechargerPdf(id) {
 	const reponse = await appelerCv("GET", `/${encodeURIComponent(id)}/pdf`);
 	const disposition = reponse.headers.get("Content-Disposition");
