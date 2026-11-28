@@ -85,6 +85,14 @@ class AssistantIaOpenAi implements AssistantIa {
 			throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "L'assistant IA est indisponible");
 		}
 
+		JsonNode usage = reponse == null ? null : reponse.path("usage");
+		if (usage != null && usage.isObject()) {
+			LOG.info("IA OpenAI {} : {} tokens envoyés (dont {} en cache), {} reçus, {} au total",
+					proprietes.modele(), usage.path("prompt_tokens").asLong(0),
+					usage.path("prompt_tokens_details").path("cached_tokens").asLong(0),
+					usage.path("completion_tokens").asLong(0), usage.path("total_tokens").asLong(0));
+		}
+
 		String texte = reponse == null ? null : reponse.path("choices").path(0)
 				.path("message").path("content").stringValue(null);
 		if (texte == null || texte.isBlank()) {

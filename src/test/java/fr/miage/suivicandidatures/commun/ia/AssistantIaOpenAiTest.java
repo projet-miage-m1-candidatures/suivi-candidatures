@@ -45,7 +45,7 @@ class AssistantIaOpenAiTest {
 	}
 
 	@Test
-	void envoieLesDeuxMessagesEtRenvoieLeTexte() {
+	void envoieLesDeuxMessagesEtRenvoieLeTexteSansUsage(CapturedOutput sortie) {
 		serveur.expect(requestTo(CHAT_COMPLETIONS))
 				.andExpect(method(HttpMethod.POST))
 				.andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer " + CLE_FICTIVE))
@@ -65,10 +65,32 @@ class AssistantIaOpenAiTest {
 
 		assertThat(assistant(CLE_FICTIVE).generer("Réponds en français.", "Propose une question SQL."))
 				.isEqualTo("À quoi sert GROUP BY ?");
+		assertThat(sortie.getAll()).doesNotContain("IA OpenAI");
 	}
 
 	@Test
-	void envoieLesImagesEnDataUriDansLeMessageUtilisateur() {
+	void journaliseLaConsommationSansLeContenuNiLaCle(CapturedOutput sortie) {
+		serveur.expect(requestTo(CHAT_COMPLETIONS))
+				.andRespond(withSuccess("""
+						{
+						  "choices": [{"message": {"content": "Réponse privée"}}],
+						  "usage": {
+						    "prompt_tokens": 1734,
+						    "prompt_tokens_details": {"cached_tokens": 1024},
+						    "completion_tokens": 812,
+						    "total_tokens": 2546
+						  }
+						}
+						""", MediaType.APPLICATION_JSON));
+
+		assertThat(assistant(CLE_FICTIVE).generer("Consignes privées", "CV privé")).isEqualTo("Réponse privée");
+		assertThat(sortie.getAll())
+				.containsOnlyOnce("IA OpenAI gpt-6-luna : 1734 tokens envoyés (dont 1024 en cache), 812 reçus, 2546 au total")
+				.doesNotContain("Consignes privées", "CV privé", "Réponse privée", CLE_FICTIVE);
+	}
+
+	@Test
+	void envoieLesImagesEnDataUriDansLeMessageUtilisateur(CapturedOutput sortie) {
 		serveur.expect(requestTo(CHAT_COMPLETIONS))
 				.andExpect(content().json("""
 						{
@@ -84,11 +106,17 @@ class AssistantIaOpenAiTest {
 						}
 						""", JsonCompareMode.STRICT))
 				.andRespond(withSuccess("""
-						{"choices":[{"message":{"content":"Alex Moreau"}}]}
+							{
+							  "choices": [{"message": {"content": "Alex Moreau"}}],
+							  "usage": {"prompt_tokens": 20, "completion_tokens": 3, "total_tokens": 23}
+							}
 						""", MediaType.APPLICATION_JSON));
 
 		assertThat(assistant(CLE_FICTIVE).genererAvecImages("Extrais le CV.", demandeAvecImage()))
 				.isEqualTo("Alex Moreau");
+		assertThat(sortie.getAll())
+				.containsOnlyOnce("IA OpenAI gpt-6-luna : 20 tokens envoyés (dont 0 en cache), 3 reçus, 23 au total")
+				.doesNotContain("AQID", "Alex Moreau", "Extrais le CV.", CLE_FICTIVE);
 	}
 
 	@Test

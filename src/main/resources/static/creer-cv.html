@@ -22,7 +22,7 @@ main.page>*{width:100%;max-width:1280px;margin-left:auto;margin-right:auto;box-s
 .actions-tete{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .actions-tete .boutons{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
 .contenu-panneau{display:flex;flex-direction:column;gap:16px;min-width:0}
-.ia{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px;border-radius:16px;background:#fff8e0;border:1.5px solid #ffd970}
+.ia{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:20px 22px;border-radius:22px;background:linear-gradient(160deg,#fffaf0 0%,#fff3d1 100%);border:1.5px solid #f3dfa0;box-shadow:0 10px 30px rgba(15,42,92,.06)}
 .page-tete h1{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:34px;line-height:1;letter-spacing:-.015em;color:#0f2a5c}
 .colonnes{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:22px;align-items:start}
 .panneau{display:flex;flex-direction:column;gap:16px;min-width:0;padding:22px 24px;border-radius:24px;background:#fff;box-shadow:0 10px 30px rgba(15,42,92,.08)}
@@ -116,7 +116,9 @@ select:hover:not(:disabled){border-color:#9dbbea}
 .bilan-tete span{color:#4a5f86}
 .barre{height:8px;overflow:hidden;border-radius:999px;background:#dbe6f7}
 .barre span{display:block;height:100%;border-radius:inherit;background:#2a64cc}
-.encadre-conseils{display:flex;flex-direction:column;gap:12px;margin-top:8px;padding:18px;border-radius:18px;border:1.5px solid #d3e1f6;background:#f8fbff}
+.encadre-conseils{display:flex;flex-direction:column;gap:12px;padding:20px 22px;border-radius:22px;background:#fff;box-shadow:0 10px 30px rgba(15,42,92,.08)}
+.blocs-verification{display:flex;flex-direction:column;gap:16px}
+.blocs-verification:empty{display:none}
 .encadre-conseils h3{margin:0;font-size:17px;font-weight:700}
 .encadre-conseils .aide{margin:-6px 0 0}
 .tout-bon{display:flex;align-items:center;gap:8px;margin:0;font-size:14.5px;font-weight:600;color:#14573f}
@@ -140,7 +142,8 @@ select:hover:not(:disabled){border-color:#9dbbea}
 @media (max-width:700px){.etapes{border-radius:20px}}
 .page-tete .intro{margin:6px 0 0;font-size:15px;color:#4a5f86}
 /* ----- Améliorer avec l'IA ----- */
-.ia h3{margin:0;font-size:17px;font-weight:700}
+.ia h3{display:flex;align-items:center;gap:10px;margin:0;font-size:17px;font-weight:700}
+.ia h3 span{display:flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;border-radius:10px;background:#ffc933;font-size:15px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .etapes .etape-ia button{background:#fff8e0;color:#5a3d00}
 .etapes .etape-ia button:hover{background:#ffefb8}
@@ -246,6 +249,7 @@ mark.ia-acceptee{background:#d6f0e1;color:inherit}
 <button type="button" class="bouton bouton-jaune" data-suivant></button>
 </div>
 </section>
+<div class="blocs-verification" data-blocs-verification></div>
 </div>
 
 <aside class="apercu" aria-label="Aperçu du CV">
@@ -525,7 +529,6 @@ function conseilsMiseEnPage() {
 
 function panneauVerification() {
 	const c = etat.cv.contenu;
-	const conseils = [...evaluerCv(c).aCompleter.map(p => ({ ...p, action: `data-aller="${p.etape}"`, bouton: "Améliorer" })), ...conseilsMiseEnPage()];
 	const compte = (n, singulier) => `${n} ${singulier}${n > 1 ? "s" : ""}`;
 	const ligne = (nom, detail, etape) => `<li><div><strong>${nom}</strong><br><span>${detail}</span></div>
 <button type="button" class="bouton bouton-petit" data-aller="${etape}">Modifier</button></li>`;
@@ -545,14 +548,19 @@ ${ligne("Projets", compte(c.projets.length, "projet"), 3)}
 ${ligne("Formation", compte(c.formations.length, "formation"), 4)}
 ${ligne("Certifications", compte(c.certifications.length, "certification"), 5)}
 ${ligne("Langues", `${compte(c.langues.length, "langue")}, ${compte(c.centresInteret.length, "centre")} d'intérêt`, 6)}
-</ul>
-<section class="encadre-conseils" aria-labelledby="titre-conseils">
+</ul>`;
+}
+
+// Sous le panneau Vérification : deux blocs séparés, les conseils (règles simples) puis l'IA.
+function blocsVerification() {
+	const conseils = [...evaluerCv(etat.cv.contenu).aCompleter.map(p => ({ ...p, action: `data-aller="${p.etape}"`, bouton: "Améliorer" })), ...conseilsMiseEnPage()];
+	return `<section class="encadre-conseils" aria-labelledby="titre-conseils">
 <h3 id="titre-conseils">Conseils pour améliorer votre CV${conseils.length ? ` (${conseils.length})` : ""}</h3>
 ${conseils.length
 		? `<p class="aide">Facultatifs : vous pouvez télécharger votre CV sans les suivre.</p><ul class="a-completer">${conseils.map(p => `<li><span>${echapper(p.texte)}</span><button type="button" class="bouton bouton-petit" ${p.action}>${p.bouton}</button></li>`).join("")}</ul>`
 		: `<p class="tout-bon">${ICONE_OK}Votre CV suit tous nos conseils.</p>`}
 </section>
-<section class="ia" aria-labelledby="titre-ia"><div style="flex:1 1 240px;min-width:0"><h3 id="titre-ia">Améliorer avec l'IA</h3>
+<section class="ia" aria-labelledby="titre-ia"><div style="flex:1 1 240px;min-width:0"><h3 id="titre-ia"><span aria-hidden="true">✦</span>Améliorer avec l'IA</h3>
 <p class="aide" style="margin:4px 0 0">L'IA relit votre CV section par section et propose de meilleures formulations, sans inventer d'informations : un chiffre qu'elle ne connaît pas reste à compléter. Vous acceptez ou refusez chaque proposition. Le contenu du CV est envoyé à l'IA d'OpenAI.</p></div>
 <button type="button" class="bouton bouton-jaune" data-ameliorer-ia>Améliorer avec l'IA</button></section>`;
 }
@@ -783,6 +791,7 @@ function afficherPanneau({ focus } = {}) {
 	$("[data-panneau]").innerHTML = etat.ia ? panneauIa() : PANNEAUX[etat.etape]();
 	afficherEtapes();
 	$(".panneau > .navigation").hidden = Boolean(etat.ia); // le mode IA a sa propre navigation
+	$("[data-blocs-verification]").innerHTML = !etat.ia && etat.etape === ETAPES.length - 1 ? blocsVerification() : "";
 	const precedent = $("[data-precedent]");
 	precedent.hidden = etat.etape === 0;
 	precedent.textContent = etat.etape > 0 ? `← ${ETAPES[etat.etape - 1]}` : "";

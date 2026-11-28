@@ -37,6 +37,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -118,6 +119,12 @@ class CvControllerTests {
 				]}
 				"""));
 		assertThat(lireCv(candidat, id)).isEqualTo(cv);
+		ArgumentCaptor<String> consignes = ArgumentCaptor.forClass(String.class);
+		verify(assistant).generer(consignes.capture(), anyString());
+		assertThat(consignes.getValue()).contains("Profil / Poste visé", "Profil / Résumé",
+				"Compétences / Thème du groupe", "Compétences / Liste du groupe",
+				"Expériences / Description", "Expériences / Réalisation", "Projets / Description",
+				"Formation / Description", "Langues / Nom de la langue");
 	}
 
 	@Test
@@ -165,6 +172,26 @@ class CvControllerTests {
 		assertThat(reformulation.path("apres").stringValue()).isEqualTo(attendu);
 		assertThat(reformulation.path("raison").stringValue()).isEqualTo(raison);
 		verify(assistant).generer(contains(instruction), contains("\"langue\":\"EN\""));
+	}
+
+	@ParameterizedTest
+	@CsvSource({
+			"experiences.0.description, Maintenir les pipelines de données., court paragraphe, seule puce",
+			"experiences.0.realisations.0, Réduit les durées de 40 %, seule puce, court paragraphe"
+	})
+	void envoieLaConsigneDuChampPourUneVariante(String chemin, String avant, String attendue, String autre) throws Exception {
+		Navigateur candidat = connecter();
+		long id = creerCv(candidat, exemple("CV à relire")).path("id").asLong();
+		repondreAvecIa("""
+				{"apres":"Maintenir les traitements.","raison":"Formulation plus directe."}
+				""");
+
+		HttpResponse<String> reponse = candidat.envoyerCv("POST", "/" + id + "/ameliorations/reformuler",
+				demandeReformulation(chemin, avant));
+		assertThat(reponse.statusCode()).isEqualTo(200);
+		ArgumentCaptor<String> consignes = ArgumentCaptor.forClass(String.class);
+		verify(assistant).generer(consignes.capture(), contains(chemin));
+		assertThat(consignes.getValue()).contains(attendue, "formulation différente").doesNotContain(autre);
 	}
 
 	@Test
