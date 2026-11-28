@@ -88,9 +88,32 @@ class RechercheOffresControllerTest {
     }
 
     @Test
-    void repond_400_sans_metier() throws Exception {
+    void filtre_par_mots_cles_et_n_enregistre_que_les_offres_montrees() throws Exception {
+        when(laBonneAlternance.rechercher(new CriteresRecherche("java", null, "75")))
+                .thenReturn(List.of(offreTrouvee("LBA-J", "Développeur Java"), offreTrouvee("LBA-M", "Chargé de marketing")));
+
+        mockMvc.perform(get("/api/v1/offres/recherche").param("motsCles", "java").param("departement", "75"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].titre").value("Développeur Java"));
+
+        assertThat(offreRepository.findBySourceAndIdExterne(SourceOffre.LA_BONNE_ALTERNANCE, "LBA-M")).isEmpty();
+    }
+
+    @Test
+    void accepte_une_recherche_sans_aucun_critere() throws Exception {
+        when(laBonneAlternance.rechercher(new CriteresRecherche(null, null, null))).thenReturn(List.of());
+
         mockMvc.perform(get("/api/v1/offres/recherche"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void repond_400_pour_des_mots_cles_trop_longs() throws Exception {
+        mockMvc.perform(get("/api/v1/offres/recherche").param("motsCles", "a".repeat(101)))
                 .andExpect(status().isBadRequest());
+        verify(laBonneAlternance, never()).rechercher(any());
     }
 
     @Test

@@ -37,7 +37,9 @@ public class RechercheOffresService {
                 sansDoublons.putIfAbsent(offre.getSource() + "|" + offre.getIdExterne(), offre);
             }
         }
+        // L'API ne cherche pas par mots-clés : on filtre ici, AVANT d'enregistrer (on n'enregistre que ce qui est montré)
         return sansDoublons.values().stream()
+                .filter(criteres::correspond)
                 .limit(NOMBRE_MAX_RESULTATS)
                 .map(this::enregistrerSiNouvelle)
                 .map(OffreDetail::depuis)

@@ -73,8 +73,11 @@ public class LaBonneAlternanceClient implements SourceOffres {
         try {
             reponse = restClient.get()
                     .uri(uri -> {
-                        uri.path("/job/v1/search")
-                                .queryParam("romes", String.join(",", criteres.metier().getCodesRome()));
+                        uri.path("/job/v1/search");
+                        // Sans métier, l'API renvoie les offres les plus récentes, tous métiers confondus
+                        if (criteres.metier() != null) {
+                            uri.queryParam("romes", String.join(",", criteres.metier().getCodesRome()));
+                        }
                         if (criteres.departement() != null) {
                             uri.queryParam("departements", criteres.departement());
                         }

@@ -17,8 +17,8 @@ aux autres features : adaptation du CV, lettre de motivation et suivi des candid
 
 ### Scénarios d'usage
 
-- *En tant que* candidat, je recherche des offres d'alternance par métier et par département **afin de** trouver
-  celles qui correspondent à mon profil sans quitter l'application.
+- *En tant que* candidat, je recherche des offres d'alternance par mots-clés, métier et département **afin de**
+  trouver celles qui correspondent à mon profil sans quitter l'application.
 - *En tant que* candidat, j'enregistre une offre trouvée dans les résultats **afin de** la retrouver et de préparer
   ma candidature.
 - *En tant que* candidat, je colle le lien d'une offre vue sur un autre site **afin que** l'application en remplisse
@@ -41,9 +41,10 @@ api.apprentissage.beta.gouv.fr). Elle regroupe les offres d'alternance de La bon
    lue dans la variable d'environnement `LBA_API_KEY` (fichier `.env`), jamais commitée. Sans clé, l'application
    démarre, mais la recherche répond HTTP 503.
 2. **Recherche** : l'API ne cherche pas par mots-clés libres, mais par **codes ROME** (référentiel des métiers de
-   France Travail). Le candidat choisit donc un **métier** dans une liste (`MetierRecherche` : développement, data,
-   systèmes et réseaux, gestion de projet SI), et chaque métier correspond à plusieurs codes ROME. Il peut aussi
-   choisir un **département**. Le client `LaBonneAlternanceClient` appelle `GET /job/v1/search` et convertit la
+   France Travail). Le candidat tape des **mots-clés** (filtrés par notre serveur dans le titre, l'entreprise et la
+   description, sans tenir compte des majuscules ni des accents) et peut choisir un **métier** dans une liste
+   (`MetierRecherche` : développement, data, systèmes et réseaux, gestion de projet SI), qui correspond à plusieurs
+   codes ROME, ainsi qu'un **département**. Tous les critères sont facultatifs. Le client `LaBonneAlternanceClient` appelle `GET /job/v1/search` et convertit la
    réponse en objets `Offre` de notre application : le reste du code ne dépend pas du format de La bonne alternance.
    Les offres trouvées **sont enregistrées** dans la table `offre` (sans doublon, 100 au maximum par recherche) :
    elles ont ainsi un identifiant que la page de détail, le tri et l'analyse du CV peuvent utiliser.
@@ -66,7 +67,7 @@ api.apprentissage.beta.gouv.fr). Elle regroupe les offres d'alternance de La bon
 Pour pouvoir ajouter d'autres sites plus tard, chaque source implémente une même interface
 `SourceOffres` (pattern **Strategy**), et le téléchargement d'une page passe par l'interface `TelechargeurPage` (remplacée par un faux dans les tests).
 
-**Exemple** : recherche `metier=DEVELOPPEMENT`, `departement=75`
+**Exemple** : recherche `motsCles=java`, `metier=DEVELOPPEMENT`, `departement=75`
 → les offres d'alternance correspondantes (titre, entreprise, adresse, contrat, date, description, lien pour postuler).
 
 ### Impact sur les couches
@@ -88,7 +89,7 @@ Pour pouvoir ajouter d'autres sites plus tard, chaque source implémente une mê
   - validation des liens importés (voir Limites et sécurité).
 - **API REST** :
   - `GET /api/v1/offres/{id}` : détail d'une offre (utilisé aussi par l'analyse de Kyrylo et le suivi de Laura) ;
-  - `GET /api/v1/offres/recherche?metier=DEVELOPPEMENT&departement=92` : rechercher (les offres trouvées sont
+  - `GET /api/v1/offres/recherche?motsCles=java&metier=DEVELOPPEMENT&departement=92` : rechercher (tout est facultatif) (les offres trouvées sont
     enregistrées et renvoyées avec leur identifiant) ;
   - `GET /api/v1/offres/metiers` : la liste des métiers proposés dans le filtre ;
   - `POST /api/v1/offres/tri` : garder ou passer une offre (`{ "offreId": 12, "choix": "GARDEE" }`) ;
@@ -126,8 +127,10 @@ Pour pouvoir ajouter d'autres sites plus tard, chaque source implémente une mê
 
 - **Une seule source de recherche, l'alternance** : La bonne alternance. Les stages et les CDI ne sont trouvés que
   par l'import d'un lien. D'autres sources pourront être ajoutées grâce à l'interface `SourceOffres`.
-- **Recherche par métier, pas par mots-clés** : l'API ne le permet pas. La liste des métiers (et de leurs codes ROME)
-  couvre l'informatique pour l'instant ; on pourra l'étendre dans `MetierRecherche`.
+- **Mots-clés filtrés par notre serveur** : l'API ne cherche pas par mots-clés. Sans métier, elle ne renvoie que les
+  offres les plus récentes (environ 450 pour toute la France, constaté le 2026-11-28) : les mots-clés ne filtrent que
+  celles-là. Choisir un métier élargit la recherche à toutes les offres de ce métier. La liste des métiers (et de
+  leurs codes ROME) couvre l'informatique pour l'instant ; on pourra l'étendre dans `MetierRecherche`.
 - **Champs pas encore enregistrés** : compétences demandées, télétravail, durée du contrat et niveau de diplôme
   existent dans l'API mais pas encore dans la table `offre` (à ajouter pour les cartes de la page « Offres »).
 - **Sites qui bloquent l'import** : LinkedIn, Indeed et d'autres refusent les accès automatiques ; pour eux,

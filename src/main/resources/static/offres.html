@@ -62,11 +62,15 @@ input,select{font-family:inherit}
 <p style="margin:0;max-width:660px;font-size:17px;color:#4a5f86">Glissez une carte à droite pour postuler, à gauche pour passer. Chaque candidature part dans « Mes candidatures ».</p>
 </div>
 
-<!-- Recherche : GET /api/v1/offres/recherche?metier=...&departement=... -->
+<!-- Recherche : GET /api/v1/offres/recherche?motsCles=...&metier=...&departement=... (tout est facultatif) -->
 <form id="form-recherche" aria-label="Filtres de recherche" style="box-sizing:border-box;padding:16px 18px;background:#fff;border-radius:28px;box-shadow:0 12px 40px rgba(15,42,92,.07);display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px">
 <div style="flex:2 1 220px;min-width:0;display:flex;flex-direction:column;gap:4px">
-<label for="metier" style="padding-left:6px;font-size:12.5px;font-weight:600;color:#4a5f86">Métier</label>
-<select id="metier" required style="box-sizing:border-box;width:100%;min-height:46px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:15px;font-weight:500">
+<label for="mots-cles" style="padding-left:6px;font-size:12.5px;font-weight:600;color:#4a5f86">Mots-clés</label>
+<input id="mots-cles" type="search" maxlength="100" placeholder="ex. java, data analyst, marketing" style="box-sizing:border-box;width:100%;min-height:46px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:15px;font-weight:500">
+</div>
+<div style="flex:2 1 200px;min-width:0;display:flex;flex-direction:column;gap:4px">
+<label for="metier" style="padding-left:6px;font-size:12.5px;font-weight:600;color:#4a5f86">Métier (facultatif)</label>
+<select id="metier" style="box-sizing:border-box;width:100%;min-height:46px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:15px;font-weight:500">
 <option value="">Chargement…</option>
 </select>
 </div>
@@ -87,7 +91,7 @@ input,select{font-family:inherit}
 <section aria-label="Offres à trier" style="flex:3 1 400px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:20px">
 
 <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;font-size:14.5px;color:#4a5f86">
-<strong id="compteur" style="color:#0f2a5c">Choisissez un métier</strong>
+<strong id="compteur" style="color:#0f2a5c">Tapez des mots-clés ou choisissez un métier</strong>
 <span id="resume-recherche">· Source : La bonne alternance</span>
 </div>
 
@@ -189,6 +193,7 @@ import { appelerApi } from "/api.js";
   var doneTexte = document.getElementById('done-texte');
   var formRecherche = document.getElementById('form-recherche');
   var selectMetier = document.getElementById('metier');
+  var champMotsCles = document.getElementById('mots-cles');
   var champDepartement = document.getElementById('departement');
   var btnRechercher = document.getElementById('btn-rechercher');
   var resumeEl = document.getElementById('resume-recherche');
@@ -352,7 +357,7 @@ import { appelerApi } from "/api.js";
     if (done) {
       doneTitre.textContent = OFFERS.length === 0 ? 'Aucune offre' : 'Vous avez tout vu';
       doneTexte.textContent = OFFERS.length === 0
-        ? "Aucune offre d'alternance pour cette recherche. Essayez un autre métier ou retirez le département."
+        ? "Aucune offre d'alternance pour cette recherche. Essayez d'autres mots-clés, un métier, ou retirez le département."
         : "Il n'y a plus d'offre pour cette recherche. Élargissez les filtres ou recommencez la pile.";
       btnRecommencer.hidden = OFFERS.length === 0;
     }
@@ -450,23 +455,26 @@ import { appelerApi } from "/api.js";
       var reponse = await appelerApi('GET', '/api/v1/offres/metiers');
       if (!reponse.ok) throw new Error();
       var metiers = await reponse.json();
-      selectMetier.innerHTML = '';
+      selectMetier.innerHTML = '<option value="">Tous les métiers</option>';
       metiers.forEach(function (m) {
         var option = document.createElement('option');
         option.value = m.code;
         option.textContent = m.libelle;
         selectMetier.appendChild(option);
       });
-      rechercher();
+      afficherAttente('Tapez des mots-clés (par exemple « data ») ou choisissez un métier, puis cliquez sur Rechercher.');
     } catch (e) {
-      selectMetier.innerHTML = '<option value="">Indisponible</option>';
-      afficherAttente('Impossible de charger les métiers. Actualisez la page.');
+      selectMetier.innerHTML = '<option value="">Tous les métiers</option>';
+      afficherAttente('Tapez des mots-clés, puis cliquez sur Rechercher.');
     }
   }
 
   async function rechercher() {
-    if (!formRecherche.reportValidity() || !selectMetier.value) return;
-    var parametres = new URLSearchParams({ metier: selectMetier.value });
+    if (!formRecherche.reportValidity()) return;
+    var parametres = new URLSearchParams();
+    var motsCles = champMotsCles.value.trim();
+    if (motsCles) parametres.set('motsCles', motsCles);
+    if (selectMetier.value) parametres.set('metier', selectMetier.value);
     var departement = champDepartement.value.trim().toUpperCase();
     if (departement) parametres.set('departement', departement);
 
@@ -490,7 +498,8 @@ import { appelerApi } from "/api.js";
       var offres = await reponse.json();
       OFFERS = offres.map(versCarte);
       resumeEl.textContent = '· ' + OFFERS.length + ' offre' + (OFFERS.length > 1 ? 's' : '') +
-        ' pour votre recherche · Source : La bonne alternance';
+        ' pour votre recherche · Source : La bonne alternance' +
+        (selectMetier.value ? '' : ' (offres les plus récentes ; choisissez un métier pour en voir plus)');
       reset();
     } catch (e) {
       compteurEl.textContent = 'Recherche impossible';

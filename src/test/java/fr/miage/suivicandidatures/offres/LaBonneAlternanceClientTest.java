@@ -90,6 +90,17 @@ class LaBonneAlternanceClientTest {
     }
 
     @Test
+    void sans_metier_n_envoie_pas_de_code_rome() {
+        LaBonneAlternanceClient client = new LaBonneAlternanceClient(builder, URL, "cle-de-test");
+        serveur.expect(requestTo(URL + "/job/v1/search?departements=75"))
+                .andRespond(withSuccess("{\"jobs\": []}", MediaType.APPLICATION_JSON));
+
+        client.rechercher(new CriteresRecherche("data", null, "75"));
+
+        serveur.verify();
+    }
+
+    @Test
     void transforme_les_offres_recues_en_offres_de_l_application() {
         LaBonneAlternanceClient client = new LaBonneAlternanceClient(builder, URL, "cle-de-test");
         serveur.expect(requestTo(URL + "/job/v1/search?romes=M1811,M1851"))

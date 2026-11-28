@@ -1,6 +1,7 @@
 package fr.miage.suivicandidatures.offres;
 
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -29,16 +30,20 @@ public class OffreController {
     }
 
     /**
-     * Cherche des offres d'alternance. Exemple : {@code /api/v1/offres/recherche?metier=DATA&departement=92}.
-     * Répond 400 si le métier est inconnu ou si le département n'est pas un numéro valide.
+     * Cherche des offres d'alternance. Tous les paramètres sont facultatifs.
+     * Exemple : {@code /api/v1/offres/recherche?motsCles=data analyst&metier=DATA&departement=92}.
+     * Répond 400 si le métier est inconnu, si le département n'est pas un numéro valide ou si les mots-clés sont trop longs.
      */
     @GetMapping("/recherche")
     public List<OffreDetail> rechercher(
-            @RequestParam MetierRecherche metier,
+            @RequestParam(required = false)
+            @Size(max = 100, message = "Les mots-clés ne doivent pas dépasser 100 caractères")
+            String motsCles,
+            @RequestParam(required = false) MetierRecherche metier,
             @RequestParam(required = false)
             @Pattern(regexp = "\\d{2,3}|2A|2B", message = "Le département doit être un numéro, par exemple 92")
             String departement) {
-        return rechercheOffresService.rechercher(new CriteresRecherche(metier, departement));
+        return rechercheOffresService.rechercher(new CriteresRecherche(motsCles, metier, departement));
     }
 
     /** Les métiers proposés dans le filtre de recherche, pour remplir la liste déroulante de la page. */
