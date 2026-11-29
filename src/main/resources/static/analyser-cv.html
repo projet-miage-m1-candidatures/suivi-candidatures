@@ -8,110 +8,143 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Inter:wght@400;600;700&family=IBM+Plex+Sans:wght@400;600;700&family=Lato:wght@400;700&family=Open+Sans:wght@400;600;700&family=Roboto:wght@400;500;700&family=EB+Garamond:wght@400;600;700&family=Lora:wght@400;600;700&family=Source+Serif+4:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/commun.css">
-<link rel="stylesheet" href="/analyse.css">
 <link rel="stylesheet" href="/cv-modeles.css">
+<link rel="stylesheet" href="/analyse.css">
 <link rel="stylesheet" href="/cv-import.css">
 <style>
-/* Les trois étapes, reliées par un trait vertical */
-.etapes{list-style:none;margin:0 auto;padding:0;max-width:960px;display:flex;flex-direction:column}
-.etape{display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:18px}
-.etape-repere{display:flex;flex-direction:column;align-items:center}
-.etape-numero{display:flex;align-items:center;justify-content:center;flex:none;width:34px;height:34px;box-sizing:border-box;border-radius:50%;border:1.5px solid #9dbbea;background:#fff;color:#4a5f86;font-size:14px;font-weight:700}
-.etape.faite .etape-numero{border:0;background:#2a64cc;color:#fff}
-.etape-trait{flex:1;width:2px;margin:6px 0;background:#bcd3f5}
-.etape section{display:flex;flex-direction:column;gap:14px;min-width:0;padding-bottom:32px}
-.etape-tete{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px}
-.etape h2{margin:4px 0 0;font-size:21px;font-weight:700}
-.etape-tete span,.aide{font-size:13.5px;color:#4a5f86}
+/* ----- La liste des analyses ----- */
+.filtres{display:flex;flex-wrap:wrap;gap:10px}
+.filtre{min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:14px;font-weight:600;cursor:pointer}
+.filtre[aria-pressed="true"]{border-color:#0f2a5c;background:#0f2a5c;color:#fff}
+.liste{list-style:none;margin:0;padding:0;border-radius:28px;background:#fff;box-shadow:0 12px 40px rgba(15,42,92,.07);overflow:hidden}
+.liste li{display:flex;align-items:center}
+.liste li+li{border-top:1px solid #e3edfc}
+.liste li:hover{background:#f8fbff}
+.liste a{flex:1;min-width:0;display:grid;grid-template-columns:56px minmax(0,1fr) 170px 120px;align-items:center;gap:8px 20px;padding:16px 10px 16px 26px;color:#0f2a5c;text-decoration:none}
+.corbeille{display:flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;margin-right:18px;border:0;border-radius:50%;background:transparent;color:#8093b3;cursor:pointer}
+.corbeille:hover{background:#fdecee;color:#a02738}
+.confirmer{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px 12px;padding:0 20px 0 0;font-size:14px;font-weight:600}
+.liste li.en-confirmation a{grid-template-columns:56px minmax(0,1fr)}
+.liste li.en-confirmation .niveau,.liste li.en-confirmation .date{display:none}
+.bouton-danger{min-height:38px;padding:0 16px;border:0;border-radius:999px;background:#a02738;color:#fff;font-size:14px;font-weight:700;cursor:pointer}
+.liste a:hover{color:#0f2a5c}
+.liste strong{display:block;overflow:hidden;font-size:16.5px;white-space:nowrap;text-overflow:ellipsis}
+.liste .meta{font-size:13.5px;color:#4a5f86;overflow-wrap:anywhere}
+.liste .date{font-size:13.5px;color:#4a5f86}
+@media (max-width:820px){.liste a{grid-template-columns:56px minmax(0,1fr);padding:16px 20px}.liste strong{white-space:normal}.liste .niveau,.liste .date{grid-column:2}.liste li{align-items:flex-start}.corbeille{margin:16px 12px 0 0}.confirmer{padding:12px 16px 0 0}}
 
-/* Étape 1 : deux miniatures, puis les autres CV et l'import */
-.choix-cv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px}
-.cv-miniature{position:relative;display:flex;flex-direction:column;gap:10px;padding:12px 12px 14px;border-radius:18px;border:2px solid #d1e1f8;background:#fff;color:#0f2a5c;text-align:left;cursor:pointer}
+/* Le score : un anneau fin qui se remplit selon le score */
+.anneau{position:relative;display:block;width:56px;height:56px}
+.anneau svg{display:block;width:56px;height:56px;transform:rotate(-90deg)}
+.anneau circle{fill:none;stroke-width:4}
+.anneau .piste{stroke:#e8eef8}
+.anneau .valeur{stroke-linecap:round}
+.anneau b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;letter-spacing:-.02em}
+.pret{--niveau:#2f9e6b}.renforcer{--niveau:#d99a14}.retravailler{--niveau:#d6455c}
+.anneau .valeur{stroke:var(--niveau)}
+.niveau{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;white-space:nowrap}
+.niveau:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--niveau)}
+
+.vide-analyses{display:flex;flex-direction:column;align-items:center;gap:12px;padding:48px 24px;border-radius:28px;background:#fff;box-shadow:0 12px 40px rgba(15,42,92,.07);text-align:center}
+.vide-analyses h2{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:32px}
+.vide-analyses p{margin:0;max-width:460px;color:#4a5f86}
+
+/* ----- La fenêtre « Nouvelle analyse » ----- */
+.fenetre-analyse{width:min(880px,calc(100% - 32px));max-height:min(88vh,900px);box-sizing:border-box;padding:0;border:0;border-radius:26px;background:#fff;color:#0f2a5c;box-shadow:0 24px 60px rgba(15,42,92,.3)}
+.fenetre-analyse[open]{display:flex;flex-direction:column}
+.fenetre-analyse::backdrop{background:rgba(15,42,92,.45)}
+.vue{display:flex;flex-direction:column;min-height:0;flex:1}
+.vue-tete{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:24px 28px 0}
+.vue-tete h2{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:34px;line-height:1.05}
+.fermer{display:flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border:0;border-radius:50%;background:#f1f6fd;color:#0f2a5c;font-size:20px;cursor:pointer}
+.fermer:hover{background:#e3edfc}
+.vue-corps{display:flex;flex-direction:column;gap:22px;min-height:0;overflow:auto;padding:20px 28px}
+.vue-pied{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:16px 28px 22px;border-top:1px solid #e3edfc}
+.vue-pied .actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-left:auto}
+.bloc{display:flex;flex-direction:column;gap:12px}
+.bloc h3{display:flex;align-items:center;gap:10px;margin:0;font-size:16px}
+.numero{display:flex;align-items:center;justify-content:center;flex:none;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:2px solid #9dbbea;color:#1d4fa8;font-size:13px;font-weight:700}
+.numero.fait{border:0;background:#2f9e6b;color:#fff}
+.aide{margin:0;font-size:13.5px;color:#4a5f86}
+.manque{margin:0;font-size:13.5px;color:#4a5f86}
+
+/* Le CV : deux miniatures, puis « Importer » et « Choisir un autre CV » */
+.choix-cv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:700px){.choix-cv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cv-miniature{position:relative;display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px 10px 12px;border-radius:16px;border:2px solid #d1e1f8;background:#fff;color:#0f2a5c;text-align:left;cursor:pointer}
+.cv-miniature:hover{border-color:#9dbbea}
 .cv-miniature[aria-pressed="true"]{border-color:#2a64cc;box-shadow:0 8px 20px rgba(42,100,204,.12)}
-.cv-miniature .coche{position:absolute;top:20px;right:20px;z-index:2;display:none;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#2a64cc;color:#fff}
+.cv-miniature .coche{position:absolute;top:16px;right:16px;z-index:2;display:none;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#2a64cc;color:#fff}
 .cv-miniature[aria-pressed="true"] .coche{display:flex}
-.miniature{position:relative;display:block;height:194px;overflow:hidden;border-radius:10px;border:1px solid #e3e7ee;background:#fff}
-.miniature-page{position:absolute;top:0;left:0;width:794px;transform-origin:top left;pointer-events:none}
-.miniature:after{content:"";position:absolute;left:0;right:0;bottom:0;height:50px;background:linear-gradient(180deg,rgba(255,255,255,0),#fff)}
-.cv-carte-infos{display:flex;flex-direction:column;gap:4px}
-.cv-carte-infos strong{overflow:hidden;font-size:16px;white-space:nowrap;text-overflow:ellipsis}
-.cv-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:13px;color:#4a5f86}
-.cv-meta .pastille{padding:0 8px}
-.autres-cv{display:flex;flex-direction:column;gap:16px}
-.bloc-autre{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:18px;border:2px solid #d1e1f8;background:#fff}
-.bloc-autre.choisi{border-color:#2a64cc}
-.bloc-autre label{font-size:14.5px;font-weight:700}
-.bloc-autre p{margin:0;font-size:13.5px;color:#4a5f86}
-.icone-choix-cv,.icone-offre-visee{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;border-radius:14px;background:#e3edfc;color:#1d4fa8}
-.choix-autre-cv{appearance:none;width:100%;min-height:44px;box-sizing:border-box;padding:0 36px 0 14px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%230f2a5c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 16px center/11px 8px;color:#0f2a5c;font-size:14px;font-weight:700;text-overflow:ellipsis;cursor:pointer}
-.choix-autre-cv:hover{border-color:#9dbbea}
-.import-choix-cv{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 16px;border-radius:18px;border:2px dashed #9dbbea;background:rgba(255,255,255,.6);color:#0f2a5c;text-align:left;line-height:1.25;cursor:pointer}
-.import-choix-cv:hover{background:#fff;border-color:#2a64cc}
-.import-choix-cv .icone-choix-cv{width:36px;height:36px;border-radius:12px}
-.import-choix-cv strong{display:block;font-size:14.5px;color:#1d4fa8}
-.import-choix-cv small{font-size:13px;color:#4a5f86}
-.champ,select.champ,textarea.champ{width:100%;min-height:48px;box-sizing:border-box;padding:0 16px;border-radius:14px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:15px}
-textarea.champ{min-height:220px;padding:14px 16px;line-height:1.5;resize:vertical}
-.champ[aria-invalid="true"]{border-color:#c2364a}
-.vide{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:20px;border-radius:18px;background:#fff}
-.vide p{flex:1 1 280px;margin:0;font-size:15px;color:#4a5f86}
+.miniature{position:relative;display:block;height:160px;overflow:hidden;border-radius:10px;background:#eaf0f9}
+.miniature-page{position:absolute;top:0;left:0;width:794px;min-height:1123px;background:#fff;transform-origin:top left;box-shadow:0 6px 30px rgba(15,42,92,.18);pointer-events:none}
+.miniature:after{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(180deg,rgba(234,240,249,0),#eaf0f9)}
+.cv-infos{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cv-infos strong{display:-webkit-box;overflow:hidden;font-size:14px;line-height:1.3;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.cv-infos small{font-size:12.5px;color:#4a5f86}
+.actions-cv{display:flex;flex-direction:column;gap:12px;min-width:0}
+.action-cv{flex:1;display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 14px;border-radius:16px;border:2px dashed #9dbbea;background:rgba(255,255,255,.7);color:#0f2a5c;text-align:left;cursor:pointer}
+.action-cv:hover{border-color:#2a64cc;background:#f8fbff}
+.action-cv strong{display:block;font-size:14.5px;color:#1d4fa8}
+.action-cv small{font-size:12.5px;color:#4a5f86}
+.pictogramme{display:flex;align-items:center;justify-content:center;flex:none;width:38px;height:38px;border-radius:12px;background:#e3edfc;color:#1d4fa8}
 
-/* Étape 2 : saisir une offre ou consulter l'offre sélectionnée */
-.panneau{display:flex;flex-direction:column;gap:16px;padding:20px;border-radius:20px;background:#fff;box-shadow:0 8px 24px rgba(15,42,92,.07)}
-.panneau label{font-size:13.5px;font-weight:600}
-.remplir{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:16px;background:#f1f6fd}
+/* Listes de choix dans la fenêtre : autres CV et offres gardées */
+.choix-liste{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.choix-liste button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;padding:14px 16px;border:1.5px solid #dbe6f7;border-radius:16px;background:#fff;color:#0f2a5c;text-align:left;cursor:pointer}
+.choix-liste button:hover{border-color:#2a64cc;background:#f8fbff}
+.choix-liste.sans-image button{grid-template-columns:minmax(0,1fr) auto}
+.choix-liste button[aria-current="true"]{border:2px solid #2a64cc;background:#f4f8ff}
+.choix-liste strong{display:block;font-size:15.5px;overflow-wrap:anywhere}
+.choix-liste .detail{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:3px;font-size:13.5px;color:#4a5f86}
+.choix-liste .fleche{color:#9dbbea;font-size:20px}
+.choix-liste button[aria-current="true"] .fleche{color:#2a64cc}
+.miniature.petite{width:46px;height:62px;flex:none;border-radius:5px;background:#fff;box-shadow:0 0 0 1px #d6e2f3}
+.miniature.petite:after{display:none}
+.vue-intro{margin:-10px 0 0;font-size:14.5px;color:#4a5f86}
+
+/* L'offre : un champ, puis une fiche */
+.champ{width:100%;min-height:46px;box-sizing:border-box;padding:0 16px;border-radius:14px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:15px}
+textarea.champ{min-height:200px;padding:12px 16px;line-height:1.5;resize:vertical}
+.champ[aria-invalid="true"]{border-color:#c2364a}
+.champ.a-completer{border-color:#e2a83a;background:#fff8e6}
 .ligne{display:flex;flex-wrap:wrap;gap:10px}
-.ligne .champ{flex:1 1 320px;min-width:0}
-.champs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px 16px}
-.champs div,.champ-texte{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ligne .champ{flex:1 1 320px;min-width:0;border-radius:999px;padding:0 18px}
+.fiche{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:22px;padding:20px 22px;border-radius:20px;border:1.5px solid #dbe6f7;background:linear-gradient(180deg,#fff 0%,#f8fbff 100%)}
+@media (max-width:700px){.fiche{grid-template-columns:1fr}.fiche-texte{padding-left:0!important;border-left:0!important}}
+.fiche-infos{display:flex;flex-direction:column;gap:8px;min-width:0}
+.etat{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:#d9f2e8;color:#14573f;font-size:12.5px;font-weight:700}
+.etat.incomplet{background:#fdf0d5;color:#6b4100}
+.fiche-titre{display:flex;gap:14px;align-items:flex-start}
+.fiche h4{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:26px;line-height:1.1;overflow-wrap:anywhere}
+.fiche-meta{font-size:13.5px;color:#4a5f86;overflow-wrap:anywhere}
+.fiche-pastilles{display:flex;flex-wrap:wrap;gap:6px}
+.fiche-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:6px}
+.fiche-texte{display:flex;flex-direction:column;gap:8px;min-width:0;padding-left:22px;border-left:1px solid #e3edfc}
+.fiche-texte small{font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#4a5f86}
+.fiche-texte p{margin:0;font-size:13.5px;color:#33476b;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.alerte{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 16px;border-radius:14px;background:#fff8e6;border:1.5px solid #f0d49a;color:#5a3d00;font-size:14px}
+.bouton-petit{min-height:38px;padding:0 16px;font-size:14px}
+
+/* Vue « Voir l'offre complète » : le titre reste visible, seul le texte défile */
+.complete-tete{padding:14px 28px 16px;border-bottom:1px solid #e3edfc}
+.complete-tete h2{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:32px;line-height:1.1;overflow-wrap:anywhere}
+.complete-tete p{margin:4px 0 0}
+.offre-complete{display:block;white-space:pre-wrap;font-size:14.5px;line-height:1.6;color:#33476b}
+
+/* Vue « Modifier » */
+.champs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+@media (max-width:600px){.champs{grid-template-columns:1fr}}
+.champs label,.zone-texte{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13.5px;font-weight:700}
 .obligatoire{color:#a02738}
 .facultatif{font-weight:400;color:#4a5f86}
-.compteur{align-self:flex-end;font-size:12.5px;color:#4a5f86}
+.compteur{align-self:flex-end;font-size:12.5px;font-weight:400;color:#4a5f86}
 .compteur.trop{color:#a02738;font-weight:700}
-.succes{margin:0;padding:10px 14px;border-radius:12px;background:#eef8f2;color:#14573f;font-size:14px}
-.pied-formulaire{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:#4a5f86}
-.offre-visee{display:grid;gap:16px;padding:20px;border:2px solid #2a64cc;border-radius:20px;background:#fff;box-shadow:0 8px 24px rgba(15,42,92,.07);overflow-wrap:anywhere}
-.offre-visee-tete{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px 16px}
-.offre-visee-identite{flex:1 1 180px;min-width:0;display:grid;gap:4px}
-.offre-visee h3{margin:0;font-size:19px;line-height:1.25}
-.offre-visee p{margin:0}
-.offre-visee-meta{font-size:14px;color:#4a5f86}
-.offre-visee-liens{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:4px;font-size:13.5px;font-weight:600}
-.offre-visee-liens .pastille{white-space:normal}
-.offre-visee-description{padding:12px 16px;border-radius:14px;background:#f1f6fd}
-.offre-visee-description h4{margin:0 0 6px;font-size:14px}
-.offre-visee-texte{max-height:230px;overflow:auto;white-space:pre-wrap;font-size:14px;color:#33476b}
-.offre-visee-texte:focus-visible{outline:3px solid #0f2a5c;outline-offset:3px}
-.offre-a-completer{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
-.offre-a-completer p{flex:1 1 230px}
-.complement-offre label{display:grid;gap:6px}
-.complement-offre label:has(textarea){grid-column:1/-1}
-.choix-offres{width:min(570px,calc(100% - 32px));max-height:calc(100% - 32px);box-sizing:border-box;padding:24px;border:0;border-radius:20px;background:#fff;color:#0f2a5c;box-shadow:0 12px 40px rgba(15,42,92,.2)}
-.choix-offres::backdrop{background:rgba(15,42,92,.45)}
-.choix-offres-tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
-.choix-offres h2{margin:0;font-size:21px}
-.choix-offres ul{display:grid;gap:8px;margin:16px 0 0;padding:0;list-style:none}
-.choix-offres li button{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;width:100%;padding:12px 14px;border:1.5px solid #d1e1f8;border-radius:14px;background:#fff;color:inherit;text-align:left;overflow-wrap:anywhere;cursor:pointer}
-.choix-offres li button:hover:enabled{border-color:#2a64cc;background:#f1f6fd}
-.choix-offres li button:disabled{background:#f1f6fd;cursor:default}
-.choix-offres-resume{flex:1 1 180px;min-width:0}
-.choix-offres-resume strong{display:block;font-size:14.5px}
 
-/* Étape 3 */
-.lancer{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
-.lancer .bouton-principal{max-width:100%}
-.lancer .bouton-principal span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.lancer p{margin:0;max-width:600px;font-size:14px;color:#4a5f86}
-
-/* Mes analyses */
-.analyses{max-width:960px;margin-inline:auto}
-.analyses ul{list-style:none;margin:0;padding:0}
-.analyses li a{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 16px;padding:14px 4px;border-top:1px solid #e3edfc;color:#0f2a5c;text-decoration:none}
-.analyses li a:hover{background:#f8fbff}
-.analyses .score{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;font-family:'Instrument Serif',Georgia,serif;font-size:22px}
-.score.pret{background:#d9f2e8;color:#14573f}.score.renforcer{background:#fdf0d5;color:#6b4100}.score.retravailler{background:#fdecee;color:#a02738}
-.analyses strong{display:block;overflow:hidden;font-size:15.5px;white-space:nowrap;text-overflow:ellipsis}
-.analyses small{font-size:13.5px;color:#4a5f86}
+/* Vue « Analyse en cours » */
+.progression{display:flex;flex-direction:column;gap:18px;padding:30px 28px 32px}
+.progression h2{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:32px}
+.progression p{margin:0;font-size:14.5px;color:#4a5f86}
 </style>
 <script type="module" src="/authentification.js"></script>
 </head>
@@ -155,564 +188,602 @@ textarea.champ{min-height:220px;padding:14px 16px;line-height:1.5;resize:vertica
 <div class="page-tete">
 <div style="flex:1 1 380px;min-width:0">
 <h1>Analyser un CV</h1>
-<p>Trois étapes, environ une minute. Vous obtenez un score sur 100 et une liste claire de ce qu'il faut changer.</p>
+<p>Comparez un CV à une offre : un score sur 100 et la liste de ce qu'il faut changer avant de postuler.</p>
 </div>
-<a class="bouton" href="#mes-analyses" data-lien-analyses hidden></a>
+<button type="button" class="bouton bouton-principal" data-ouvrir>+ Analyser un CV</button>
 </div>
 
-<ol class="etapes">
-
-<li class="etape" data-etape="cv">
-<div class="etape-repere"><span class="etape-numero">1</span><span class="etape-trait" aria-hidden="true"></span></div>
-<section aria-labelledby="titre-cv">
-<div class="etape-tete"><h2 id="titre-cv">Choisissez le CV à analyser</h2><span data-aide-cv>Vos deux CV les plus récents</span></div>
-<div data-choix-cv><p class="aide">Chargement de vos CV…</p></div>
-</section>
-</li>
-
-<li class="etape" data-etape="offre">
-<div class="etape-repere"><span class="etape-numero">2</span><span class="etape-trait" aria-hidden="true"></span></div>
-<section aria-labelledby="titre-offre">
-<div class="etape-tete"><h2 id="titre-offre">Décrivez l'offre</h2><span data-aide-offre>Collez le lien pour gagner du temps, ou remplissez à la main.</span></div>
-<p class="aide" data-chargement-offre role="status" hidden>Chargement de l’offre…</p>
-
-<article class="offre-visee" aria-labelledby="titre-offre-visee" data-offre-visee hidden>
-<div class="offre-visee-tete">
-<span class="icone-offre-visee" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span>
-<div class="offre-visee-identite">
-<h3 id="titre-offre-visee" data-offre-titre></h3>
-<p class="offre-visee-meta" data-offre-meta></p>
-<div class="offre-visee-liens"><span class="pastille" data-offre-contrat></span><a data-voir-offre>Voir l’offre</a></div>
-</div>
-<button type="button" class="lien" aria-haspopup="dialog" data-changer-offre>Changer d’offre</button>
-</div>
-<div class="offre-visee-description">
-<h4 id="titre-description-offre">Description de l’offre</h4>
-<div class="offre-visee-texte" data-offre-description tabindex="0" role="region" aria-labelledby="titre-description-offre"></div>
-</div>
-<p class="aide" data-offre-extrait hidden>Certains champs ont été raccourcis pour l’analyse. Le lien « Voir l’offre » ouvre le texte d’origine.</p>
-<div class="offre-a-completer" data-offre-incomplete hidden>
-<p class="aide" data-offre-manque></p>
-<button type="button" class="bouton" aria-expanded="false" aria-controls="complement-offre" data-completer-offre>Compléter l’offre</button>
-</div>
-</article>
-
-<form class="panneau complement-offre" id="complement-offre" data-form-complement hidden>
-<div class="champs" data-champs-complement></div>
-<div class="pied-formulaire"><button type="button" class="lien" data-annuler-complement>Annuler</button><button type="submit" class="bouton bouton-bleu">Valider</button></div>
-</form>
-
-<div class="panneau" data-panneau-offre>
-
-<form class="remplir" data-form-lien novalidate>
-<label for="lien-import">Remplir avec le lien de l'annonce <span class="facultatif">(France Travail, Indeed, Welcome to the Jungle, site de l'entreprise…)</span></label>
-<div class="ligne">
-<input class="champ" id="lien-import" type="url" inputmode="url" placeholder="https://…" autocomplete="off" maxlength="1000" data-lien-import>
-<button type="submit" class="bouton bouton-bleu" data-remplir>Remplir</button>
-</div>
-<p class="erreur" role="alert" data-erreur-lien hidden></p>
-<p class="succes" role="status" data-succes-lien hidden></p>
-</form>
-
-<div class="champs">
-<div><label for="offre-intitule">Intitulé du poste <span class="obligatoire" aria-hidden="true">*</span></label><input class="champ" id="offre-intitule" maxlength="200" required placeholder="Ex. : Data engineer junior" data-champ="intitule"></div>
-<div><label for="offre-entreprise">Entreprise <span class="obligatoire" aria-hidden="true">*</span></label><input class="champ" id="offre-entreprise" maxlength="200" required placeholder="Ex. : Nova Logistique" data-champ="entreprise"></div>
-<div><label for="offre-lieu">Lieu <span class="facultatif">(facultatif)</span></label><input class="champ" id="offre-lieu" maxlength="200" placeholder="Ex. : Lyon" data-champ="lieu"></div>
-<div><label for="offre-url">Lien de l'annonce <span class="facultatif">(facultatif)</span></label><input class="champ" id="offre-url" type="url" inputmode="url" maxlength="1000" placeholder="https://…" data-champ="url"></div>
-</div>
-<div class="champ-texte">
-<label for="offre-texte">Description de l'offre <span class="obligatoire" aria-hidden="true">*</span></label>
-<textarea class="champ" id="offre-texte" required placeholder="Collez l'annonce : missions, profil recherché, compétences…" data-champ="texte"></textarea>
-<span class="compteur" data-compteur aria-live="polite">0 / 10 000 caractères</span>
-</div>
-<div class="pied-formulaire"><span><span class="obligatoire" aria-hidden="true">*</span> Champs obligatoires</span><button type="button" class="lien" data-vider>Vider le formulaire</button></div>
-</div>
-</section>
-</li>
-
-<li class="etape" data-etape="lancer">
-<div class="etape-repere"><span class="etape-numero">3</span></div>
-<section aria-labelledby="titre-lancer" class="lancer">
-<h2 id="titre-lancer">Lancez l'analyse</h2>
-<button type="button" class="bouton bouton-principal" data-lancer disabled><span>Analyser mon CV pour cette offre</span><span aria-hidden="true">→</span></button>
-<p data-manque-lancer></p>
-<p class="erreur" role="alert" data-erreur-lancer hidden></p>
-<p>Environ 20 secondes. Votre CV et l'offre sont analysés par une intelligence artificielle (OpenAI).</p>
-</section>
-</li>
-
-</ol>
-
-<section class="carte analyses" id="mes-analyses" aria-labelledby="titre-analyses" data-analyses hidden>
-<div><h2 id="titre-analyses">Mes analyses</h2><p class="carte-sous-titre">Rouvrez un rapport sans relancer l'IA.</p></div>
-<ul data-liste-analyses></ul>
+<div class="filtres" role="group" aria-label="Filtrer les analyses" data-filtres hidden></div>
+<p class="erreur" role="alert" data-erreur-page hidden></p>
+<ul class="liste" aria-label="Mes analyses" data-liste hidden></ul>
+<section class="vide-analyses" aria-labelledby="titre-vide" data-vide hidden>
+<h2 id="titre-vide">Aucune analyse pour l'instant</h2>
+<p>Choisissez un CV, collez le lien d'une offre : en une vingtaine de secondes, vous voyez ce qui correspond et ce qu'il faut renforcer.</p>
+<button type="button" class="bouton bouton-principal" data-ouvrir>Lancer ma première analyse</button>
 </section>
 
 </main>
 
-<dialog class="choix-offres" aria-labelledby="titre-choix-offres" data-dialogue-offres>
-<div class="choix-offres-tete">
-<h2 id="titre-choix-offres">Mes offres gardées</h2>
-<form method="dialog"><button type="submit" class="bouton" autofocus>Fermer</button></form>
-</div>
-<p class="aide" role="status" data-statut-offres></p>
-<ul data-liste-offres hidden></ul>
-</dialog>
+<dialog class="fenetre-analyse" aria-labelledby="titre-nouvelle" data-fenetre>
 
-<div class="fenetre-fond" data-fenetre hidden>
-<div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="titre-fenetre">
-<h2 id="titre-fenetre">Analyse en cours</h2>
-<p data-fenetre-sujet></p>
-<div class="barre" role="progressbar" aria-label="Avancement de l'analyse" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-fenetre-barre style="width:0"></span></div>
-<ol class="etapes-analyse" data-fenetre-etapes>
+<div class="vue" data-vue="nouvelle">
+<div class="vue-tete"><h2 id="titre-nouvelle">Nouvelle analyse</h2><button type="button" class="fermer" aria-label="Fermer" data-fermer>✕</button></div>
+<div class="vue-corps">
+<section class="bloc" aria-labelledby="titre-bloc-cv">
+<h3 id="titre-bloc-cv"><span class="numero" data-numero-cv>1</span>Le CV</h3>
+<div data-cvs><p class="aide">Chargement de vos CV…</p></div>
+</section>
+<section class="bloc" aria-labelledby="titre-bloc-offre">
+<h3 id="titre-bloc-offre"><span class="numero" data-numero-offre>2</span>L'offre</h3>
+<form class="ligne" data-form-lien novalidate>
+<label for="lien-offre" class="sr-only">Lien de l'annonce</label>
+<input class="champ" id="lien-offre" type="url" inputmode="url" maxlength="1000" autocomplete="off" placeholder="Collez le lien de l'annonce : France Travail, Indeed, Welcome to the Jungle…" data-lien>
+<button type="submit" class="bouton bouton-bleu" data-recuperer>Récupérer</button>
+</form>
+<p class="aide" data-aide-offre>Pas de lien ou site protégé ? <button type="button" class="lien" data-saisir>Coller le texte de l'annonce</button> · <button type="button" class="lien" data-gardees>Choisir dans mes offres gardées</button></p>
+<p class="erreur" role="alert" data-erreur-offre hidden></p>
+<p class="aide" role="status" data-chargement-offre hidden>Chargement de l'offre…</p>
+<div data-fiche hidden></div>
+</section>
+</div>
+<div class="vue-pied">
+<p class="manque" data-manque></p>
+<p class="erreur" role="alert" data-erreur-lancer hidden></p>
+<div class="actions"><button type="button" class="lien" data-fermer>Annuler</button><button type="button" class="bouton bouton-principal" data-lancer disabled>Analyser →</button></div>
+</div>
+</div>
+
+<div class="vue" data-vue="offre" hidden>
+<div class="vue-tete"><button type="button" class="lien" data-retour>← Retour à la nouvelle analyse</button><button type="button" class="fermer" aria-label="Fermer" data-fermer>✕</button></div>
+<div class="complete-tete"><div style="min-width:0"><h2 data-complete-titre></h2><p class="fiche-meta" data-complete-meta></p></div></div>
+<div class="vue-corps offre-complete" tabindex="0" role="region" aria-label="Texte de l'annonce" data-complete-texte></div>
+<div class="vue-pied"><span data-complete-lien></span><div class="actions"><button type="button" class="bouton bouton-petit" data-modifier>✎ Modifier</button></div></div>
+</div>
+
+<form class="vue" data-vue="modifier" novalidate hidden>
+<div class="vue-tete"><h2 data-titre-modifier>Modifier l'offre</h2><button type="button" class="fermer" aria-label="Fermer" data-fermer>✕</button></div>
+<div class="vue-corps">
+<p class="aide" data-aide-modifier></p>
+<div class="champs">
+<label><span>Intitulé du poste <span class="obligatoire" aria-hidden="true">*</span></span><input class="champ" name="intitule" maxlength="200" placeholder="Ex. : Data engineer junior"></label>
+<label><span>Entreprise <span class="obligatoire" aria-hidden="true">*</span></span><input class="champ" name="entreprise" maxlength="200" placeholder="Ex. : Nova Logistique"></label>
+<label><span>Lieu <span class="facultatif">(facultatif)</span></span><input class="champ" name="lieu" maxlength="200" placeholder="Ex. : Lyon"></label>
+<label><span>Lien de l'annonce <span class="facultatif">(facultatif)</span></span><input class="champ" name="url" type="url" inputmode="url" maxlength="1000" placeholder="https://…"></label>
+</div>
+<label class="zone-texte"><span>Texte de l'annonce <span class="obligatoire" aria-hidden="true">*</span></span>
+<textarea class="champ" name="texte" placeholder="Collez l'annonce : missions, profil recherché, compétences…"></textarea>
+<span class="compteur" aria-live="polite" data-compteur></span></label>
+<p class="erreur" role="alert" data-erreur-modifier hidden></p>
+</div>
+<div class="vue-pied"><span class="aide"><span class="obligatoire" aria-hidden="true">*</span> Champs obligatoires</span><div class="actions"><button type="button" class="lien" data-retour>Annuler</button><button type="submit" class="bouton bouton-bleu">Enregistrer</button></div></div>
+</form>
+
+<div class="vue" data-vue="gardees" hidden>
+<div class="vue-tete"><button type="button" class="lien" data-retour>← Retour à la nouvelle analyse</button><button type="button" class="fermer" aria-label="Fermer" data-fermer>✕</button></div>
+<div class="vue-corps">
+<h2 style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:32px">Mes offres gardées</h2>
+<p class="vue-intro">Les offres que vous avez gardées dans « Offres ». Choisissez celle à laquelle comparer votre CV.</p>
+<p class="aide" role="status" data-statut-gardees></p>
+<ul class="choix-liste sans-image" data-liste-gardees></ul>
+</div>
+</div>
+
+<div class="vue" data-vue="autres-cv" hidden>
+<div class="vue-tete"><button type="button" class="lien" data-retour>← Retour à la nouvelle analyse</button><button type="button" class="fermer" aria-label="Fermer" data-fermer>✕</button></div>
+<div class="vue-corps">
+<h2 style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:32px">Choisir un CV</h2>
+<p class="vue-intro">Tous vos CV, du plus récent au plus ancien.</p>
+<ul class="choix-liste" data-liste-cv></ul>
+</div>
+</div>
+
+<div class="vue progression" data-vue="progression" hidden>
+<h2>Analyse en cours</h2>
+<p data-sujet></p>
+<div class="barre" role="progressbar" aria-label="Avancement de l'analyse" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-barre style="width:0"></span></div>
+<ol class="etapes-analyse" data-etapes>
 <li>Lecture de votre CV</li>
 <li>Lecture de l'offre et de ses exigences</li>
 <li>Recherche des preuves dans votre CV</li>
 <li>Calcul du score et du plan d'action</li>
 </ol>
-<p>Ne fermez pas la page : le rapport s'ouvre tout seul.</p>
-</div>
+<p>Environ 20 secondes. Le rapport s'ouvre tout seul ; votre CV et l'offre sont analysés par une intelligence artificielle (OpenAI).</p>
 </div>
 
-<div class="notification" role="status" data-notification hidden></div>
+</dialog>
+
 <div class="depot" data-depot hidden><span>Déposez votre CV (PDF, Word, texte ou image)</span></div>
 
 </div>
 <script type="module">
 import { listerCv } from "./cv-api.js";
-import { afficherCv, echapper } from "./cv-rendu.js";
+import { adresseWeb, afficherCv, echapper } from "./cv-rendu.js";
 import { brancherImport } from "./cv-import.js";
-import { creerAnalyse, listerAnalyses, importerOffre, lireOffre, listerOffresGardees, NIVEAUX } from "./analyse-api.js";
+import { creerAnalyse, listerAnalyses, supprimerAnalyse, importerOffre, lireOffre, listerOffresGardees, NIVEAUX } from "./analyse-api.js";
 
 const $ = selecteur => document.querySelector(selecteur);
+const fenetre = $("[data-fenetre]");
+const formModifier = $("[data-vue=modifier]");
 const TEXTE_MAX = 10000;
+const LIMITES = { intitule: 200, entreprise: 200, lieu: 200, url: 1000, texte: TEXTE_MAX };
+const OBLIGATOIRES = ["intitule", "entreprise", "texte"];
+const LIBELLES = { intitule: "l'intitulé du poste", entreprise: "l'entreprise", texte: "le texte de l'annonce" };
 const formatDate = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
 const formatDateCourte = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });
 const formatNombre = new Intl.NumberFormat("fr-FR");
-const COCHE = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>`;
+const ORDRE_NIVEAUX = ["PRET", "A_RENFORCER", "A_RETRAVAILLER"];
 
 const etat = {
+	analyses: [],
+	filtre: "",
 	cvs: [],
 	cvId: null,
-	offreImporteeId: null,
-	offreVisee: null,
+	offre: null, // { offreId?, intitule, entreprise, lieu, url, texte, contrat, date }
 	enCours: false,
+	aSupprimer: null,
 };
+const ICONE_CORBEILLE = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>`;
 
-// ----- Étape 1 : le CV -----
+// « a », « a et b », « a, b et c »
+const enumerer = elements => elements.length < 2 ? elements.join("") : `${elements.slice(0, -1).join(", ")} et ${elements.at(-1)}`;
+const lienValide = texte => /^https?:\/\//i.test(texte) && Boolean(adresseWeb(texte));
+const site = url => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
+const manquants = offre => OBLIGATOIRES.filter(nom => !offre?.[nom]);
 
-function detailCv(cv) {
-	const date = new Date(cv.dateModification);
-	const langue = cv.langue === "EN" ? "Anglais" : "Français";
-	return `<span class="cv-meta"><span class="pastille" title="${langue}">${echapper(cv.langue)}</span>
-<time datetime="${echapper(cv.dateModification)}" title="${formatDate.format(date)}">Modifié le ${formatDateCourte.format(date)}</time></span>`;
+// ----- La liste des analyses -----
+
+function anneau(score, classe) {
+	const rayon = 24;
+	const tour = 2 * Math.PI * rayon;
+	const part = Math.max(0, Math.min(100, score)) / 100 * tour;
+	return `<span class="anneau ${classe}" role="img" aria-label="Score ${score} sur 100"><svg viewBox="0 0 56 56" aria-hidden="true">
+<circle class="piste" cx="28" cy="28" r="${rayon}"/><circle class="valeur" cx="28" cy="28" r="${rayon}" stroke-dasharray="${part.toFixed(1)} ${tour.toFixed(1)}"/></svg><b aria-hidden="true">${score}</b></span>`;
 }
 
-function afficherChoixCv() {
-	const zone = $("[data-choix-cv]");
-	if (!etat.cvs.length) {
-		$("[data-aide-cv]").hidden = true;
-		zone.innerHTML = `<div class="vide"><p>Vous n'avez pas encore de CV. Créez-en un ou importez celui que vous avez déjà.</p>
-<a class="bouton bouton-bleu" href="creer-cv.html">Créer un CV</a><button type="button" class="bouton" data-importer>Importer un CV</button></div>`;
+function afficherListe() {
+	const { analyses } = etat;
+	$("[data-vide]").hidden = analyses.length > 0;
+	$("[data-filtres]").hidden = analyses.length === 0;
+	$("[data-liste]").hidden = analyses.length === 0;
+	if (!analyses.length) return;
+	const nombre = code => analyses.filter(a => a.niveau === code).length;
+	$("[data-filtres]").innerHTML = [`<button type="button" class="filtre" data-filtre="" aria-pressed="${!etat.filtre}">Toutes (${analyses.length})</button>`,
+		...ORDRE_NIVEAUX.filter(nombre).map(code => `<button type="button" class="filtre" data-filtre="${code}" aria-pressed="${etat.filtre === code}">${NIVEAUX[code].libelle} (${nombre(code)})</button>`)].join("");
+	$("[data-liste]").innerHTML = analyses.filter(a => !etat.filtre || a.niveau === etat.filtre).map(analyse => {
+		const niveau = NIVEAUX[analyse.niveau] ?? NIVEAUX.A_RETRAVAILLER;
+		const titre = [analyse.intitule, analyse.entreprise].filter(Boolean).map(echapper).join(" · ");
+		return `<li${etat.aSupprimer === analyse.id ? ' class="en-confirmation"' : ""}><a href="rapport-analyse.html?id=${encodeURIComponent(analyse.id)}">
+${anneau(analyse.score, niveau.classe)}
+<span style="min-width:0"><strong>${titre}</strong><span class="meta">CV « ${echapper(analyse.cvTitre ?? "supprimé")} »</span></span>
+<span class="niveau ${niveau.classe}">${niveau.libelle}</span>
+<span class="date">${formatDate.format(new Date(analyse.dateCreation))}</span></a>
+${etat.aSupprimer === analyse.id
+		? `<div class="confirmer"><span>Supprimer cette analyse ?</span><button type="button" class="bouton-danger" data-confirmer-suppression="${analyse.id}">Supprimer</button><button type="button" class="lien" data-annuler-suppression>Annuler</button></div>`
+		: `<button type="button" class="corbeille" data-supprimer="${analyse.id}" aria-label="Supprimer l'analyse ${titre}" title="Supprimer">${ICONE_CORBEILLE}</button>`}</li>`;
+	}).join("");
+}
+
+// Suppression en deux clics : la corbeille, puis « Supprimer ».
+$("[data-liste]").addEventListener("click", async evenement => {
+	const corbeille = evenement.target.closest("[data-supprimer]");
+	if (corbeille) {
+		etat.aSupprimer = Number(corbeille.dataset.supprimer);
+		afficherListe();
+		$("[data-confirmer-suppression]")?.focus();
 		return;
 	}
-	const recents = etat.cvs.slice(0, 2);
-	const autres = etat.cvs.slice(2);
-	const autreChoisi = autres.some(cv => cv.id === etat.cvId);
-	$("[data-aide-cv]").textContent = recents.length === 1 ? "Votre CV enregistré" : "Vos deux CV les plus récents";
-	zone.innerHTML = `<div class="choix-cv">
-${recents.map(cv => `<button type="button" class="cv-miniature" data-cv="${cv.id}" aria-pressed="${cv.id === etat.cvId}">
-<span class="coche" aria-hidden="true">${COCHE}</span>
-<span class="miniature" aria-hidden="true"><span class="miniature-page"><article></article></span></span>
-<span class="cv-carte-infos"><strong title="${echapper(cv.titre)}">${echapper(cv.titre)}</strong>${detailCv(cv)}</span>
-</button>`).join("")}
-<div class="autres-cv">
-${autres.length ? `<div class="bloc-autre${autreChoisi ? " choisi" : ""}">
-<span class="icone-choix-cv" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="12" height="16" rx="2"/><path d="M8 7h4m-4 4h4m-4 4h3m8-8v12a2 2 0 0 1-2 2h-7"/></svg></span>
-<label for="autre-cv">Autres CV</label>
-<p id="nombre-autres-cv">Vous avez ${autres.length} ${autres.length === 1 ? "autre" : "autres"} CV.</p>
-<select class="choix-autre-cv" id="autre-cv" aria-describedby="nombre-autres-cv" data-autre-cv><option value="" disabled${autreChoisi ? "" : " selected"}>Choisir un autre CV</option>
-${autres.map(cv => `<option value="${cv.id}"${cv.id === etat.cvId ? " selected" : ""}>${echapper(cv.titre)} · ${cv.langue}</option>`).join("")}</select></div>` : ""}
-<button type="button" class="import-choix-cv" data-importer>
-<span class="icone-choix-cv" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></span>
-<span><strong>Importer un CV</strong><small>PDF, DOCX, TXT ou image</small></span>
-</button>
-</div></div>`;
-	recents.forEach(cv => afficherCv(zone.querySelector(`[data-cv="${cv.id}"] .miniature-page article`), cv));
-	ajusterMiniatures();
+	if (evenement.target.closest("[data-annuler-suppression]")) {
+		etat.aSupprimer = null;
+		afficherListe();
+		return;
+	}
+	const confirmer = evenement.target.closest("[data-confirmer-suppression]");
+	if (!confirmer) return;
+	const id = Number(confirmer.dataset.confirmerSuppression);
+	confirmer.disabled = true;
+	try {
+		await supprimerAnalyse(id);
+		try { localStorage.removeItem(`analyse:${id}:actions-faites`); } catch { /* stockage indisponible */ }
+		etat.analyses = etat.analyses.filter(analyse => analyse.id !== id);
+		if (etat.filtre && !etat.analyses.some(analyse => analyse.niveau === etat.filtre)) etat.filtre = "";
+		$("[data-erreur-page]").hidden = true;
+	} catch (probleme) {
+		$("[data-erreur-page]").textContent = probleme.message;
+		$("[data-erreur-page]").hidden = false;
+	}
+	etat.aSupprimer = null;
+	afficherListe();
+});
+
+$("[data-filtres]").addEventListener("click", evenement => {
+	const bouton = evenement.target.closest("[data-filtre]");
+	if (!bouton) return;
+	etat.filtre = bouton.dataset.filtre;
+	afficherListe();
+});
+
+// ----- La fenêtre -----
+
+function afficherVue(nom) {
+	fenetre.querySelectorAll("[data-vue]").forEach(vue => { vue.hidden = vue.dataset.vue !== nom; });
 }
 
+function ouvrir() {
+	afficherVue("nouvelle");
+	if (!fenetre.open) fenetre.showModal();
+	afficherCvs();
+	afficherOffre();
+}
+
+document.querySelectorAll("[data-ouvrir]").forEach(bouton => bouton.addEventListener("click", ouvrir));
+fenetre.addEventListener("click", evenement => {
+	if (evenement.target.closest("[data-fermer]") && !etat.enCours) fenetre.close();
+	if (evenement.target.closest("[data-retour]")) afficherVue("nouvelle");
+});
+// Pendant l'analyse, la fenêtre ne se ferme pas : le rapport s'ouvre à la fin.
+fenetre.addEventListener("cancel", evenement => { if (etat.enCours) evenement.preventDefault(); });
+
+// ----- Le CV -----
+
+const ICONE_IMPORT = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>`;
+const ICONE_LISTE = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="12" height="16" rx="2"/><path d="M8 7h4m-4 4h4m8-4v12a2 2 0 0 1-2 2h-7"/></svg>`;
+const COCHE = `<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>`;
+const detailCv = cv => `${echapper(cv.langue)} · modifié le ${formatDateCourte.format(new Date(cv.dateModification))}`;
+
+// Deux miniatures : les deux CV les plus récents, ou le CV choisi dans la liste suivi du plus récent.
+function cvsAffiches() {
+	const recents = etat.cvs.slice(0, 2);
+	if (!etat.cvId || recents.some(cv => cv.id === etat.cvId)) return recents;
+	return [etat.cvs.find(cv => cv.id === etat.cvId), recents[0]];
+}
+
+function afficherCvs() {
+	const zone = $("[data-cvs]");
+	const affiches = cvsAffiches();
+	const autres = etat.cvs.length - affiches.length;
+	zone.innerHTML = `${etat.cvs.length ? "" : `<p class="aide" style="margin-bottom:10px">Vous n'avez pas encore de CV : importez celui que vous avez, ou <a href="creer-cv.html">créez-en un</a>.</p>`}
+<div class="choix-cv">${affiches.map(cv => `<button type="button" class="cv-miniature" data-cv="${cv.id}" aria-pressed="${cv.id === etat.cvId}">
+<span class="coche" aria-hidden="true">${COCHE}</span>
+<span class="miniature" aria-hidden="true"><span class="miniature-page"><article></article></span></span>
+<span class="cv-infos"><strong title="${echapper(cv.titre)}">${echapper(cv.titre)}</strong><small>${detailCv(cv)}</small></span></button>`).join("")}
+<div class="actions-cv">
+<button type="button" class="action-cv" data-importer><span class="pictogramme" aria-hidden="true">${ICONE_IMPORT}</span><span><strong>Importer un CV</strong><small>PDF, DOCX, TXT ou image</small></span></button>
+${autres > 0 ? `<button type="button" class="action-cv" data-autres-cv><span class="pictogramme" aria-hidden="true">${ICONE_LISTE}</span><span><strong>Choisir un autre CV</strong><small>${autres === 1 ? "1 autre CV" : `${autres} autres CV`}</small></span></button>` : ""}
+</div></div>`;
+	affiches.forEach(cv => afficherCv(zone.querySelector(`[data-cv="${cv.id}"] article`), cv));
+	ajusterMiniatures();
+	actualiser();
+}
+
+// Chaque miniature est une page A4 (794 px) réduite, posée comme une feuille au centre de son cadre.
 function ajusterMiniatures() {
-	document.querySelectorAll(".cv-miniature .miniature").forEach(cadre => {
-		cadre.querySelector(".miniature-page").style.transform = `scale(${cadre.clientWidth / 794})`;
+	document.querySelectorAll(".miniature").forEach(cadre => {
+		const largeur = cadre.clientWidth * (cadre.dataset.marge === "0" ? 1 : 0.78);
+		const echelle = largeur / 794;
+		const decalage = (cadre.clientWidth - largeur) / 2;
+		cadre.querySelector(".miniature-page").style.transform = `translate(${decalage}px, ${decalage ? 12 : 0}px) scale(${echelle})`;
 	});
 }
+if ("ResizeObserver" in window) new ResizeObserver(ajusterMiniatures).observe($("[data-cvs]"));
+window.addEventListener("resize", ajusterMiniatures);
+document.fonts?.ready.then(ajusterMiniatures);
 
 function choisirCv(id) {
 	etat.cvId = id;
-	document.querySelectorAll("[data-cv]").forEach(bouton => bouton.setAttribute("aria-pressed", String(Number(bouton.dataset.cv) === id)));
-	const select = $("[data-autre-cv]");
-	if (select) {
-		const autre = etat.cvs.slice(2).some(cv => cv.id === id);
-		if (!autre) select.value = "";
-		select.closest(".bloc-autre").classList.toggle("choisi", autre);
+	afficherVue("nouvelle");
+	afficherCvs();
+}
+
+$("[data-cvs]").addEventListener("click", evenement => {
+	const miniature = evenement.target.closest("[data-cv]");
+	if (miniature) choisirCv(Number(miniature.dataset.cv));
+	if (evenement.target.closest("[data-autres-cv]")) {
+		$("[data-liste-cv]").innerHTML = etat.cvs.map(cv => `<li><button type="button" data-choisir-cv="${cv.id}" aria-current="${cv.id === etat.cvId}">
+<span class="miniature petite" data-marge="0" aria-hidden="true"><span class="miniature-page"><article></article></span></span><span><strong>${echapper(cv.titre)}</strong><span class="detail">${detailCv(cv)}</span></span>
+<span class="fleche" aria-hidden="true">${cv.id === etat.cvId ? COCHE : "›"}</span></button></li>`).join("");
+		afficherVue("autres-cv");
+		etat.cvs.forEach(cv => afficherCv($(`[data-choisir-cv="${cv.id}"] article`), cv));
+		ajusterMiniatures();
 	}
+});
+$("[data-liste-cv]").addEventListener("click", evenement => {
+	const bouton = evenement.target.closest("[data-choisir-cv]");
+	if (bouton) choisirCv(Number(bouton.dataset.choisirCv));
+});
+
+// ----- L'offre -----
+
+// Offre lue par l'API (import, offres gardées, ?offre=) : les textes trop longs sont raccourcis aux limites de l'analyse.
+function depuisApi(offre, lien = "") {
+	const valeurs = { intitule: offre.titre, entreprise: offre.entreprise, lieu: offre.lieu, texte: offre.description };
+	const resultat = { offreId: offre.id };
+	for (const [nom, brut] of Object.entries(valeurs)) {
+		const texte = brut?.trim() ?? "";
+		resultat[nom] = texte.length <= LIMITES[nom] ? texte : texte.slice(0, LIMITES[nom]).replace(/[\uD800-\uDBFF]$/u, "").trimEnd();
+	}
+	const url = (offre.url ?? lien).trim();
+	resultat.url = url.length <= LIMITES.url && lienValide(url) ? url : "";
+	const contrat = offre.typeContrat?.trim();
+	resultat.contrat = contrat && contrat !== "OTHER" ? contrat : "";
+	resultat.date = offre.datePublication ?? "";
+	return resultat;
+}
+
+function choisirOffre(offre) {
+	etat.offre = offre;
+	$("[data-erreur-offre]").hidden = true;
+	$("[data-erreur-lancer]").hidden = true;
+	afficherVue("nouvelle");
+	afficherOffre();
+}
+
+function meta(offre) {
+	const date = offre.date ? `publiée le ${formatDateCourte.format(new Date(offre.date))}` : "";
+	return [offre.entreprise || "Entreprise non renseignée", offre.lieu, date].filter(Boolean).join(" · ");
+}
+
+function afficherOffre() {
+	const offre = etat.offre;
+	const fiche = $("[data-fiche]");
+	$("[data-form-lien]").hidden = Boolean(offre);
+	$("[data-aide-offre]").hidden = Boolean(offre);
+	fiche.hidden = !offre;
+	if (!offre) {
+		actualiser();
+		return;
+	}
+	const vides = manquants(offre);
+	const lien = adresseWeb(offre.url);
+	const source = site(offre.url);
+	const pastilles = [offre.contrat, source].filter(Boolean).map(texte => `<span class="pastille">${echapper(texte)}</span>`).join("");
+	fiche.innerHTML = `${vides.length ? `<div class="alerte" style="margin-bottom:12px"><span>Il manque une information : ${enumerer(vides.map(nom => LIBELLES[nom]))}.</span>
+<button type="button" class="bouton bouton-petit bouton-principal" data-modifier>Compléter</button></div>` : ""}
+<article class="fiche" aria-label="Offre visée">
+<div class="fiche-infos">
+<span class="etat${vides.length ? " incomplet" : ""}">${vides.length ? "Offre incomplète" : "✓ Offre récupérée"}</span>
+<div class="fiche-titre">
+<div style="min-width:0"><h4>${echapper(offre.intitule || "Intitulé non renseigné")}</h4><span class="fiche-meta">${echapper(meta(offre))}</span></div></div>
+${pastilles ? `<div class="fiche-pastilles">${pastilles}</div>` : ""}
+${lien ? `<a class="lien" style="align-self:flex-start" href="${echapper(lien)}" target="_blank" rel="noopener noreferrer">Voir l'annonce ↗</a>` : ""}
+<div class="fiche-actions"><button type="button" class="bouton bouton-petit" data-modifier>✎ Modifier</button><button type="button" class="lien" data-changer>Changer d'offre</button></div>
+</div>
+<div class="fiche-texte"><small>Description</small>
+${offre.texte ? `<p>${echapper(offre.texte)}</p><button type="button" class="lien" style="align-self:flex-start" data-voir>Voir l'offre complète</button>` : `<p>Pas encore de description.</p>`}
+</div></article>`;
 	actualiser();
 }
 
-$("[data-choix-cv]").addEventListener("click", evenement => {
-	const bouton = evenement.target.closest("[data-cv]");
-	if (bouton) choisirCv(Number(bouton.dataset.cv));
+$("[data-fiche]").addEventListener("click", evenement => {
+	if (evenement.target.closest("[data-changer]")) {
+		etat.offre = null;
+		$("[data-lien]").value = "";
+		afficherOffre();
+		$("[data-lien]").focus();
+	}
+	if (evenement.target.closest("[data-voir]")) voirOffre();
 });
-$("[data-choix-cv]").addEventListener("change", evenement => {
-	if (evenement.target.matches("[data-autre-cv]") && evenement.target.value) choisirCv(Number(evenement.target.value));
-});
-
-// ----- Étape 2 : l'offre -----
-
-const LIMITES = { intitule: 200, entreprise: 200, lieu: 200, url: 1000, texte: TEXTE_MAX };
-const OBLIGATOIRES = ["intitule", "entreprise", "texte"];
-const LIBELLES = { intitule: "l'intitulé du poste", entreprise: "l'entreprise", texte: "la description de l'offre" };
-const NOMS_CHAMPS = { intitule: "Intitulé du poste", entreprise: "Entreprise", texte: "Description de l’offre" };
-const champ = nom => $(`[data-champ="${nom}"]`);
-// « a », « a et b », « a, b et c »
-const enumerer = elements => elements.length < 2 ? elements.join("") : `${elements.slice(0, -1).join(", ")} et ${elements.at(-1)}`;
-const valeur = nom => champ(nom).value.trim();
-
-function lienValide(texte) {
-	try { return ["http:", "https:"].includes(new URL(texte).protocol); } catch { return false; }
-}
-
-// Le lien importé ouvre le formulaire modifiable.
-function remplirDepuis(offre, lien) {
-	etat.offreImporteeId = offre.id;
-	const valeurs = { intitule: offre.titre, entreprise: offre.entreprise, lieu: offre.lieu, url: offre.url ?? lien, texte: offre.description };
-	Object.entries(valeurs).forEach(([nom, texte]) => { champ(nom).value = texte ?? ""; });
-	actualiserCompteur();
-	actualiser();
-	const manquants = OBLIGATOIRES.filter(nom => !valeur(nom)).map(nom => LIBELLES[nom]);
-	const message = $("[data-succes-lien]");
-	message.textContent = manquants.length
-		? `Formulaire rempli avec l'annonce. Elle ne précisait pas ${enumerer(manquants)} : complétez ${manquants.length > 1 ? "ces champs" : "ce champ"}.`
-		: "Formulaire rempli avec l'annonce. Vérifiez les champs avant de lancer l'analyse.";
-	message.hidden = false;
-	const premierVide = OBLIGATOIRES.find(nom => !valeur(nom));
-	if (premierVide) champ(premierVide).focus();
-}
+fenetre.addEventListener("click", evenement => { if (evenement.target.closest("[data-modifier]")) ouvrirModifier(); });
 
 $("[data-form-lien]").addEventListener("submit", async evenement => {
 	evenement.preventDefault();
-	const lien = $("[data-lien-import]").value.trim();
-	const erreur = $("[data-erreur-lien]");
-	$("[data-succes-lien]").hidden = true;
-	$("[data-lien-import]").setAttribute("aria-invalid", String(!lienValide(lien)));
+	const lien = $("[data-lien]").value.trim();
+	const erreur = $("[data-erreur-offre]");
+	$("[data-lien]").setAttribute("aria-invalid", String(!lienValide(lien)));
 	if (!lienValide(lien)) {
 		erreur.textContent = "Collez le lien complet de l'annonce, qui commence par https://.";
 		erreur.hidden = false;
 		return;
 	}
-	const bouton = $("[data-remplir]");
+	const bouton = $("[data-recuperer]");
 	bouton.disabled = true;
-	bouton.textContent = "Lecture de l'annonce…";
+	bouton.textContent = "Lecture…";
 	erreur.hidden = true;
 	try {
-		remplirDepuis(await importerOffre(lien), lien);
+		const offre = depuisApi(await importerOffre(lien), lien);
+		// Sans description, l'analyse est impossible : on demande le texte de l'annonce.
+		if (!offre.texte) ouvrirModifier(offre, "Nous avons trouvé l'annonce, mais pas sa description. Collez le texte de l'annonce.");
+		else choisirOffre(offre);
 	} catch (probleme) {
-		erreur.textContent = `${probleme.message} Remplissez les champs à la main.`;
-		erreur.hidden = false;
-		champ("url").value ||= lien;
-		champ("intitule").focus();
+		ouvrirModifier({ url: lien }, `${probleme.message} Collez le texte de l'annonce ci-dessous.`);
 	} finally {
 		bouton.disabled = false;
-		bouton.textContent = "Remplir";
+		bouton.textContent = "Récupérer";
 	}
 });
 
-$("[data-vider]").addEventListener("click", () => {
-	Object.keys(LIMITES).forEach(nom => { champ(nom).value = ""; });
-	etat.offreImporteeId = null;
-	$("[data-succes-lien]").hidden = true;
-	actualiserCompteur();
-	actualiser();
-	champ("intitule").focus();
-});
+$("[data-saisir]").addEventListener("click", () => ouvrirModifier({}, "Collez le texte de l'annonce et indiquez le poste et l'entreprise."));
+
+// ----- Vue « Voir l'offre complète » -----
+
+function voirOffre() {
+	const offre = etat.offre;
+	$("[data-complete-titre]").textContent = offre.intitule || "Intitulé non renseigné";
+	$("[data-complete-meta]").textContent = [meta(offre), offre.contrat].filter(Boolean).join(" · ");
+	$("[data-complete-texte]").textContent = offre.texte;
+	const lien = adresseWeb(offre.url);
+	$("[data-complete-lien]").innerHTML = lien ? `<a class="lien" href="${echapper(lien)}" target="_blank" rel="noopener noreferrer">Ouvrir l'annonce d'origine ↗</a>` : "";
+	afficherVue("offre");
+	$("[data-complete-texte]").scrollTop = 0;
+	$("[data-complete-texte]").focus();
+}
+
+// ----- Vue « Modifier » (sert aussi à coller le texte d'une annonce) -----
 
 function actualiserCompteur() {
-	const longueur = champ("texte").value.length;
+	const longueur = formModifier.elements.texte.value.length;
 	const compteur = $("[data-compteur]");
 	compteur.textContent = `${formatNombre.format(longueur)} / ${formatNombre.format(TEXTE_MAX)} caractères`;
 	compteur.classList.toggle("trop", longueur > TEXTE_MAX);
-	champ("texte").setAttribute("aria-invalid", String(longueur > TEXTE_MAX));
 }
-champ("texte").addEventListener("input", actualiserCompteur);
-document.querySelectorAll("[data-champ]").forEach(element => element.addEventListener("input", actualiser));
+formModifier.elements.texte.addEventListener("input", actualiserCompteur);
 
-function champsOffreManquants(offre) {
-	return OBLIGATOIRES.filter(nom => !offre[nom]);
-}
-
-function fermerComplement() {
-	$("[data-form-complement]").hidden = true;
-	$("[data-completer-offre]").setAttribute("aria-expanded", "false");
-}
-
-function afficherOffreVisee() {
-	const { demande: offre, contrat, raccourcie } = etat.offreVisee;
-	const manquants = champsOffreManquants(offre).map(nom => LIBELLES[nom]);
-	$("[data-offre-titre]").textContent = offre.intitule || "Offre d’emploi";
-	$("[data-offre-meta]").textContent = [offre.entreprise || "Entreprise non renseignée", offre.lieu].filter(Boolean).join(" · ");
-	$("[data-offre-contrat]").textContent = contrat || "Contrat non renseigné";
-	$("[data-voir-offre]").href = `offre.html?id=${encodeURIComponent(offre.offreId)}`;
-	const description = $("[data-offre-description]");
-	description.textContent = offre.texte || "Description non renseignée.";
-	description.scrollTop = 0;
-	$("[data-offre-extrait]").hidden = !raccourcie;
-	$("[data-offre-manque]").textContent = manquants.length ? `Pour lancer l’analyse, indiquez ${enumerer(manquants)}.` : "";
-	$("[data-offre-incomplete]").hidden = !manquants.length;
-	$("[data-offre-visee]").hidden = false;
-	fermerComplement();
-}
-
-function choisirOffre(offre) {
-	const demande = { offreId: offre.id };
-	const valeurs = { intitule: offre.titre, entreprise: offre.entreprise, lieu: offre.lieu, texte: offre.description };
-	let raccourcie = false;
-	for (const [nom, brut] of Object.entries(valeurs)) {
-		const texte = brut?.trim();
-		if (!texte) continue;
-		const limite = LIMITES[nom];
-		demande[nom] = texte.length <= limite ? texte : texte.slice(0, limite).replace(/[\uD800-\uDBFF]$/u, "").trimEnd();
-		raccourcie ||= texte.length > limite;
+function ouvrirModifier(depart = etat.offre, aide = "") {
+	const offre = depart ?? {};
+	formModifier.dataset.offreId = offre.offreId ?? "";
+	formModifier.dataset.contrat = offre.contrat ?? "";
+	formModifier.dataset.date = offre.date ?? "";
+	for (const nom of Object.keys(LIMITES)) {
+		const saisie = formModifier.elements[nom];
+		saisie.value = offre[nom] ?? "";
+		saisie.classList.toggle("a-completer", OBLIGATOIRES.includes(nom) && Boolean(etat.offre || offre.offreId) && !saisie.value);
+		saisie.removeAttribute("aria-invalid");
 	}
-	const url = offre.url?.trim();
-	if (url && url.length <= LIMITES.url && lienValide(url)) demande.url = url;
-	const contrat = offre.typeContrat?.trim();
-	etat.offreVisee = { demande, contrat: contrat === "OTHER" ? "Autre type de contrat" : contrat, raccourcie };
-	$("[data-erreur-lancer]").hidden = true;
-	afficherOffreVisee();
-	actualiser();
+	$("[data-titre-modifier]").textContent = etat.offre && depart === etat.offre ? "Modifier l'offre" : "Saisir l'offre";
+	$("[data-aide-modifier]").textContent = aide || "Corrigez ce qui a été mal lu.";
+	$("[data-erreur-modifier]").hidden = true;
+	actualiserCompteur();
+	afficherVue("modifier");
+	const premier = manquants(offre)[0];
+	(premier ? formModifier.elements[premier] : formModifier.elements.intitule).focus();
 }
 
-const formComplement = $("[data-form-complement]");
-$("[data-completer-offre]").addEventListener("click", () => {
-	if (!formComplement.hidden) {
-		fermerComplement();
-		return;
-	}
-	const manquants = champsOffreManquants(etat.offreVisee.demande);
-	$("[data-champs-complement]").innerHTML = manquants.map(nom => {
-		const attributs = `class="champ" name="${nom}" maxlength="${LIMITES[nom]}" required`;
-		const saisie = nom === "texte" ? `<textarea ${attributs}></textarea>` : `<input ${attributs}>`;
-		return `<label>${NOMS_CHAMPS[nom]}${saisie}</label>`;
-	}).join("");
-	formComplement.hidden = false;
-	$("[data-completer-offre]").setAttribute("aria-expanded", "true");
-	formComplement.elements.namedItem(manquants[0]).focus();
-});
-
-$("[data-annuler-complement]").addEventListener("click", () => {
-	fermerComplement();
-	$("[data-completer-offre]").focus();
-});
-
-formComplement.addEventListener("submit", evenement => {
+formModifier.addEventListener("submit", evenement => {
 	evenement.preventDefault();
 	const valeurs = {};
-	for (const [nom, texte] of new FormData(formComplement)) {
-		const valeur = texte.trim();
-		if (!valeur) {
-			const saisie = formComplement.elements.namedItem(nom);
-			saisie.value = "";
-			saisie.reportValidity();
-			return;
-		}
-		valeurs[nom] = valeur;
+	for (const nom of Object.keys(LIMITES)) valeurs[nom] = formModifier.elements[nom].value.trim();
+	const vides = manquants(valeurs);
+	let probleme = vides.length ? `Indiquez ${enumerer(vides.map(nom => LIBELLES[nom]))}.` : "";
+	if (!probleme && valeurs.texte.length > TEXTE_MAX) probleme = `Le texte dépasse ${formatNombre.format(TEXTE_MAX)} caractères : gardez les missions et le profil recherché.`;
+	if (!probleme && valeurs.url && !lienValide(valeurs.url)) probleme = "Le lien de l'annonce doit commencer par https://.";
+	if (probleme) {
+		$("[data-erreur-modifier]").textContent = probleme;
+		$("[data-erreur-modifier]").hidden = false;
+		vides.forEach(nom => formModifier.elements[nom].setAttribute("aria-invalid", "true"));
+		return;
 	}
-	Object.assign(etat.offreVisee.demande, valeurs);
-	afficherOffreVisee();
-	actualiser();
-	$("[data-changer-offre]").focus();
+	const offreId = Number(formModifier.dataset.offreId) || undefined;
+	choisirOffre({ ...valeurs, offreId, contrat: formModifier.dataset.contrat, date: formModifier.dataset.date });
 });
 
-const dialogueOffres = $("[data-dialogue-offres]");
-let chargementOffres;
-$("[data-changer-offre]").addEventListener("click", async () => {
-	if (etat.enCours || dialogueOffres.open) return;
-	const liste = $("[data-liste-offres]");
-	const statut = $("[data-statut-offres]");
-	liste.hidden = true;
+// ----- Vue « Mes offres gardées » -----
+
+$("[data-gardees]").addEventListener("click", async () => {
+	const liste = $("[data-liste-gardees]");
+	const statut = $("[data-statut-gardees]");
 	liste.replaceChildren();
-	statut.hidden = false;
 	statut.textContent = "Chargement de vos offres gardées…";
-	dialogueOffres.showModal();
-	const chargement = listerOffresGardees();
-	chargementOffres = chargement;
+	afficherVue("gardees");
 	try {
-		const offres = await chargement;
-		if (chargement !== chargementOffres || !dialogueOffres.open) return;
-		if (!offres.length) {
-			statut.textContent = "Vous n’avez aucune offre gardée.";
-			return;
-		}
-		liste.innerHTML = offres.map(offre => {
-			const courante = offre.id === etat.offreVisee.demande.offreId;
-			const infos = [offre.entreprise, offre.lieu].filter(Boolean).join(" · ");
-			return `<li><button type="button"${courante ? " disabled" : ""}>
-<span class="choix-offres-resume"><strong>${echapper(offre.titre)}</strong><small class="aide">${echapper(infos)}</small></span>
-${courante ? '<span class="pastille">Offre visée</span>' : '<span aria-hidden="true">→</span>'}</button></li>`;
+		const offres = await listerOffresGardees();
+		statut.textContent = offres.length ? "" : "Vous n'avez aucune offre gardée. Gardez une offre dans « Offres » en la glissant à droite.";
+		liste.innerHTML = offres.map((offre, index) => {
+			const contrat = offre.typeContrat && offre.typeContrat !== "OTHER" ? `<span class="pastille">${echapper(offre.typeContrat)}</span>` : "";
+			const choisie = offre.id === etat.offre?.offreId;
+			return `<li><button type="button" data-index="${index}" aria-current="${choisie}">
+<span><strong>${echapper(offre.titre)}</strong><span class="detail">${echapper([offre.entreprise, offre.lieu].filter(Boolean).join(" · "))}${contrat}</span></span>
+<span class="fleche" aria-hidden="true">${choisie ? COCHE : "›"}</span></button></li>`;
 		}).join("");
-		liste.querySelectorAll("button").forEach((bouton, index) => {
-			bouton.addEventListener("click", () => {
-				const offre = offres[index];
-				choisirOffre(offre);
-				const adresse = new URL(window.location.href);
-				adresse.searchParams.set("offre", offre.id);
-				history.replaceState(history.state, "", adresse);
-				dialogueOffres.close();
-			});
-		});
-		statut.hidden = true;
-		liste.hidden = false;
+		liste.onclick = evenement => {
+			const bouton = evenement.target.closest("[data-index]");
+			if (bouton) choisirOffre(depuisApi(offres[Number(bouton.dataset.index)]));
+		};
 	} catch {
-		if (chargement === chargementOffres && dialogueOffres.open) {
-			statut.textContent = "Impossible de charger vos offres gardées. Fermez la liste et réessayez.";
-		}
+		statut.textContent = "Impossible de charger vos offres gardées. Réessayez.";
 	}
 });
 
-// L'offre à envoyer ; les champs facultatifs vides ne sont pas envoyés.
-function offreDemandee() {
-	if (etat.offreVisee) return etat.offreVisee.demande;
-	const offre = etat.offreImporteeId ? { offreId: etat.offreImporteeId } : {};
-	Object.keys(LIMITES).forEach(nom => { if (valeur(nom)) offre[nom] = valeur(nom); });
-	return offre;
+// ----- Lancer l'analyse -----
+
+// Ce qui est envoyé : les champs facultatifs vides ne le sont pas.
+function demandeOffre() {
+	const demande = {};
+	for (const nom of ["offreId", ...Object.keys(LIMITES)]) if (etat.offre?.[nom]) demande[nom] = etat.offre[nom];
+	return demande;
 }
 
-// ----- Étape 3 : lancer -----
-
-function ceQuiManque(offre) {
-	if (!etat.cvId) return "Choisissez d'abord un CV.";
-	const vides = champsOffreManquants(offre).map(nom => LIBELLES[nom]);
-	if (vides.length) return `Indiquez ${enumerer(vides)}.`;
-	const longueur = etat.offreVisee ? offre.texte.length : champ("texte").value.length;
-	if (longueur > TEXTE_MAX) return `La description dépasse ${formatNombre.format(TEXTE_MAX)} caractères : gardez les missions et le profil recherché.`;
-	if (offre.url && !lienValide(offre.url)) return "Le lien de l'annonce doit commencer par https://.";
-	return "";
+function ceQuiManque() {
+	if (!etat.cvId) return "Choisissez un CV.";
+	if (!etat.offre) return "Ajoutez l'offre visée.";
+	const vides = manquants(etat.offre);
+	return vides.length ? `Complétez ${enumerer(vides.map(nom => LIBELLES[nom]))}.` : "";
 }
 
 function actualiser() {
-	const offre = offreDemandee();
-	const manque = ceQuiManque(offre);
+	const manque = ceQuiManque();
+	$("[data-manque]").textContent = manque;
 	$("[data-lancer]").disabled = Boolean(manque) || etat.enCours;
-	$("[data-changer-offre]").disabled = etat.enCours;
-	$("[data-manque-lancer]").textContent = manque;
-	$("[data-manque-lancer]").hidden = !manque;
-	document.querySelector("[data-etape=cv]").classList.toggle("faite", Boolean(etat.cvId));
-	document.querySelector("[data-etape=offre]").classList.toggle("faite", champsOffreManquants(offre).length === 0);
-	document.querySelector("[data-etape=lancer]").classList.toggle("faite", !manque);
+	$("[data-numero-cv]").classList.toggle("fait", Boolean(etat.cvId));
+	$("[data-numero-cv]").textContent = etat.cvId ? "✓" : "1";
+	const offrePrete = Boolean(etat.offre) && !manquants(etat.offre).length;
+	$("[data-numero-offre]").classList.toggle("fait", offrePrete);
+	$("[data-numero-offre]").textContent = offrePrete ? "✓" : "2";
 }
 
-// Étapes indicatives : le serveur ne renvoie qu'une réponse, à la fin.
-function ouvrirFenetre(intitule) {
-	const fenetre = $("[data-fenetre]");
-	const etapes = [...document.querySelectorAll("[data-fenetre-etapes] li")];
+// Étapes indicatives : le serveur ne répond qu'une fois, à la fin.
+function suivreProgression() {
+	const etapes = [...document.querySelectorAll("[data-etapes] li")];
 	const avancer = indice => {
 		etapes.forEach((li, i) => { li.className = i < indice ? "faite" : i === indice ? "en-cours" : ""; });
 		const pourcentage = Math.min(92, Math.round((indice + 0.5) / etapes.length * 100));
-		$("[data-fenetre-barre]").style.width = `${pourcentage}%`;
+		$("[data-barre]").style.width = `${pourcentage}%`;
 		fenetre.querySelector("[role=progressbar]").setAttribute("aria-valuenow", String(pourcentage));
 	};
-	$("[data-fenetre-sujet]").textContent = `Votre CV face à « ${intitule} ».`;
-	fenetre.hidden = false;
 	avancer(0);
 	const minuteurs = [2500, 7000, 13000].map((delai, i) => setTimeout(() => avancer(i + 1), delai));
-	return () => { minuteurs.forEach(clearTimeout); fenetre.hidden = true; };
+	return () => minuteurs.forEach(clearTimeout);
 }
 
 $("[data-lancer]").addEventListener("click", async () => {
-	const offre = offreDemandee();
-	if (ceQuiManque(offre) || etat.enCours) return;
+	if (ceQuiManque() || etat.enCours) return;
 	etat.enCours = true;
 	actualiser();
 	$("[data-erreur-lancer]").hidden = true;
-	const fermer = ouvrirFenetre(offre.intitule);
+	$("[data-sujet]").textContent = `Votre CV face à « ${etat.offre.intitule} » chez ${etat.offre.entreprise}.`;
+	afficherVue("progression");
+	const arreter = suivreProgression();
 	try {
-		const rapport = await creerAnalyse({ cvId: etat.cvId, offre });
+		const rapport = await creerAnalyse({ cvId: etat.cvId, offre: demandeOffre() });
 		window.location.assign(`rapport-analyse.html?id=${encodeURIComponent(rapport.id)}`);
 	} catch (probleme) {
-		fermer();
+		arreter();
+		etat.enCours = false;
+		afficherVue("nouvelle");
 		$("[data-erreur-lancer]").textContent = probleme.message;
 		$("[data-erreur-lancer]").hidden = false;
-		etat.enCours = false;
 		actualiser();
 	}
 });
 
-// ----- Mes analyses -----
-
-function afficherAnalyses(analyses) {
-	$("[data-analyses]").hidden = !analyses.length;
-	const lien = $("[data-lien-analyses]");
-	lien.hidden = !analyses.length;
-	lien.textContent = `Mes analyses (${analyses.length})`;
-	$("[data-liste-analyses]").innerHTML = analyses.map(analyse => {
-		const niveau = NIVEAUX[analyse.niveau] ?? NIVEAUX.A_RETRAVAILLER;
-		const offre = [analyse.intitule, analyse.entreprise].filter(Boolean).map(echapper).join(" · ");
-		return `<li><a href="rapport-analyse.html?id=${encodeURIComponent(analyse.id)}">
-<span class="score ${niveau.classe}" aria-label="Score ${analyse.score} sur 100">${analyse.score}</span>
-<span style="min-width:0"><strong>${offre}</strong><small>CV « ${echapper(analyse.cvTitre ?? "supprimé")} » · ${formatDate.format(new Date(analyse.dateCreation))}</small></span>
-<span class="pastille ${niveau.classe}">${niveau.libelle}</span></a></li>`;
-	}).join("");
-}
-
 // ----- Démarrage -----
 
-function afficherEtapeOffre(liee) {
-	$("#titre-offre").textContent = liee ? "L’offre visée" : "Décrivez l'offre";
-	$("[data-aide-offre]").hidden = liee;
-	$("[data-panneau-offre]").hidden = liee;
-}
-
-// Les boutons « Analyser avec mon CV » transmettent l'identifiant d'une offre.
-async function chargerOffreInitiale() {
+// « Préparer ma candidature » et « Analyser avec mon CV » transmettent l'identifiant d'une offre : la fenêtre s'ouvre avec elle.
+async function chargerOffreDemandee() {
 	const offreId = new URLSearchParams(window.location.search).get("offre");
 	if (!offreId) return;
-	afficherEtapeOffre(true);
-	const chargement = $("[data-chargement-offre]");
-	chargement.hidden = false;
+	ouvrir();
+	$("[data-form-lien]").hidden = true;
+	$("[data-chargement-offre]").hidden = false;
 	try {
-		choisirOffre(await lireOffre(offreId));
+		choisirOffre(depuisApi(await lireOffre(offreId)));
 	} catch {
-		afficherEtapeOffre(false);
-		$("[data-erreur-lien]").textContent = "Cette offre est indisponible. Collez son lien ou remplissez les champs à la main.";
-		$("[data-erreur-lien]").hidden = false;
+		$("[data-erreur-offre]").textContent = "Cette offre est introuvable. Collez son lien ou le texte de l'annonce.";
+		$("[data-erreur-offre]").hidden = false;
+		afficherOffre();
 	} finally {
-		chargement.hidden = true;
+		$("[data-chargement-offre]").hidden = true;
 	}
 }
 
 async function demarrer() {
-	const [cvs, analyses] = await Promise.all([
-		listerCv(),
-		listerAnalyses().catch(() => []),
-	]);
-	// Les deux CV modifiés le plus récemment d'abord ; le premier est choisi.
+	const [cvs, analyses] = await Promise.all([listerCv(), listerAnalyses().catch(probleme => {
+		$("[data-erreur-page]").textContent = `Impossible de charger vos analyses : ${probleme.message}`;
+		$("[data-erreur-page]").hidden = false;
+		return [];
+	})]);
 	etat.cvs = [...cvs].sort((a, b) => new Date(b.dateModification) - new Date(a.dateModification));
 	etat.cvId = etat.cvs[0]?.id ?? null;
-	afficherChoixCv();
-	afficherAnalyses(analyses);
-	actualiser();
+	etat.analyses = analyses;
+	afficherListe();
+	if (fenetre.open) afficherCvs();
 }
 
-if ("ResizeObserver" in window) new ResizeObserver(ajusterMiniatures).observe($("[data-choix-cv]"));
-else window.addEventListener("resize", ajusterMiniatures);
-document.fonts?.ready.then(ajusterMiniatures);
 brancherImport({ depot: $("[data-depot]") });
-
-chargerOffreInitiale();
-demarrer().catch(probleme => {
-	$("[data-choix-cv]").innerHTML = `<p class="erreur" role="alert">${echapper(probleme.message)}</p>`;
-});
+demarrer()
+	.catch(probleme => {
+		$("[data-erreur-page]").textContent = probleme.message;
+		$("[data-erreur-page]").hidden = false;
+	})
+	.then(chargerOffreDemandee);
 </script>
 </body>
 </html>
