@@ -15,4 +15,6 @@ public interface CandidatureRepository extends JpaRepository<Candidature, Long> 
             Long utilisateurId, StatutCandidature statut);
 
     long countByUtilisateurIdAndStatut(Long utilisateurId, StatutCandidature statut);
+
+    boolean existsByUtilisateurIdAndOffreId(Long utilisateurId, Long offreId);
 }

@@ -60,7 +60,7 @@ input,select{font-family:inherit}
 
 <div style="display:flex;flex-direction:column;gap:10px">
 <h1 style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:56px;line-height:1;letter-spacing:-.015em">Offres</h1>
-<p style="margin:0;max-width:660px;font-size:17px;color:#4a5f86">Glissez une carte à droite pour postuler, à gauche pour passer. Chaque candidature part dans « Mes candidatures ».</p>
+<p style="margin:0;max-width:660px;font-size:17px;color:#4a5f86">Glissez une carte à droite si l'offre vous intéresse, à gauche pour passer. Vous préparerez ensuite votre candidature depuis « Mes candidatures ».</p>
 </div>
 
 <!-- Recherche : GET /api/v1/offres/recherche?motsCles=...&metier=...&departement=... (tout est facultatif) -->
@@ -112,10 +112,10 @@ input,select{font-family:inherit}
 <span style="font-size:13.5px;font-weight:600;color:#35476b">Annuler</span>
 </div>
 <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
-<button id="btn-postuler" type="button" aria-label="Postuler à cette offre" style="display:flex;align-items:center;justify-content:center;width:76px;height:76px;border-radius:50%;border:0;background:#ffc933;cursor:pointer;box-shadow:0 12px 30px rgba(15,42,92,.22)">
+<button id="btn-postuler" type="button" aria-label="Cette offre m'intéresse" style="display:flex;align-items:center;justify-content:center;width:76px;height:76px;border-radius:50%;border:0;background:#ffc933;cursor:pointer;box-shadow:0 12px 30px rgba(15,42,92,.22)">
 <svg aria-hidden="true" viewBox="0 0 120 70" style="width:40px"><path d="M2 38 L118 2 L82 68 L60 46 Z" fill="#0f2a5c"/><path d="M2 38 L60 46 L118 2 Z" fill="#2a64cc"/></svg>
 </button>
-<span style="font-size:13.5px;font-weight:700;color:#0f2a5c">Postuler</span>
+<span style="font-size:13.5px;font-weight:700;color:#0f2a5c">Intéressé(e)</span>
 </div>
 </div>
 
@@ -129,7 +129,7 @@ input,select{font-family:inherit}
 </div>
 </div>
 
-<p id="message" aria-live="polite" style="margin:0;min-height:24px;max-width:440px;text-align:center;font-size:14.5px;color:#35476b">Glissez la carte, ou utilisez les boutons Passer et Postuler.</p>
+<p id="message" aria-live="polite" style="margin:0;min-height:24px;max-width:440px;text-align:center;font-size:14.5px;color:#35476b">Glissez la carte, ou utilisez les boutons Passer et Intéressé(e).</p>
 </section>
 
 <!-- Ma session -->
@@ -138,12 +138,12 @@ input,select{font-family:inherit}
 <section style="box-sizing:border-box;padding:24px;background:#fff;border-radius:28px;box-shadow:0 12px 40px rgba(15,42,92,.07);display:flex;flex-direction:column;gap:16px">
 <h2 style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:28px;line-height:1.1">Ma session</h2>
 <div style="display:flex;gap:12px">
-<div style="flex:1;box-sizing:border-box;padding:12px 14px;border-radius:16px;background:#d9f2e8"><div style="font-size:13px;font-weight:600;color:#14573f">Postulées</div><div id="nb-postulees" style="font-family:'Instrument Serif',Georgia,serif;font-size:38px;line-height:1.1;color:#14573f">0</div></div>
+<div style="flex:1;box-sizing:border-box;padding:12px 14px;border-radius:16px;background:#d9f2e8"><div style="font-size:13px;font-weight:600;color:#14573f">Intéressantes</div><div id="nb-postulees" style="font-family:'Instrument Serif',Georgia,serif;font-size:38px;line-height:1.1;color:#14573f">0</div></div>
 <div style="flex:1;box-sizing:border-box;padding:12px 14px;border-radius:16px;background:#fde3e0"><div style="font-size:13px;font-weight:600;color:#8a2a22">Passées</div><div id="nb-passees" style="font-family:'Instrument Serif',Georgia,serif;font-size:38px;line-height:1.1;color:#8a2a22">0</div></div>
 </div>
 <div>
 <h3 style="margin:0 0 8px;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4a5f86">Candidatures ajoutées</h3>
-<p id="liste-vide" style="margin:0;font-size:14px;color:#4a5f86">Aucune pour l'instant. Glissez une carte à droite pour postuler.</p>
+<p id="liste-vide" style="margin:0;font-size:14px;color:#4a5f86">Aucune pour l'instant. Glissez une carte à droite si l'offre vous intéresse.</p>
 <ul id="liste-postulees" style="list-style:none;margin:0;padding:0"></ul>
 </div>
 <a href="mes-offres.html" style="display:flex;align-items:center;justify-content:center;min-height:48px;box-sizing:border-box;border-radius:999px;border:1.5px solid #9dbbea;background:#fff;color:#0f2a5c;font-size:15px;font-weight:700">Mes offres gardées</a>
@@ -234,7 +234,7 @@ import { appelerApi } from "/api.js";
         '<span style="position:absolute;left:20px;top:18px;padding:5px 14px;border-radius:999px;background:#fff;color:#0f2a5c;font-size:13px;font-weight:700">' + esc(o.contrat) + '</span>' +
         (o.publiee ? '<span style="position:absolute;right:20px;top:18px;padding:5px 14px;border-radius:999px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.7);color:#fff;font-size:13px;font-weight:600">Publiée le ' + esc(o.publiee) + '</span>' : '') +
         '<div aria-hidden="true" style="position:absolute;left:24px;bottom:-30px;display:flex;align-items:center;justify-content:center;width:68px;height:68px;border-radius:50%;background:#fff;box-shadow:0 8px 22px rgba(15,42,92,.2);font-family:\'Instrument Serif\',Georgia,serif;font-size:36px;color:#2a64cc">' + esc(o.initiales) + '</div>' +
-        '<div class="stamp-r" aria-hidden="true" style="position:absolute;left:22px;top:72px;padding:6px 14px;border:3px solid #2fa77a;border-radius:12px;background:rgba(255,255,255,.92);color:#14573f;font-size:22px;font-weight:700;letter-spacing:.06em;transform:rotate(-12deg);opacity:0">POSTULER</div>' +
+        '<div class="stamp-r" aria-hidden="true" style="position:absolute;left:22px;top:72px;padding:6px 14px;border:3px solid #2fa77a;border-radius:12px;background:rgba(255,255,255,.92);color:#14573f;font-size:22px;font-weight:700;letter-spacing:.06em;transform:rotate(-12deg);opacity:0">INTÉRESSÉ(E)</div>' +
         '<div class="stamp-l" aria-hidden="true" style="position:absolute;right:20px;top:72px;padding:6px 14px;border:3px solid #d1493f;border-radius:12px;background:rgba(255,255,255,.92);color:#8a2a22;font-size:22px;font-weight:700;letter-spacing:.06em;transform:rotate(12deg);opacity:0">PASSER</div>' +
       '</div>' +
       '<div style="flex:1;min-height:0;box-sizing:border-box;padding:44px 24px 22px;display:flex;flex-direction:column;gap:12px">' +
@@ -382,10 +382,10 @@ import { appelerApi } from "/api.js";
       var last = state.history[state.history.length - 1];
       var lo = byId(last.id);
       messageEl.textContent = last.dir === 'right'
-        ? 'Candidature ajoutée : ' + lo.titre + ' chez ' + lo.entreprise + '.'
+        ? 'Offre gardée : ' + lo.titre + (lo.entreprise ? ' chez ' + lo.entreprise : '') + '. Préparez votre candidature depuis « Mes candidatures ».'
         : 'Offre passée : ' + lo.titre + ' chez ' + lo.entreprise + '.';
     } else {
-      messageEl.textContent = 'Glissez la carte, ou utilisez les boutons Passer et Postuler.';
+      messageEl.textContent = 'Glissez la carte, ou utilisez les boutons Passer et Intéressé(e).';
     }
   }
 
