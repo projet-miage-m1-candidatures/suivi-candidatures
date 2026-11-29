@@ -239,7 +239,7 @@ function enregistrerActionsFaites(faites) {
 // ----- Liens vers le CV -----
 
 function lienEtape(etape) {
-	return rapport.cv.id ? `creer-cv.html?id=${encodeURIComponent(rapport.cv.id)}&etape=${etape}` : null;
+	return rapport.cv.id ? `creer-cv.html?id=${encodeURIComponent(rapport.cv.id)}&etape=${etape}&rapport=${encodeURIComponent(rapport.id)}` : null;
 }
 
 function lienAction(action) {
@@ -291,7 +291,7 @@ ${details.length ? `<span class="entete-offre">${details.join(" · ")}</span>` :
 <div class="manques"><h2>Ce qui manque</h2>${liste(rapport.manques)}</div>
 </div>
 <div class="entete-actions">
-${cv.id ? `<a class="bouton" href="creer-cv.html?id=${encodeURIComponent(cv.id)}">Modifier mon CV</a>` : ""}
+${cv.id ? `<a class="bouton" href="creer-cv.html?id=${encodeURIComponent(cv.id)}&rapport=${encodeURIComponent(rapport.id)}">Modifier mon CV</a>` : ""}
 <button type="button" class="bouton" data-relancer${cv.id ? "" : ` disabled title="Le CV analysé a été supprimé."`}>Relancer l'analyse</button>
 <span class="espace"></span>
 <button type="button" class="lien lien-danger" data-supprimer>Supprimer le rapport</button>
@@ -550,6 +550,13 @@ async function demarrer() {
 		if (!id) throw Object.assign(new Error(), { statut: 404 });
 		rapport = await lireAnalyse(id);
 		afficher();
+		// Retour de l'éditeur avec « Relancer l'analyse » : on relance tout de suite, une seule fois.
+		const parametres = new URLSearchParams(window.location.search);
+		if (parametres.get("relancer") === "1" && rapport.cv.id) {
+			parametres.delete("relancer");
+			history.replaceState(null, "", `${window.location.pathname}?${parametres}`);
+			await relancer();
+		}
 	} catch (probleme) {
 		const introuvable = probleme.statut === 404;
 		page.innerHTML = `<section class="carte"><h2>${introuvable ? "Ce rapport est introuvable" : "Le rapport n'a pas pu être chargé"}</h2>
