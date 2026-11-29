@@ -63,6 +63,11 @@ record ContenuCv(
 			boolean enCours,
 			@Size(max = 3000) String description,
 			@NotNull @Size(max = 30) List<@NotNull @Size(max = 1000) String> realisations) {
+		@JsonIgnore
+		@AssertTrue(message = DatesCv.MESSAGE_ORDRE)
+		public boolean isPeriodeCoherente() {
+			return DatesCv.periodeCoherente(debut, fin, enCours);
+		}
 	}
 
 	record Formation(
@@ -73,6 +78,17 @@ record ContenuCv(
 			@Pattern(regexp = DatesCv.ANNEE_MOIS, message = DatesCv.MESSAGE_FIN) String fin,
 			boolean enCours,
 			@Size(max = 3000) String description) {
+		@JsonIgnore
+		@AssertTrue(message = DatesCv.MESSAGE_ORDRE)
+		public boolean isPeriodeCoherente() {
+			return DatesCv.periodeCoherente(debut, fin, enCours);
+		}
+
+		@JsonIgnore
+		@AssertTrue(message = DatesCv.MESSAGE_FORMATION_FUTURE)
+		public boolean isDebutValide() {
+			return DatesCv.debutFormationValide(debut);
+		}
 	}
 
 	record Projet(@Size(max = 160) String titre, @Size(max = 500) String lien,

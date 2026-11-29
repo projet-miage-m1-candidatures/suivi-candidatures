@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -89,8 +90,9 @@ class CvController {
 	}
 
 	@PostMapping("/{id}/ameliorations")
-	AmeliorationsCv.Propositions proposerAmeliorations(@PathVariable Long id) {
-		return ameliorations.proposer(service.lire(candidatCourant.id(), id));
+	AmeliorationsCv.Propositions proposerAmeliorations(@PathVariable Long id,
+			@RequestParam(defaultValue = "false") boolean enUnClic) {
+		return ameliorations.proposer(service.lire(candidatCourant.id(), id), enUnClic);
 	}
 
 	@PostMapping("/{id}/ameliorations/reformuler")

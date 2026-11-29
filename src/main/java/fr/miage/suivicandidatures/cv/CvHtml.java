@@ -6,6 +6,7 @@ import static fr.miage.suivicandidatures.cv.ContenuCv.sansEspacesAuxBords;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -44,7 +45,7 @@ class CvHtml {
 		contexte.setVariable("classeCv", "cv modele-" + cv.getModele().name().toLowerCase(Locale.ROOT) + taille + interligne);
 		contexte.setVariable("styleCv", "--cv-police: %s; --cv-titres: %s; --cv-texte: %s;"
 				.formatted(cv.getPolice().familleCss(), cv.getCouleur().titres(), cv.getCouleur().texte()));
-		contexte.setVariable("colonnes", cv.getModele() == ModeleCv.ELEGANT);
+		contexte.setVariable("colonnes", cv.getModele().deuxColonnes());
 		contexte.setVariable("css", css);
 		contexte.setVariable("nom", siRenseigne(identite.nomComplet()));
 		contexte.setVariable("posteVise", siRenseigne(identite.titre()));
@@ -53,6 +54,7 @@ class CvHtml {
 		contexte.setVariable("complements", complements(contenu, anglais));
 		contexte.setVariable("experiences", contenu.experiences().stream()
 				.filter(e -> renseigne(e.poste()) || renseigne(e.entreprise()))
+				.sorted(Comparator.comparing((ContenuCv.Experience e) -> DatesCv.cleChronologique(e.debut(), e.fin())).reversed())
 				.map(e -> new Experience(e.poste(), siRenseigne(e.entreprise()), siRenseigne(e.lieu()),
 						periode(e.debut(), e.fin(), e.enCours(), true, anglais),
 						siRenseigne(e.description()), e.realisations().stream().map(ContenuCv::sansEspacesAuxBords)
@@ -61,6 +63,7 @@ class CvHtml {
 		contexte.setVariable("projets", contenu.projets().stream().filter(p -> renseigne(p.titre()))
 				.map(p -> new Projet(p.titre(), adresseWeb(p.lien()), siRenseigne(p.description()))).toList());
 		contexte.setVariable("formations", contenu.formations().stream().filter(f -> renseigne(f.diplome()))
+				.sorted(Comparator.comparing((ContenuCv.Formation f) -> DatesCv.cleChronologique(f.debut(), f.fin())).reversed())
 				.map(f -> new Formation(f.diplome(), siRenseigne(f.etablissement()), siRenseigne(f.mention()),
 						periode(f.debut(), f.fin(), f.enCours(), false, anglais), siRenseigne(f.description())))
 				.toList());
@@ -87,7 +90,8 @@ class CvHtml {
 		return Stream.concat(
 				Stream.of(identite.ville(), identite.email(), identite.telephone()).filter(CvHtml::renseigne)
 						.map(texte -> new Contact(texte, null)),
-				identite.liens().stream().map(lien -> new Contact(sansEspacesAuxBords(lien.url()), adresseWeb(lien.url())))
+						identite.liens().stream().map(lien -> new Contact(
+								sansEspacesAuxBords(renseigne(lien.libelle()) ? lien.libelle() : lien.url()), adresseWeb(lien.url())))
 						.filter(lien -> lien.url() != null)).toList();
 	}
 
@@ -116,7 +120,8 @@ class CvHtml {
 		}
 		String url = http ? adresse : "https://" + adresse;
 		try {
-			return URI.create(url).getRawAuthority() == null ? null : url;
+			URI uri = URI.create(url);
+			return uri.getRawAuthority() == null || uri.getPort() > 65535 ? null : url;
 		} catch (IllegalArgumentException erreur) {
 			return null;
 		}

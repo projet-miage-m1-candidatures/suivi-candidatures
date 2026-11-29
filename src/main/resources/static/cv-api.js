@@ -66,8 +66,8 @@ export async function importerCv(fichier) {
 }
 
 // Relecture par l'IA : propositions { chemin, avant, apres, raison } sur le CV enregistré. Rien n'est modifié côté serveur.
-export async function proposerAmeliorations(id) {
-	return requeteCv("POST", `/${encodeURIComponent(id)}/ameliorations`);
+export async function proposerAmeliorations(id, enUnClic = false) {
+	return requeteCv("POST", `/${encodeURIComponent(id)}/ameliorations${enUnClic ? "?enUnClic=true" : ""}`);
 }
 
 // Nouvelle version d'une proposition. consigne : PLUS_COURT, AUTRE_VERSION ou SANS_CHIFFRE.

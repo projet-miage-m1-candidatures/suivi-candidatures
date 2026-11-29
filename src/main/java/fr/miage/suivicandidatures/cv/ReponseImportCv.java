@@ -1,8 +1,10 @@
 package fr.miage.suivicandidatures.cv;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
@@ -18,6 +20,8 @@ record ReponseImportCv(LangueCv langue, ContenuCv contenu) {
 
 	private static final Pattern PERIODE = Pattern.compile(DatesCv.ANNEE_MOIS);
 	private static final Pattern PERMIS = Pattern.compile(ContenuCv.CODES_PERMIS);
+	private static final Map<String, String> MENTIONS = Map.of(
+			"passable", "Passable", "assez bien", "Assez bien", "bien", "Bien", "tres bien", "Très bien");
 
 	static ReponseImportCv lire(JsonMapper json, String reponse) {
 		if (reponse == null) {
@@ -57,7 +61,7 @@ record ReponseImportCv(LangueCv langue, ContenuCv contenu) {
 				textes(cv, "centresInteret", 120),
 				objets(cv, "experiences", ReponseImportCv::experience),
 				objets(cv, "formations", formation -> new ContenuCv.Formation(texte(formation, "diplome", 160),
-						texte(formation, "etablissement", 160), texte(formation, "mention", 120),
+						texte(formation, "etablissement", 160), mention(formation),
 						periode(formation, "debut"), periode(formation, "fin"), indicateur(formation, "enCours"),
 						texte(formation, "description", 3000))),
 				objets(cv, "projets", projet -> new ContenuCv.Projet(texte(projet, "titre", 160),
@@ -87,6 +91,12 @@ record ReponseImportCv(LangueCv langue, ContenuCv contenu) {
 	private static String periode(JsonNode objet, String champ) {
 		String date = chaine(objet.path(champ));
 		return PERIODE.matcher(date).matches() ? date : "";
+	}
+
+	private static String mention(JsonNode formation) {
+		String saisie = texte(formation, "mention", 120);
+		String cle = Normalizer.normalize(saisie, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
+		return MENTIONS.getOrDefault(cle, saisie);
 	}
 
 	private static boolean indicateur(JsonNode objet, String champ) {

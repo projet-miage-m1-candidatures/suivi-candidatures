@@ -24,4 +24,8 @@ enum ModeleCv {
 	CouleurCv couleurParDefaut() {
 		return couleurParDefaut;
 	}
+
+	boolean deuxColonnes() {
+		return this == ELEGANT;
+	}
 }

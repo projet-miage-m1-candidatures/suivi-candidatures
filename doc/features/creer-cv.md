@@ -21,7 +21,7 @@ Un candidat doit pouvoir préparer plusieurs versions de son CV selon le poste v
 
 ### Fonctionnement
 
-**Mes CV.** Le candidat connecté retrouve ses CV par date de modification décroissante. Chaque carte présente une miniature, le titre, la langue, le modèle, la police, la date de modification, la progression sur les cinq sections essentielles et l’état « CV complet » ou « À compléter ». Un CV amélioré par l’IA porte l’étiquette « Amélioré avec l’IA », sur la même ligne. Le candidat peut filtrer par langue, créer un CV, modifier ou dupliquer un CV existant, le supprimer après confirmation ou le télécharger en PDF.
+**Mes CV.** Le candidat connecté retrouve ses CV par date de modification décroissante. Chaque carte présente une miniature, le titre, la langue, le modèle, la police, la date de modification, la progression sur les cinq sections essentielles et l’état « Sections essentielles remplies » ou « À compléter ». Un CV amélioré par l’IA porte l’étiquette « Amélioré avec l’IA », sur la même ligne. Le candidat peut filtrer par langue, créer un CV, modifier ou dupliquer un CV existant, le supprimer après confirmation ou le télécharger en PDF.
 
 **Formulaire.** La création et la modification suivent les mêmes huit étapes. Le grand titre de la page est le titre du CV : un double-clic ou le crayon permet de le renommer depuis n’importe quelle étape (Entrée pour valider, Échap pour annuler).
 
@@ -34,9 +34,9 @@ Un candidat doit pouvoir préparer plusieurs versions de son CV selon le poste v
 7. **Langues.** Indiquer les langues parlées, leur niveau de A1 à C2 ou « Langue maternelle », et les centres d’intérêt.
 8. **Vérification.** Relire le récapitulatif : une ligne par section avec son état, un résumé court (le nom pour le Profil, des nombres pour les autres sections) et un lien « Modifier ». Accéder aux sections concernées par les conseils. « Terminer » enregistre le CV et ramène à « Mes CV ».
 
-Le titre du CV, le prénom et le nom sont obligatoires pour enregistrer un brouillon. Les dates de période et de certification acceptent une année (`AAAA`), une année et un mois (`AAAA-MM`) ou une valeur vide. Une expérience avec un début et sans fin s’affiche jusqu’à « aujourd’hui » ou « Present ». La disponibilité est immédiate ou datée au format `AAAA-MM-JJ`.
+Le titre du CV, le prénom et le nom sont obligatoires pour enregistrer un brouillon. Les dates de période et de certification acceptent une année (`AAAA`), une année et un mois (`AAAA-MM`) ou une valeur vide. Une date en cours de saisie reste dans le formulaire jusqu’à ce qu’elle soit valide. La fin d’une période doit être compatible avec son début et une formation ne peut pas commencer après le mois courant. Une expérience avec un début et sans fin s’affiche jusqu’à « aujourd’hui » ou « Present ». Les expériences et formations sont affichées de la plus récente à la plus ancienne d’après leurs dates. La disponibilité est immédiate ou datée au format `AAAA-MM-JJ`.
 
-**Sauvegarde automatique.** Dès que le titre, le prénom et le nom sont renseignés, le formulaire enregistre le brouillon 1,2 seconde après la dernière modification. La première sauvegarde crée le brouillon. Les suivantes enregistrent les modifications. Le formulaire affiche le statut de la sauvegarde et, en cas d’échec, fait un nouvel essai à la prochaine modification.
+**Sauvegarde automatique.** Dès que le titre, le prénom et le nom sont renseignés, le formulaire enregistre le brouillon 1,2 seconde après la dernière modification. La première sauvegarde crée le brouillon. Les suivantes enregistrent les modifications. En cas d’échec, le formulaire affiche la cause et fait un nouvel essai à la prochaine modification. Il avertit le candidat s’il tente de quitter la page alors qu’une modification reste à enregistrer.
 
 **Format du contenu.** En plus de ses métadonnées, chaque CV contient un document `contenu`.
 
@@ -64,7 +64,7 @@ Les listes acceptent jusqu’à 30 éléments. À la lecture d’un ancien CV, l
 
 Les dix polices sont Carlito, Inter, IBM Plex Sans, Lato, Open Sans, Roboto, EB Garamond, Lora, Source Serif 4 et Gelasio. Les six thèmes sont Noir, Bleu marine, Bleu, Bordeaux, Vert sapin et Anthracite. Le thème définit la couleur des titres et du texte courant.
 
-**Complétude.** `sectionRemplie()` indique si une section est remplie. Projets et Certifications sont facultatives (`ETAPES_FACULTATIVES`) : vides, elles ne rendent pas le CV « à compléter ». Les cinq autres sections sont essentielles et `sectionsEssentiellesManquantes()` calcule la progression affichée dans « Mes CV » et dans Vérification. La section Langues n’est remplie que si chaque langue a un niveau de la liste (A1 à C2 ou « Langue maternelle ») : « Courant » reste à préciser. Chaque section manquante ouvre directement l’étape correspondante. L’étape Vérification affiche les conseils produits par les règles de `evaluerCv()` dans `cv-rendu.js`, sans IA. Un brouillon incomplet peut être enregistré à tout moment.
+**Complétude.** `sectionRemplie()` indique si une section est remplie. Projets et Certifications sont facultatives lorsqu’elles sont vides. Une entrée commencée sans ses champs requis est signalée, y compris dans ces deux sections. Les cinq autres sections sont essentielles et `sectionsEssentiellesManquantes()` calcule la progression affichée dans « Mes CV » et dans Vérification. La section Langues n’est remplie que si chaque langue a un niveau de la liste (A1 à C2 ou « Langue maternelle ») : « Courant » reste à préciser. Chaque section manquante ouvre directement l’étape correspondante. L’étape Vérification affiche les conseils produits par les règles de `evaluerCv()` dans `cv-rendu.js`, sans IA. Un brouillon incomplet peut être enregistré si les données saisies sont valides.
 
 **PDF.** Depuis le formulaire, « Télécharger le PDF » enregistre d’abord le CV. Depuis « Mes CV », le bouton télécharge la version enregistrée. Le serveur reprend le HTML de `rendreContenu()` et la feuille `cv-modeles.css`. Dans les modèles à une colonne, les rubriques suivent l’ordre Profil, Compétences, Expériences, Projets, Formation, Certifications, Langues et Centres d’intérêt. Dans Élégant, la colonne de gauche contient Profil, Compétences, Langues, Certifications et Centres d’intérêt. Celle de droite contient Expériences, Projets et Formation. Les liens de l’identité sont visibles et cliquables. Pour les projets et les certifications, le titre est cliquable si le lien utilise HTTP ou HTTPS. Le PDF a sa propre pagination A4. Un bloc d’expérience ou de formation qui tient sur une page reste entier. Un titre de section reste avec le contenu qui suit. La police choisie est intégrée et la génération se fait sans accès au réseau.
 
@@ -125,8 +125,8 @@ le résumé, le poste visé, les thèmes et listes de compétences, les savoir-�
 d’expérience, de projet et de formation, les réalisations, les titres de projet, les noms de
 certification et de langue, et les centres d’intérêt. Le résumé, le poste visé et les descriptions
 peuvent être proposés à partir des faits du CV avec `avant: ""` quand le champ est vide ou absent
-et que son parent existe. Les titres de projet et les noms de certification et de langue reçoivent
-seulement des corrections d’orthographe, de casse ou de libellé officiel.
+et que son parent existe. Les noms de certification et de langue reçoivent des corrections
+d’orthographe, de casse ou de libellé officiel.
 
 Un conseil `{section, message, chemin}` demande un renseignement que le candidat peut fournir ou vérifier,
 par exemple un outil précis, un résultat ou un lien vers un projet. Les codes de
@@ -136,7 +136,9 @@ renvoie `conseils: []`. `chemin` cible un champ texte du CV, ou une nouvelle ré
 `experiences.N.realisations.M` quand M est le nombre actuel de réalisations. Un chemin invalide ou un
 élément absent donne `chemin: null` et le conseil reste affiché ; un conseil qui vise une réalisation
 hors limites est retiré. L’interface demande elle-même la ville, le téléphone, l’e-mail, les liens, la
-disponibilité et le niveau des langues : le serveur retire les conseils qui visent ces champs.
+disponibilité, le niveau des langues et la mention des formations. Le serveur retire les conseils qui
+visent ces champs, ainsi que ceux dont le chemin est déjà visé par une proposition retenue contenant
+`[nombre]`.
 
 Les réalisations commencent par un verbe d’action au participe passé en français ou au prétérit en
 anglais. Chaque marqueur `[nombre]` à compléter est suivi de son unité, par exemple
@@ -149,13 +151,24 @@ Le serveur reconnaît les nombres du CV et les écarts positifs entre les année
 certification, avec l’année courante pour une période en cours. Il remplace les autres nombres par
 `[nombre]`. La comparaison ignore les espaces de groupement, par exemple entre `1 000` et `1000`.
 
-`POST /api/v1/cv/{id}/ameliorations/reformuler` demande une version plus courte, une autre formulation
-ou une version sans nombre à compléter. L’assistant reçoit uniquement la consigne demandée. Le serveur
+`POST /api/v1/cv/{id}/ameliorations/reformuler` demande une version plus courte, une autre formulation,
+une version sans nombre à compléter ou une amélioration après une saisie guidée. L’assistant reçoit
+uniquement la consigne demandée. Le serveur
 applique les mêmes règles de validation du champ et de comparaison du texte actuel, y compris pour les
 champs vides autorisés.
 Pour la consigne « Sans chiffre », le serveur renvoie une erreur `502` si le texte proposé contient
 `[nombre]` ou un nombre non reconnu. Il transmet les reformulations valides avec leur raison telle
 que l’IA l’a rédigée. Une réponse illisible ou une reformulation vide renvoie aussi une erreur `502`.
+
+`AMELIORER` est réservé au titre et à la description des projets, au diplôme, à l’établissement et à
+la description des formations, ainsi qu’au nom et à l’organisme des certifications. Un autre chemin
+renvoie `400`. Le titre d’un projet peut être précisé à partir de la seule description de ce projet.
+Il garde la langue et les termes techniques d’origine. Le serveur limite les nouveaux titres à huit
+mots et refuse les nombres. Si la description n’apporte aucun élément, la consigne se limite à
+l’orthographe et à la casse. Pour les autres intitulés, la consigne autorise aussi la graphie officielle
+certaine, dans la langue du texte saisi. Une description est retravaillée dans la langue du CV à partir
+des faits fournis. Un projet peut contenir au plus un `[nombre]` suivi de son unité et une formation
+aucun. Un texte renvoyé à l’identique est valide.
 
 `POST /api/v1/cv/{id}/ameliorations/integrer` transforme la réponse du candidat à un conseil en une
 proposition `{apres, raison}`. Le corps contient `chemin`, `avant`, `question` (300 caractères au plus)
@@ -172,15 +185,18 @@ l’ancien texte, le nouveau et la raison, avec « Accepter », « Refuser » et
 « Reformuler » : « Plus court », « Autre version » et, s’il reste des chiffres à compléter, « Sans chiffre ».
 Chaque `[nombre]` devient une case placée dans la phrase. « Accepter » reste désactivé tant qu’une case
 est vide.
+Le bandeau de chaque section indique le nombre de propositions à revoir et de points à compléter. Il
+affiche « rien à améliorer » lorsque les deux compteurs sont à zéro. Les éléments suivent le même
+ordre dans toutes les sections : bandeau, points à compléter, propositions, puis liste des entrées
+pour Projets, Formation et Certifications.
 
 **À compléter par vous.** Ce bloc réunit, sans quitter le mode IA :
 
 - les questions rapides de l’application, posées seulement si le champ est vide : disponibilité, ville,
   téléphone, e-mail, profil LinkedIn et niveau de chaque langue. La réponse s’enregistre directement,
   sans appel à l’IA. Seule une adresse linkedin.com est acceptée pour le profil LinkedIn ;
-- un formulaire guidé quand le CV n’a aucun projet ou aucune certification. Pour un projet, le candidat
-  donne un titre et quelques mots ; le projet est enregistré, puis l’IA rédige sa description, à
-  accepter comme une proposition. La certification (nom, organisme, année) est ajoutée telle quelle ;
+- le formulaire de première saisie d’une section vide (Projets, Formation ou Certifications), avec
+  les mêmes champs qu’en mode manuel et les boutons « Ajouter » et « Passer » ;
 - les conseils de l’IA qui visent un champ, avec une zone de réponse et « Intégrer ». Une réponse peut
   créer une nouvelle réalisation ;
 - les autres règles de Vérification, à traiter dans l’étape concernée après la relecture. Les règles
@@ -188,8 +204,24 @@ est vide.
 
 « Passer » écarte un point jusqu’à la fin de la relecture.
 
-**Améliorer en un clic.** Le candidat compare son CV avec une version où l’IA a appliqué les propositions
-qui n’attendent pas de chiffre. Il peut générer une autre version. « Garder cette version » crée une copie
+**Vos projets, Votre formation et Vos certifications.** Dès la première entrée enregistrée, un bloc
+blanc récapitule les éléments de la section. « Modifier » ouvre le formulaire prérempli sous l’entrée
+concernée. Le bouton « + Ajouter un autre… » ouvre un formulaire vide. Les champs d’un même élément
+sont enregistrés avant la relecture `AMELIORER`. Seuls les champs de texte remplis et modifiés sont
+relus, et chaque correction effective donne une carte Avant / Après. Quand aucun champ n’est amélioré,
+le message « Rien à améliorer : c’est bien rédigé. » apparaît.
+
+La mention d’une formation se choisit dans une liste commune aux deux modes de saisie (vide, Passable,
+Assez bien, Bien, Très bien). À l’import, une valeur connue est normalisée sans tenir compte de la
+casse ni des accents. Une valeur ancienne ou importée hors liste reste sélectionnée avec l’indication
+« à préciser ».
+
+**Améliorer en un clic.** Le candidat compare son CV avec une version qui applique les reformulations
+prêtes à l’emploi. `POST /api/v1/cv/{id}/ameliorations?enUnClic=true` demande dans le même appel une
+variante `apresSansChiffre` pour chaque proposition qui contient `[nombre]`. Le serveur omet la variante
+si elle est vide, identique au texte d’origine ou contient un nombre à compléter ou inconnu. Une
+variante validée est appliquée dans la comparaison et la version chiffrée reste disponible dans la
+relecture guidée. Le candidat peut générer une autre version. « Garder cette version » crée une copie
 « (amélioré) », un suffixe ajouté une seule fois. Sous la comparaison, un bloc indique combien de chiffres
 et d’informations restent à compléter, section par section. Il propose « Garder cette version » et
 « Garder et parcourir section par section », qui crée la copie et ouvre la relecture sur ces points, sans

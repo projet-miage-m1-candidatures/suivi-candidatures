@@ -11,10 +11,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.StringJoiner;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import fr.miage.suivicandidatures.commun.ia.AssistantIa;
 import fr.miage.suivicandidatures.cv.PromptAmeliorationsCv.Champ;
 import fr.miage.suivicandidatures.cv.PromptAmeliorationsCv.Section;
@@ -35,16 +37,22 @@ class AmeliorationsCv {
 	private static final int MAX_PROPOSITIONS = 25;
 	private static final int MAX_CONSEILS = 12;
 	private static final int MAX_CARACTERES_CONSEIL = 300;
+	private static final int MAX_MOTS_TITRE_PROJET = 8;
 	private static final String CONSIGNES_PROPOSITIONS = PromptAmeliorationsCv.relecture();
 	private static final Pattern NOMBRE = Pattern.compile(
 			"(?:(?<valeur>(?:(?<![\\p{L}\\p{N}])[+−-])?\\p{Nd}++(?:\\h++\\p{Nd}{3}(?!\\p{Nd}))*+"
 					+ "(?:[.,]\\p{Nd}++)*+)|\\[nombre\\])(?<unite>\\h*%)?");
 	private static final Pattern ESPACES_HORIZONTAUX = Pattern.compile("\\h");
 	private static final Pattern MARQUEUR_NOMBRE = Pattern.compile("\\[nombre\\]");
+	private static final Pattern MOT_TITRE = Pattern.compile("\\S+", Pattern.UNICODE_CHARACTER_CLASS);
 	private static final Pattern MARQUEUR_SANS_UNITE = Pattern.compile(
 			"\\[nombre\\](?!\\s*[\\p{L}%€$£])", Pattern.UNICODE_CHARACTER_CLASS);
-	private static final Pattern CHEMIN_QUESTION_RAPIDE = Pattern.compile(
-			"identite\\.(?:ville|telephone|email|liens\\..+)|disponibilite\\..+|langues\\.\\d+\\.niveau");
+	private static final Pattern CONSEIL_EN_DEBUT = Pattern.compile(
+			"(?iu)^[\\s*\\\"«>]*(?:(?:conseils?|suggestions?|recommandations?|advice|tips?|recommendations?)\\s*[:：,]"
+					+ "|(?:ajoutez|renseignez|précisez|indiquez|mentionnez|complétez|pensez à|consider adding"
+					+ "|(?:please\\s+)?(?:add|include|specify))\\b)");
+	private static final Pattern CHAMPS_GERES_PAR_INTERFACE = Pattern.compile(
+			"identite\\.(?:ville|telephone|email|liens\\..+)|disponibilite\\..+|langues\\.\\d+\\.niveau|formations\\.\\d+\\.mention");
 	private static final Pattern DATE_CV = Pattern.compile(DatesCv.ANNEE_MOIS);
 
 	private final AssistantIa assistant;
@@ -55,9 +63,10 @@ class AmeliorationsCv {
 		this.json = json;
 	}
 
-	Propositions proposer(Cv cv) {
+	Propositions proposer(Cv cv, boolean enUnClic) {
 		JsonNode contenu = json.valueToTree(cv.getContenu());
-		JsonNode reponse = demander(CONSIGNES_PROPOSITIONS, Map.of("langue", cv.getLangue(), "contenu", contenu));
+		String consignes = enUnClic ? CONSIGNES_PROPOSITIONS + PromptAmeliorationsCv.VARIANTE_EN_UN_CLIC : CONSIGNES_PROPOSITIONS;
+		JsonNode reponse = demander(consignes, Map.of("langue", cv.getLangue(), "contenu", contenu));
 		JsonNode propositions = reponse.path("propositions");
 		if (!propositions.isArray()) {
 			throw reponseIllisible();
@@ -72,24 +81,46 @@ class AmeliorationsCv {
 			if (champ == null || cheminsRetenus.contains(chemin)) {
 				continue;
 			}
-			String avant = valeurActuelle(contenu, chemin, champ);
-			if (avant == null || !avant.equals(proposition.path("avant").stringValue(null))) {
-				continue;
-			}
-			String apres = remplacerNombresInconnus(proposition.path("apres").stringValue(""), nombres);
-			if (!ContenuCv.sansEspacesAuxBords(apres).isEmpty() && !apres.equals(avant) && erreurMarqueurs(champ, apres) == null) {
+			String avant = proposition.path("avant").stringValue(null);
+			String apres = verifierProposition(contenu, champ, chemin, avant,
+					proposition.path("apres").stringValue(""), nombres);
+			if (apres != null) {
+				String variante = enUnClic && MARQUEUR_NOMBRE.matcher(apres).find()
+						? proposition.path("apresSansChiffre").stringValue("") : "";
+				String apresSansChiffre = ContenuCv.sansEspacesAuxBords(variante).isEmpty() || variante.equals(avant)
+						|| contientNombreACompleter(variante, nombres) ? null : variante;
 				cheminsRetenus.add(chemin);
 				parSection.computeIfAbsent(champ.section(), section -> new ArrayList<>())
-						.add(new Proposition(chemin, avant, apres, proposition.path("raison").stringValue("")));
+						.add(new Proposition(chemin, avant, apres, proposition.path("raison").stringValue(""), apresSansChiffre));
 			}
 		}
 		List<Proposition> retenues = parSection.values().stream().flatMap(List::stream).limit(MAX_PROPOSITIONS).toList();
 		return new Propositions(retenues, filtrerConseils(reponse.path("conseils"), retenues, contenu));
 	}
 
+	static String verifierProposition(JsonNode contenu, String chemin, String avant, String apres) {
+		Champ champ = Champ.pourChemin(chemin);
+		return champ == null || apres == null ? null
+				: verifierProposition(contenu, champ, chemin, avant, apres, nombresDuCv(contenu));
+	}
+
+	private static String verifierProposition(JsonNode contenu, Champ champ, String chemin, String avant,
+			String apres, Set<String> nombres) {
+		String actuel = valeurActuelle(contenu, chemin, champ);
+		if (actuel == null || !actuel.equals(avant)) {
+			return null;
+		}
+		String corrige = remplacerNombresInconnus(apres, nombres);
+		return !ContenuCv.sansEspacesAuxBords(corrige).isEmpty() && !corrige.equals(avant)
+				&& erreurTextePropose(champ, corrige) == null ? corrige : null;
+	}
+
 	Reformulation reformuler(Cv cv, DemandeReformulation demande) {
-		JsonNode contenu = json.valueToTree(cv.getContenu());
 		Champ champ = Champ.pourChemin(demande.chemin());
+		if (demande.consigne() == Consigne.AMELIORER && (champ == null || !champ.accepteAmelioration())) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ce champ ne peut pas être relu avec la consigne AMELIORER.");
+		}
+		JsonNode contenu = json.valueToTree(cv.getContenu());
 		String avant = champ == null ? null : valeurActuelle(contenu, demande.chemin(), champ);
 		if (avant == null && champ == Champ.REALISATION && estNouvelleRealisation(contenu, demande.chemin())) {
 			avant = "";
@@ -97,21 +128,35 @@ class AmeliorationsCv {
 		verifierTexteActuel(avant, demande.avant());
 
 		String consignes = PromptAmeliorationsCv.reformulation(champ, demande.consigne());
+		if (champ == Champ.TITRE_PROJET && demande.consigne() == Consigne.AMELIORER) {
+			String cheminDescription = demande.chemin().substring(0, demande.chemin().lastIndexOf('.') + 1) + "description";
+			String description = Objects.requireNonNullElse(valeurActuelle(contenu, cheminDescription), "");
+			Set<String> nombres = new HashSet<>();
+			indexerNombres(demande.avant(), nombres);
+			return redigerAvecCorrection(consignes, Map.of("descriptionProjet", description, "proposition", demande), nombres,
+					texte -> erreurTitreProjet(demande.avant(), texte));
+		}
 		Map<String, ?> donnees = Map.of("langue", cv.getLangue(), "contenu", contenu, "proposition", demande);
 		Set<String> nombres = nombresDuCv(contenu);
 		if (demande.consigne() != Consigne.SANS_CHIFFRE) {
-			return redigerAvecCorrection(champ, consignes, donnees, nombres);
+			return redigerAvecCorrection(consignes, donnees, nombres, texte -> erreurTextePropose(champ, texte));
 		}
 
 		JsonNode reponse = demander(consignes, donnees);
 		String apres = lireTexteReponse(reponse);
-		boolean contientNombreACompleter = NOMBRE.matcher(apres).results().map(trouve -> trouve.group("valeur"))
-				.anyMatch(valeur -> valeur == null || !nombres.contains(sansEspaces(valeur)));
-		if (contientNombreACompleter) {
+		if (contientNombreACompleter(apres, nombres)) {
 			throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
 					"L'IA n'a pas pu proposer de version sans chiffre. Réessayez.");
 		}
+		if (estConseilDeFormation(champ, apres)) {
+			throw echecCorrection(null);
+		}
 		return reformulationNonVide(apres, reponse);
+	}
+
+	private static boolean contientNombreACompleter(String texte, Set<String> nombres) {
+		return NOMBRE.matcher(texte).results().map(trouve -> trouve.group("valeur"))
+				.anyMatch(valeur -> valeur == null || !nombres.contains(sansEspaces(valeur)));
 	}
 
 	Reformulation integrer(Cv cv, DemandeIntegration demande) {
@@ -125,13 +170,15 @@ class AmeliorationsCv {
 				"question", Objects.requireNonNullElse(demande.question(), ""), "reponse", demande.reponse());
 		Set<String> nombres = nombresDuCv(contenu);
 		indexerNombres(demande.reponse(), nombres);
-		return redigerAvecCorrection(champ, PromptAmeliorationsCv.integration(champ), donnees, nombres);
+		return redigerAvecCorrection(PromptAmeliorationsCv.integration(champ), donnees, nombres,
+				texte -> erreurTextePropose(champ, texte));
 	}
 
-	private Reformulation redigerAvecCorrection(Champ champ, String consignes, Map<String, ?> donnees, Set<String> nombres) {
+	private Reformulation redigerAvecCorrection(String consignes, Map<String, ?> donnees, Set<String> nombres,
+			Function<String, String> erreurTexte) {
 		JsonNode reponse = demander(consignes, donnees);
 		String apres = remplacerNombresInconnus(lireTexteReponse(reponse), nombres);
-		String erreur = erreurMarqueurs(champ, apres);
+		String erreur = erreurTexte.apply(apres);
 		if (erreur == null) {
 			return reformulationNonVide(apres, reponse);
 		}
@@ -140,9 +187,9 @@ class AmeliorationsCv {
 		donneesCorrection.put("reponsePrecedente", apres);
 		donneesCorrection.put("correction", "Ta réponse précédente ne respectait pas la règle : " + erreur + ". Corrige-la.");
 		try {
-			JsonNode correction = demander(consignes + PromptAmeliorationsCv.CORRECTION_NOMBRES, donneesCorrection);
+			JsonNode correction = demander(consignes + PromptAmeliorationsCv.CORRECTION_TEXTE, donneesCorrection);
 			String texteCorrige = remplacerNombresInconnus(lireTexteReponse(correction), nombres);
-			if (erreurMarqueurs(champ, texteCorrige) == null) {
+			if (erreurTexte.apply(texteCorrige) == null) {
 				return reformulationNonVide(texteCorrige, correction);
 			}
 		} catch (ResponseStatusException echec) {
@@ -184,9 +231,13 @@ class AmeliorationsCv {
 			return List.of();
 		}
 		Set<String> textesProposes = new HashSet<>();
+		Set<String> cheminsAvecNombre = new HashSet<>();
 		for (Proposition proposition : propositions) {
 			textesProposes.add(ContenuCv.sansEspacesAuxBords(proposition.apres()));
 			textesProposes.add(ContenuCv.sansEspacesAuxBords(proposition.raison()));
+			if (MARQUEUR_NOMBRE.matcher(proposition.apres()).find()) {
+				cheminsAvecNombre.add(proposition.chemin());
+			}
 		}
 		Set<Conseil> retenus = new LinkedHashSet<>();
 		for (JsonNode conseil : conseils) {
@@ -197,7 +248,7 @@ class AmeliorationsCv {
 				continue;
 			}
 			String chemin = conseil.path("chemin").stringValue(null);
-			if (chemin != null && CHEMIN_QUESTION_RAPIDE.matcher(chemin).matches()) {
+			if (chemin != null && (cheminsAvecNombre.contains(chemin) || CHAMPS_GERES_PAR_INTERFACE.matcher(chemin).matches())) {
 				continue;
 			}
 			Champ champ = Champ.pourChemin(chemin);
@@ -233,7 +284,25 @@ class AmeliorationsCv {
 		return realisations.isArray() && chemin.substring(separateur + 1).equals(Integer.toString(realisations.size()));
 	}
 
-	private static String erreurMarqueurs(Champ champ, String texte) {
+	private static boolean estConseilDeFormation(Champ champ, String texte) {
+		return champ == Champ.DESCRIPTION_FORMATION && CONSEIL_EN_DEBUT.matcher(texte).find();
+	}
+
+	private static String erreurTitreProjet(String avant, String texte) {
+		if (texte.equals(avant)) {
+			return null;
+		}
+		if (NOMBRE.matcher(texte).find()) {
+			return "le titre de projet ne doit contenir ni nombre ni [nombre]";
+		}
+		return MOT_TITRE.matcher(texte).results().limit(MAX_MOTS_TITRE_PROJET + 1).count() > MAX_MOTS_TITRE_PROJET
+				? "le titre de projet doit comporter au plus " + MAX_MOTS_TITRE_PROJET + " mots" : null;
+	}
+
+	private static String erreurTextePropose(Champ champ, String texte) {
+		if (estConseilDeFormation(champ, texte)) {
+			return "« apres » doit être une description prête à figurer dans le CV, sans conseil au candidat";
+		}
 		int maximum = switch (champ) {
 			case REALISATION -> 2;
 			case DESCRIPTION_PROJET -> 1;
@@ -362,7 +431,8 @@ class AmeliorationsCv {
 	record Propositions(List<Proposition> propositions, List<Conseil> conseils) {
 	}
 
-	record Proposition(String chemin, String avant, String apres, String raison) {
+	record Proposition(String chemin, String avant, String apres, String raison,
+			@JsonInclude(JsonInclude.Include.NON_NULL) String apresSansChiffre) {
 	}
 
 	record Conseil(Section section, String message, String chemin) {
@@ -384,7 +454,7 @@ class AmeliorationsCv {
 	}
 
 	enum Consigne {
-		PLUS_COURT, AUTRE_VERSION, SANS_CHIFFRE;
+		PLUS_COURT, AUTRE_VERSION, SANS_CHIFFRE, AMELIORER;
 
 		@JsonCreator(mode = JsonCreator.Mode.DELEGATING)
 		static Consigne depuisJson(String valeur) {

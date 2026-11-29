@@ -96,7 +96,7 @@ class CvPdfTests {
 				"Certifications", "Langues", "Centres d'intérêt");
 		assertThat(rubriques(gabarit)).containsExactlyElementsOf(rubriques);
 		assertThat(gabarit).contains("<p class=\"cv-description\">Maintenance de la plateforme.</p>",
-				"<li>Déployé le pipeline.</li>", "href=\"https://github.com/elodie\"", ">github.com/elodie</a>",
+				"<li>Déployé le pipeline.</li>", "href=\"https://github.com/elodie\"", ">GitHub</a>",
 				"href=\"https://example.test/projet\"", ">Entrepôt de données</a>",
 				"href=\"http://example.test/badge\"", ">Certificat SQL</a>")
 				.doesNotContain("javascript:", ">https://example.test/projet<", ">http://example.test/badge<");
@@ -105,7 +105,7 @@ class CvPdfTests {
 			String texte = new PDFTextStripper().getText(document);
 			assertThat(texte.lines().map(String::strip).filter(rubriques::contains)).containsExactlyElementsOf(rubriques);
 			assertThat(texte).contains("Élodie Dupont", "Permis B, BE", "Disponible à partir du 1er décembre 2026",
-					"Savoir-être", "Rigueur", "Mention Bien", "Randonnée", "github.com/elodie", "Titre sans lien")
+					"Savoir-être", "Rigueur", "Mention Bien", "Randonnée", "GitHub", "Titre sans lien")
 					.doesNotContain("javascript:", "example.test/projet", "example.test/badge");
 			List<String> liens = new ArrayList<>();
 			for (PDPage page : document.getPages()) {

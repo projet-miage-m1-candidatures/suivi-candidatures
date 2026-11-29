@@ -1,16 +1,22 @@
 package fr.miage.suivicandidatures.cv;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.regex.Pattern;
 
 final class DatesCv {
 
-	static final String ANNEE_MOIS = "(?:[0-9]{4}(?:-(?:0[1-9]|1[0-2]))?)?";
+	static final String ANNEE_MOIS = "(?:(?!0000)[0-9]{4}(?:-(?:0[1-9]|1[0-2]))?)?";
 	static final String MESSAGE_DEBUT = "La date de début doit être au format AAAA ou AAAA-MM.";
 	static final String MESSAGE_FIN = "La date de fin doit être au format AAAA ou AAAA-MM.";
+	static final String MESSAGE_ORDRE = "La date de fin doit être au moins égale à la date de début.";
+	static final String MESSAGE_FORMATION_FUTURE = "La date de début de formation ne peut pas être dans le futur.";
 
+	private static final Pattern PERIODE = Pattern.compile(ANNEE_MOIS);
+	private static final ZoneId FUSEAU_CV = ZoneId.of("Europe/Paris");
 	private static final Pattern MOIS_ISO = Pattern.compile("([0-9]{4})-([0-9]{2})");
 	private static final Pattern MOIS_ANCIEN = Pattern.compile("(0?[1-9]|1[0-2])/([0-9]{4})");
 	private static final Pattern JOUR_ISO = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}");
@@ -28,6 +34,35 @@ final class DatesCv {
 
 	static boolean jourValide(String date) {
 		return lireJour(date) != null;
+	}
+
+	static boolean periodeCoherente(String debut, String fin, boolean enCours) {
+		if (enCours || !moisRenseigne(debut) || !moisRenseigne(fin)) {
+			return true;
+		}
+		String debutAuPlusTot = debut.length() == 4 ? debut + "-01" : debut;
+		String finAuPlusTard = fin.length() == 4 ? fin + "-12" : fin;
+		return debutAuPlusTot.compareTo(finAuPlusTard) <= 0;
+	}
+
+	static boolean debutFormationValide(String debut) {
+		if (!moisRenseigne(debut)) {
+			return true;
+		}
+		String mois = debut.length() == 4 ? debut + "-01" : debut;
+		return !YearMonth.parse(mois).isAfter(YearMonth.now(FUSEAU_CV));
+	}
+
+	static String cleChronologique(String debut, String fin) {
+		String date = convertirMoisAncien(ContenuCv.sansEspacesAuxBords(debut));
+		if (!moisRenseigne(date)) {
+			date = convertirMoisAncien(ContenuCv.sansEspacesAuxBords(fin));
+		}
+		return moisRenseigne(date) ? date : "";
+	}
+
+	private static boolean moisRenseigne(String date) {
+		return date != null && !date.isEmpty() && PERIODE.matcher(date).matches();
 	}
 
 	static String convertirMoisAncien(String texte) {
@@ -66,11 +101,15 @@ final class DatesCv {
 	static String periode(String debut, String fin, boolean enCours, boolean ouverte, boolean anglais) {
 		String d = formaterDate(debut, anglais);
 		String f = formaterDate(fin, anglais);
+		String aujourdhui = anglais ? " – Present" : " – aujourd'hui";
+		if (enCours) {
+			return d.isEmpty() ? "" : d + aujourdhui;
+		}
 		if (d.isEmpty()) {
 			return f;
 		}
-		if (enCours || (ouverte && f.isEmpty())) {
-			return d + (anglais ? " – Present" : " – aujourd'hui");
+		if (ouverte && f.isEmpty()) {
+			return d + aujourdhui;
 		}
 		return f.isEmpty() ? d : d + " – " + f;
 	}

@@ -127,8 +127,23 @@ export function periode({ debut, fin, enCours }, langue = "FR", ouverte = false)
 	const t = TEXTES[langue] ?? TEXTES.FR;
 	const d = formaterDate(debut, langue);
 	const f = formaterDate(fin, langue);
-	if (d && (enCours || (ouverte && !f))) return `${d} – ${t.aujourdhui}`;
+	if (enCours) return d ? `${d} – ${t.aujourdhui}` : "";
+	if (d && ouverte && !f) return `${d} – ${t.aujourdhui}`;
 	return [d, f].filter(Boolean).join(" – ");
+}
+
+function cleChronologique({ debut, fin }) {
+	for (const valeur of [debut, fin]) {
+		const date = String(valeur ?? "").trim();
+		if (/^(?!0000)\d{4}(?:-(0[1-9]|1[0-2]))?$/.test(date)) return date;
+		const ancien = date.match(/^(0?[1-9]|1[0-2])\/((?!0000)\d{4})$/);
+		if (ancien) return `${ancien[2]}-${ancien[1].padStart(2, "0")}`;
+	}
+	return "";
+}
+
+export function trierChronologiquement(entrees) {
+	return [...entrees].sort((a, b) => cleChronologique(b).localeCompare(cleChronologique(a)));
 }
 
 // Lien cliquable : seules les adresses web sont acceptées ; « github.com/x » devient « https://github.com/x ».
@@ -136,31 +151,45 @@ export function periode({ debut, fin, enCours }, langue = "FR", ouverte = false)
 export function adresseWeb(valeur) {
 	const texte = String(valeur ?? "").trim();
 	if (!texte) return "";
-	if (/^https?:\/\//i.test(texte)) return texte;
-	return /^[a-z][a-z0-9+.-]*:/i.test(texte) ? "" : `https://${texte}`;
+	const url = /^https?:\/\//i.test(texte) ? texte : /^[a-z][a-z0-9+.-]*:/i.test(texte) ? "" : `https://${texte}`;
+	if (!/^https?:\/\/[^/?#]+/i.test(url) || /[\s\\<>"{}|^\x60]|%(?![0-9a-f]{2})/i.test(url)) return "";
+	try {
+		return new URL(url).hostname ? url : "";
+	} catch {
+		return "";
+	}
 }
 
 export function nomComplet(identite) {
 	return [identite.prenom, identite.nom].map(v => (v ?? "").trim()).filter(Boolean).join(" ");
 }
 
-function rendreContenu(cv) {
+function rendreContenu(cv, marques) {
 	const c = normaliserContenu(cv.contenu);
 	const id = c.identite;
 	const langue = cv.langue === "EN" ? "EN" : "FR";
 	const t = TEXTES[langue];
 	const section = (titre, corps) => corps ? `<section class="cv-section"><h2><span>${titre}</span></h2><div class="cv-corps">${corps}</div></section>` : "";
-	const puces = liste => {
-		const lignes = (liste ?? []).map(l => String(l).trim()).filter(Boolean);
-		return lignes.length ? `<ul>${lignes.map(l => `<li>${echapper(l)}</li>`).join("")}</ul>` : "";
+	const champ = (chemin, valeur) => {
+		const texte = echapper(valeur);
+		const classe = marques?.get(chemin);
+		return classe ? `<mark class="${echapper(classe)}">${texte}</mark>` : texte;
+	};
+	const textesRenseignes = (liste, chemin) => liste.flatMap((texte, index) => rempli(texte) ? [champ(`${chemin}.${index}`, texte)] : []);
+	const puces = (liste, chemin) => {
+		const lignes = textesRenseignes(liste.map(texte => String(texte).trim()), chemin);
+		return lignes.length ? `<ul>${lignes.map(l => `<li>${l}</li>`).join("")}</ul>` : "";
 	};
 	const date = texte => texte ? `<span class="cv-date">${echapper(texte)}</span>` : "";
-	const lien = (texte, url) => rempli(url) ? `<a href="${echapper(adresseWeb(url))}" target="_blank" rel="noopener">${texte}</a>` : texte;
-	const paragraphe = texte => rempli(texte) ? `<p class="cv-description">${echapper(texte)}</p>` : "";
+	const lien = (texte, url) => url ? `<a href="${echapper(url)}" target="_blank" rel="noopener">${texte}</a>` : texte;
+	const description = (chemin, texte) => rempli(texte) ? `<p class="cv-description">${champ(`${chemin}.description`, texte)}</p>` : "";
 
 	const contact = [
 		...[id.ville, id.email, id.telephone].filter(rempli).map(echapper),
-		...id.liens.filter(l => adresseWeb(l.url)).map(l => lien(echapper(l.url.trim()), l.url)),
+		...id.liens.flatMap(l => {
+			const url = adresseWeb(l.url);
+			return url ? [lien(echapper(l.libelle?.trim() || l.url.trim()), url)] : [];
+		}),
 	].join(" · ");
 	const complements = [
 		id.permis.length ? `${t.permis} ${id.permis.map(echapper).join(", ")}` : "",
@@ -168,24 +197,36 @@ function rendreContenu(cv) {
 		rempli(id.mobilite) ? `${t.mobilite} ${echapper(id.mobilite.trim())}` : "",
 	].filter(Boolean).join(" · ");
 
-	const experiences = c.experiences.filter(e => rempli(e.poste) || rempli(e.entreprise)).map(e =>
-		`<div class="cv-item"><p>${date(periode(e, langue, true))}<strong>${echapper(e.poste)}</strong>${rempli(e.entreprise) ? " · " + echapper(e.entreprise) : ""}${rempli(e.lieu) ? `<span class="cv-sous"> · ${echapper(e.lieu)}</span>` : ""}</p>${paragraphe(e.description)}${puces(e.realisations)}</div>`).join("");
-	const formations = c.formations.filter(f => rempli(f.diplome)).map(f =>
-		`<div class="cv-item"><p>${date(periode(f, langue))}<strong>${echapper(f.diplome)}</strong>${rempli(f.etablissement) ? " · " + echapper(f.etablissement) : ""}</p>${rempli(f.mention) ? `<p class="cv-sous">${t.mention} ${echapper(f.mention)}</p>` : ""}${paragraphe(f.description)}</div>`).join("");
-	const projets = c.projets.filter(p => rempli(p.titre)).map(p =>
-		`<div class="cv-item"><p><strong>${lien(echapper(p.titre), p.lien)}</strong></p>${paragraphe(p.description)}</div>`).join("");
-	const competences = c.competences.filter(g => g.elements.length).map(g =>
-		`<p>${rempli(g.groupe) ? `<strong>${echapper(g.groupe)} :</strong> ` : ""}${g.elements.map(echapper).join(", ")}</p>`).join("")
-		+ (c.savoirEtre.filter(rempli).length ? `<p><strong>${t.savoirEtre} :</strong> ${c.savoirEtre.filter(rempli).map(echapper).join(", ")}</p>` : "");
-	const langues = c.langues.filter(l => rempli(l.langue)).map(l => echapper(l.langue) + (rempli(l.niveau) ? ` (${echapper(l.niveau)})` : "")).join(" · ");
-	const certifications = c.certifications.filter(x => rempli(x.nom)).map(x =>
-		`<div class="cv-item"><p>${date(formaterDate(x.date, langue))}<strong>${lien(echapper(x.nom), x.lien)}</strong>${rempli(x.organisme) ? " · " + echapper(x.organisme) : ""}</p></div>`).join("");
-	const interets = c.centresInteret.filter(rempli).map(echapper).join(" · ");
+	// Les chemins conservent l'indice du formulaire même si l'aperçu masque ou réordonne des entrées.
+	const experiences = trierChronologiquement(bilanEntrees(c, "experiences").visibles).map(e => {
+		const chemin = `experiences.${c.experiences.indexOf(e)}`;
+		return `<div class="cv-item"><p>${date(periode(e, langue, true))}<strong>${echapper(e.poste)}</strong>${rempli(e.entreprise) ? " · " + echapper(e.entreprise) : ""}${rempli(e.lieu) ? `<span class="cv-sous"> · ${echapper(e.lieu)}</span>` : ""}</p>${description(chemin, e.description)}${puces(e.realisations, `${chemin}.realisations`)}</div>`;
+	}).join("");
+	const formations = trierChronologiquement(bilanEntrees(c, "formations").visibles).map(f => {
+		const chemin = `formations.${c.formations.indexOf(f)}`;
+		return `<div class="cv-item"><p>${date(periode(f, langue))}<strong>${champ(`${chemin}.diplome`, f.diplome)}</strong>${rempli(f.etablissement) ? " · " + champ(`${chemin}.etablissement`, f.etablissement) : ""}</p>${rempli(f.mention) ? `<p class="cv-sous">${t.mention} ${champ(`${chemin}.mention`, f.mention)}</p>` : ""}${description(chemin, f.description)}</div>`;
+	}).join("");
+	const projets = bilanEntrees(c, "projets").visibles.map(p => {
+		const chemin = `projets.${c.projets.indexOf(p)}`;
+		return `<div class="cv-item"><p><strong>${lien(champ(`${chemin}.titre`, p.titre), adresseWeb(p.lien))}</strong></p>${description(chemin, p.description)}</div>`;
+	}).join("");
+	const savoirEtre = textesRenseignes(c.savoirEtre, "savoirEtre");
+	const competences = bilanEntrees(c, "competences").visibles.map(g => {
+		const chemin = `competences.${c.competences.indexOf(g)}`;
+		return `<p>${rempli(g.groupe) ? `<strong>${champ(`${chemin}.groupe`, g.groupe)} :</strong> ` : ""}${champ(`${chemin}.elements`, g.elements.join(", "))}</p>`;
+	}).join("") + (savoirEtre.length ? `<p><strong>${t.savoirEtre} :</strong> ${savoirEtre.join(", ")}</p>` : "");
+	const langues = bilanEntrees(c, "langues").visibles.map(l =>
+		champ(`langues.${c.langues.indexOf(l)}.langue`, l.langue) + (rempli(l.niveau) ? ` (${echapper(l.niveau)})` : "")).join(" · ");
+	const certifications = bilanEntrees(c, "certifications").visibles.map(x => {
+		const chemin = `certifications.${c.certifications.indexOf(x)}`;
+		return `<div class="cv-item"><p>${date(formaterDate(x.date, langue))}<strong>${lien(champ(`${chemin}.nom`, x.nom), adresseWeb(x.lien))}</strong>${rempli(x.organisme) ? " · " + champ(`${chemin}.organisme`, x.organisme) : ""}</p></div>`;
+	}).join("");
+	const interets = textesRenseignes(c.centresInteret, "centresInteret").join(" · ");
 
 	const nom = nomComplet(id) ? echapper(nomComplet(id)) : `<span class="cv-vide">${t.nom}</span>`;
-	return `<header class="cv-tete"><h1 class="cv-nom">${nom}</h1>${rempli(id.titre) ? `<p class="cv-titre">${echapper(id.titre)}</p>` : ""}${contact ? `<p class="cv-contact">${contact}</p>` : ""}${complements ? `<p class="cv-contact">${complements}</p>` : ""}</header>`
+	return `<header class="cv-tete"><h1 class="cv-nom">${nom}</h1>${rempli(id.titre) ? `<p class="cv-titre">${champ("identite.titre", id.titre)}</p>` : ""}${contact ? `<p class="cv-contact">${contact}</p>` : ""}${complements ? `<p class="cv-contact">${complements}</p>` : ""}</header>`
 		+ corps(cv, {
-			profil: section(t.profil, rempli(c.profil) ? `<p>${echapper(c.profil)}</p>` : ""),
+			profil: section(t.profil, rempli(c.profil) ? `<p>${champ("profil", c.profil)}</p>` : ""),
 			competences: section(t.competences, competences),
 			experiences: section(t.experiences, experiences),
 			projets: section(t.projets, projets),
@@ -222,7 +263,7 @@ export function reglages(cv) {
 }
 
 // Remplit un élément <article> avec le CV, dans son modèle, sa couleur, sa police, sa taille et son interligne.
-export function afficherCv(article, cv) {
+export function afficherCv(article, cv, marques) {
 	const r = reglages(cv);
 	const taille = r.taille === "NORMALE" ? "" : ` taille-${r.taille.toLowerCase()}`;
 	const interligne = r.interligne === "NORMAL" ? "" : ` interligne-${r.interligne.toLowerCase()}`;
@@ -231,7 +272,7 @@ export function afficherCv(article, cv) {
 	article.style.setProperty("--cv-titres", COULEURS[r.couleur].titres);
 	article.style.setProperty("--cv-texte", COULEURS[r.couleur].texte);
 	article.lang = cv.langue === "EN" ? "en" : "fr";
-	article.innerHTML = rendreContenu({ ...cv, modele: r.modele });
+	article.innerHTML = rendreContenu({ ...cv, modele: r.modele }, marques);
 }
 
 // Étapes du formulaire, dans l'ordre des sections du CV (indices utilisés par evaluerCv et sectionRemplie).
@@ -243,6 +284,36 @@ export const ETAPES = ["Profil", "Compétences", "Expériences", "Projets", "For
 // facultatives. Elles gardent leurs conseils, sans rendre le CV « à compléter ».
 export const ETAPES_FACULTATIVES = new Set([3, 5]);
 
+const SECTIONS_ENTREES = {
+	competences: { etape: 1, requis: ["elements"] },
+	experiences: { etape: 2, requis: ["poste", "entreprise"] },
+	projets: { etape: 3, requis: ["titre"] },
+	formations: { etape: 4, requis: ["diplome"] },
+	certifications: { etape: 5, requis: ["nom"] },
+	langues: { etape: 6, requis: ["langue", "niveau"] },
+};
+
+const valeurRenseignee = valeur => Array.isArray(valeur) ? valeur.some(rempli) : rempli(valeur);
+
+export function bilanEntrees(contenu, cle) {
+	const { requis } = SECTIONS_ENTREES[cle];
+	const visibles = [], incompletes = [];
+	for (const entree of contenu[cle]) {
+		const renseigne = champ => valeurRenseignee(entree[champ]);
+		if (cle === "experiences" ? requis.some(renseigne) : renseigne(requis[0])) visibles.push(entree);
+		const complete = requis.every(renseigne)
+			&& (cle !== "langues" || NIVEAUX_LANGUE.includes(entree.niveau.trim()));
+		if (!complete && Object.values(entree).some(valeurRenseignee)) incompletes.push(entree);
+	}
+	return { visibles, incompletes };
+}
+
+export function sectionsAvecEntreesIncompletes(contenuBrut) {
+	const contenu = normaliserContenu(contenuBrut);
+	return Object.keys(SECTIONS_ENTREES).filter(cle => bilanEntrees(contenu, cle).incompletes.length)
+		.map(cle => SECTIONS_ENTREES[cle].etape);
+}
+
 // Sections essentielles encore vides (numéros d'étape) : c'est ce qui décide de « CV complet ».
 export function sectionsEssentiellesManquantes(contenuBrut) {
 	return ETAPES.slice(0, -1).map((_, etape) => etape)
@@ -251,18 +322,11 @@ export function sectionsEssentiellesManquantes(contenuBrut) {
 
 export function sectionRemplie(contenuBrut, etape) {
 	const c = normaliserContenu(contenuBrut);
-	switch (etape) {
-		case 0: return rempli(c.identite.prenom) && rempli(c.identite.nom);
-		case 1: return c.competences.some(g => g.elements.length) || c.savoirEtre.some(rempli);
-		case 2: return c.experiences.some(e => rempli(e.poste));
-		case 3: return c.projets.some(p => rempli(p.titre));
-		case 4: return c.formations.some(f => rempli(f.diplome));
-		case 5: return c.certifications.some(x => rempli(x.nom));
-		// Une langue sans niveau n'apprend rien au recruteur : la section reste à compléter.
-		case 6: return c.langues.some(l => rempli(l.langue))
-			&& c.langues.every(l => !rempli(l.langue) || NIVEAUX_LANGUE.includes((l.niveau ?? "").trim()));
-		default: return evaluerCv(contenuBrut).aCompleter.length === 0;
-	}
+	if (etape === 0) return rempli(c.identite.prenom) && rempli(c.identite.nom);
+	const cle = Object.keys(SECTIONS_ENTREES).find(cle => SECTIONS_ENTREES[cle].etape === etape);
+	if (!cle) return evaluerCv(contenuBrut).aCompleter.length === 0;
+	const { visibles, incompletes } = bilanEntrees(c, cle);
+	return !incompletes.length && (visibles.length > 0 || (cle === "competences" && c.savoirEtre.some(rempli)));
 }
 
 // Niveaux proposés dans le formulaire (cadre européen) : une autre valeur, par exemple importée (« Courant »), est à préciser.
@@ -302,10 +366,16 @@ export function evaluerCv(contenuBrut) {
 		[experiences.length === 0 || textes.some(r => /\d/.test(r)), "Ajoutez un résultat chiffré (pourcentage, volume, durée) dans une expérience.", 2, "experiences.texte"],
 		[realisationsSansVerbe.length === 0, `Commencez chaque réalisation par un verbe d'action (« Géré », « Conçu », « Organisé »…), pas par un nom ou un infinitif. À revoir : « ${realisationsSansVerbe[0]?.trim()} »${realisationsSansVerbe.length > 1 ? ` et ${realisationsSansVerbe.length - 1} autre${realisationsSansVerbe.length > 2 ? "s" : ""}` : ""}.`, 2, "experiences.texte"],
 		[c.projets.some(p => rempli(p.titre)), "Ajoutez un projet (personnel, universitaire ou professionnel) : il montre concrètement ce que vous savez faire.", 3, "projets.ajout"],
-		[c.formations.some(f => rempli(f.diplome)), "Ajoutez votre formation.", 4],
+		[c.formations.some(f => rempli(f.diplome)), "Ajoutez votre formation.", 4, "formations.ajout"],
 		[c.certifications.some(x => rempli(x.nom)), "Ajoutez une certification si vous en avez une (cours en ligne certifiant, test de langue…).", 5, "certifications.ajout"],
 		[c.langues.some(l => rempli(l.langue)), "Indiquez au moins une langue et son niveau.", 6],
 		[languesSansNiveau.length === 0, `Indiquez le niveau de chaque langue (A1 à C2, ou langue maternelle) : ${languesSansNiveau.join(", ")}. Les recruteurs le regardent.`, 6, "langues.niveau"],
+		[!bilanEntrees(c, "competences").incompletes.length, "Renseignez les compétences des groupes déjà nommés.", 1],
+		[!bilanEntrees(c, "experiences").incompletes.length, "Renseignez le poste et l’entreprise de chaque expérience commencée.", 2],
+		[!bilanEntrees(c, "projets").incompletes.length, "Donnez un titre à chaque projet commencé.", 3],
+		[!bilanEntrees(c, "formations").incompletes.length, "Renseignez le diplôme de chaque formation commencée.", 4],
+		[!bilanEntrees(c, "certifications").incompletes.length, "Donnez un nom à chaque certification commencée.", 5],
+		[!c.langues.some(l => rempli(l.niveau) && !rempli(l.langue)), "Indiquez la langue qui correspond au niveau sélectionné.", 6],
 	];
 	return { aCompleter: regles.filter(([ok]) => !ok).map(([, texte, etape, champ]) => ({ texte, etape, ...(champ ? { champ } : {}) })) };
 }

@@ -206,6 +206,18 @@ class ImportCvServiceTests {
 	}
 
 	@Test
+	void normaliseLesMentionsConnuesEtConserveLesAutres() {
+		var resultat = ReponseImportCv.lire(json, """
+				{"langue":"FR","contenu":{"formations":[
+				  {"mention":" PASSABLE "}, {"mention":"assez BIEN"}, {"mention":"bIen"},
+				  {"mention":"TRES BIEN"}, {"mention":"avec les félicitations"}, {}
+				]}}
+				""");
+		assertThat(resultat.contenu().formations()).extracting(ContenuCv.Formation::mention)
+				.containsExactly("Passable", "Assez bien", "Bien", "Très bien", "avec les félicitations", "");
+	}
+
+	@Test
 	void nettoieLesDatesPermisListesEtTextes() {
 		var reponse = json.createObjectNode();
 		reponse.put("langue", "FR");
