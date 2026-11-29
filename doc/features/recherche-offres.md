@@ -46,6 +46,7 @@ api.apprentissage.beta.gouv.fr). Elle regroupe les offres d'alternance de La bon
    (`MetierRecherche` : développement, data, systèmes et réseaux, gestion de projet SI), qui correspond à plusieurs
    codes ROME, ainsi qu'un **département**. Tous les critères sont facultatifs. Le client `LaBonneAlternanceClient` appelle `GET /job/v1/search` et convertit la
    réponse en objets `Offre` de notre application : le reste du code ne dépend pas du format de La bonne alternance.
+   Les offres que le candidat a **déjà gardées ou passées ne lui sont plus proposées**.
    Les offres trouvées **sont enregistrées** dans la table `offre` (sans doublon, 100 au maximum par recherche) :
    elles ont ainsi un identifiant que la page de détail, le tri et l'analyse du CV peuvent utiliser.
 3. **Enregistrement et tri** : une offre vient d'une source externe, elle est donc **la même pour tous les
@@ -98,6 +99,7 @@ Pour pouvoir ajouter d'autres sites plus tard, chaque source implémente une mê
   - `DELETE /api/v1/offres/{id}/tri` : retirer mon tri ;
   - `GET` / `PUT /api/v1/offres/preferences` : lire ou modifier mes préférences de recherche.
 - **Interface** (HTML, CSS et JavaScript simples dans `src/main/resources/static`, qui appellent l'API REST) :
+  écran « Mes offres gardées » (`mes-offres.html` : liste, lien vers le détail et l'analyse, bouton « Retirer ») ;
   écran « Rechercher des offres » (formulaire prérempli avec les préférences, résultats paginés, boutons
   « Garder » et « Passer »), champ « Importer depuis un lien », écran « Mes offres » (liste, détail).
 
@@ -150,10 +152,56 @@ Pour pouvoir ajouter d'autres sites plus tard, chaque source implémente une mê
   `tri_offre.utilisateur_id` vers `utilisateur` reste à ajouter par une migration. Les préférences de recherche ne
   sont pas encore exposées.
 
-## 2. Bilan (à compléter en fin de feature)
+## 2. Bilan
 
 ### Tests
-<!-- Ce qui est testé, et comment. -->
+
+**74 tests** pour cette feature (117 pour tout le projet), lancés par `./gradlew build` en local et dans la CI, sur une
+vraie base PostgreSQL. Ils n'appellent **jamais Internet** : les réponses de La bonne alternance et les pages
+importées sont simulées.
+
+| Ce qui est testé | Comment | Classe de test |
+|---|---|---|
+| Règles d'une offre (titre et identifiant obligatoires) | Tests unitaires | `OffreTest` |
+| Unicité en base (`offre`, `tri_offre`), deux candidats sur la même offre | Base réelle, migrations Flyway | `OffreRepositoryTest` |
+| Détail d'une offre : 200, 404, 400, et 401 sans connexion | `MockMvc` avec la sécurité active | `OffreControllerTest` |
+| Appel à La bonne alternance : paramètres, clé, conversion du JSON, `&amp;`, liens `javascript:` refusés, 502 et 503 | Faux serveur (`MockRestServiceServer`) | `LaBonneAlternanceClientTest` |
+| Recherche : mots-clés (accents, majuscules, plusieurs mots), doublons, offres déjà triées masquées, 400 et 401 | `MockMvc`, client simulé (`@MockitoBean`) | `CriteresRechercheTest`, `RechercheOffresControllerTest` |
+| Garder / passer : changer d'avis, annuler, **isolation entre candidats**, 404, 400, 401, **403 sans jeton CSRF** | `MockMvc`, candidat simulé (`@CandidatConnecte`) | `TriOffreControllerTest` |
+| Protection SSRF : 18 liens dangereux refusés (`localhost`, réseaux privés, `169.254.169.254`, IPv6, ports, identifiants…) | Adresses IP écrites en chiffres (pas besoin d'Internet) | `VerificateurLienTest` |
+| Lecture d'une page : `JobPosting` simple, dans `@graph`, bloc mal formé, titre de la page, HTML encodé deux fois | Tests unitaires sur du HTML | `ExtracteurOffreTest` |
+| Import : offre lue, lien seul si le site bloque, pas de doublon, adresses internes refusées sans téléchargement, 401, 403 | `MockMvc`, téléchargement simulé | `ImportOffreControllerTest` |
+
+**Vérifier que les tests servent à quelque chose.** Pour les règles importantes, j'ai cassé le code exprès et
+vérifié qu'un test échouait, puis je l'ai remis : filtre par candidat du tri, protection des adresses internes
+(12 tests en échec), décodage des `&amp;`, accents des mots-clés, masquage des offres déjà triées.
+
+**Vérifications à la main.** Dans le navigateur, connectée avec un compte de test sur une base séparée : recherche
+réelle (« Développement informatique » : 21 offres), garder / passer / annuler, import d'un lien La bonne alternance
+(informations lues), d'un lien Welcome to the Jungle (lien seul) et de `http://169.254.169.254/` (refusé), page
+« Mes offres gardées » (liste, liens, « Retirer »). Pour la revue de la PR #11, deux scénarios Flyway : base vide, et
+base où `main` avait déjà appliqué la migration `utilisateur`.
+
+**Non testé automatiquement** : `TelechargeurPageHttp` (vrai téléchargement, redirections), car il faudrait un
+serveur web de test public ; et le JavaScript des pages, vérifié seulement à la main.
 
 ### Usage de l'IA
-<!-- Outils utilisés, pour quoi faire, ce qui a été repris, modifié ou rejeté. -->
+
+- **Outil** : Claude (Claude Code), utilisé tout au long de la feature, étape par étape.
+- **Pour quoi faire** : proposer le découpage en étapes, écrire le code Java, les migrations, les tests et les pages,
+  chercher dans les documentations des API (France Travail, Adzuna, La bonne alternance), lancer les tests et
+  vérifier les pages dans le navigateur, rédiger les messages pour l'équipe et les descriptions de PR.
+- **Ce que j'ai fait moi-même** : les décisions (source des offres, mots-clés, page « Mes offres gardées »), la
+  création des comptes et des clés d'API, la relecture du code avant chaque commit, les échanges avec l'équipe.
+  Les clés sont restées dans `.env` : je les ai saisies avec un script qui ne les affiche pas, et elles n'ont
+  jamais été données à l'IA.
+- **Rejeté ou corrigé** :
+  - la première source proposée, l'API « Offres d'emploi v2 » de France Travail, n'était plus disponible ;
+  - la deuxième, **Adzuna**, présentée comme gratuite, demandait en fait une carte bancaire : rejetée ;
+  - une première clé La bonne alternance avait été mal copiée (tronquée) : vue grâce au test de l'API ;
+  - les migrations de la PR #11 avaient des versions plus anciennes que celle de Kyrylo, et les tests ne tenaient
+    pas compte de l'authentification : erreurs relevées par Kyrylo en revue, puis corrigées ;
+  - la recherche par métier seul ne convenait pas à un candidat : j'ai demandé des mots-clés libres.
+- **Ce qu'il faut retenir** : l'IA va vite mais peut se tromper (l'information sur Adzuna, l'ordre des migrations).
+  La relecture humaine, la revue de l'équipe et les tests qui échouent quand on casse le code ont permis de corriger
+  ces erreurs.
