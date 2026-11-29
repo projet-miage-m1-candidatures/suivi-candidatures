@@ -80,8 +80,12 @@ class AnalyseService {
 		if (reponse == null) {
 			throw VerificationAnalyse.reponseIllisible();
 		}
+		String texte = reponse.strip();
+		if (texte.startsWith("```") && texte.endsWith("```") && texte.indexOf('\n') >= 0) {
+			texte = texte.substring(texte.indexOf('\n') + 1, texte.length() - 3).strip();
+		}
 		try {
-			JsonNode objet = json.reader().with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readTree(reponse);
+			JsonNode objet = json.reader().with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readTree(texte);
 			if (objet != null && objet.isObject()) {
 				return objet;
 			}

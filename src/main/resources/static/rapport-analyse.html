@@ -189,7 +189,7 @@ mark{padding:0 4px;border-radius:6px;background:#ffe9a8;color:#5a3d00;font-weigh
 
 </div>
 <script type="module">
-import { echapper, ETAPES } from "./cv-rendu.js";
+import { adresseWeb, echapper, ETAPES } from "./cv-rendu.js";
 import { lireAnalyse, supprimerAnalyse, creerAnalyse, demandeDeRelance, NIVEAUX } from "./analyse-api.js";
 
 const $ = selecteur => document.querySelector(selecteur);
@@ -264,7 +264,8 @@ function jauge(score, classe) {
 
 function lienOffre(offre) {
 	if (offre.offreId) return `<a href="offre.html?id=${encodeURIComponent(offre.offreId)}">voir l'offre</a>`;
-	if (offre.url) return `<a href="${echapper(offre.url)}" target="_blank" rel="noopener noreferrer">voir l'annonce</a>`;
+	const url = /^https?:\/\//i.test(offre.url?.trim() ?? "") ? adresseWeb(offre.url) : "";
+	if (url) return `<a href="${echapper(url)}" target="_blank" rel="noopener noreferrer">voir l'annonce</a>`;
 	return "";
 }
 

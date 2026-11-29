@@ -208,7 +208,8 @@ ${apercu ? `<div class="apercu-fichier">${apercu}</div>` : ""}`;
 				afficher(100);
 				window.location.assign(`creer-cv.html?id=${encodeURIComponent(cree.id)}&etape=verification&importe=1`);
 			} catch (refus) {
-				if (refus.statut !== 400) throw refus;
+				const identiteManquante = !cv.contenu?.identite?.prenom?.trim() || !cv.contenu?.identite?.nom?.trim();
+				if (refus.statut !== 400 || !identiteManquante) throw refus;
 				// Prénom ou nom introuvable dans le fichier : le candidat les ajoute, puis le CV s'enregistre.
 				sessionStorage.setItem(CLE_A_COMPLETER, JSON.stringify(cv));
 				clearInterval(etat.minuteur);

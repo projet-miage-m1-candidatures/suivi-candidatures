@@ -212,7 +212,8 @@ class AnalyseControllerTests {
 				Arguments.of(offreAvec("intitule", "i".repeat(201)), "L'intitulé du poste doit contenir au plus 200 caractères."),
 				Arguments.of(offreAvec("entreprise", "e".repeat(201)), "L'entreprise doit contenir au plus 200 caractères."),
 				Arguments.of(offreAvec("lieu", "l".repeat(201)), "Le lieu doit contenir au plus 200 caractères."),
-				Arguments.of(offreAvec("url", "u".repeat(1001)), "Le lien de l'offre doit contenir au plus 1000 caractères."),
+				Arguments.of(offreAvec("url", "https://example.test/" + "u".repeat(980)), "Le lien de l'offre doit contenir au plus 1000 caractères."),
+				Arguments.of(offreAvec("url", "javascript:alert(1)"), "Le lien de l'offre doit commencer par http:// ou https://."),
 				Arguments.of(offreAvec("texte", "t".repeat(10001)), "Le texte de l'offre doit contenir au plus 10000 caractères."),
 				Arguments.of(offreAvec("offreId", 0), "L'identifiant de l'offre doit être positif."));
 	}
@@ -237,6 +238,16 @@ class AnalyseControllerTests {
 		mvc.perform(delete(API + "/{id}", id).session(autre).with(csrf())).andExpect(status().isNotFound());
 		mvc.perform(get(API).session(autre)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
 		mvc.perform(get(API + "/{id}", id).session(proprietaire)).andExpect(status().isOk());
+	}
+
+	@Test
+	void accepteUneReponseIaEntoureeDeBalisesMarkdown() throws Exception {
+		var candidat = connecter();
+		long cvId = creerCv(candidat);
+		repondre("  ```json\n" + REPONSE_IA + "\n```  ");
+		analyser(candidat, cvId, OFFRE).andExpect(status().isCreated())
+				.andExpect(jsonPath("$.offre.entreprise").value("Nova"))
+				.andExpect(jsonPath("$.exigences.length()").value(3));
 	}
 
 	@ParameterizedTest

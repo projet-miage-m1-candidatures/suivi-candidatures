@@ -256,11 +256,11 @@ main.page{gap:16px;padding-top:22px}
 .actions-rapides{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px 12px}
 .actions-rapides .lien{display:inline-flex;align-items:center;align-self:center;min-height:38px;padding:0 2px;font-size:13.5px}
 .bandeau-ia{margin:0;padding:9px 12px;border-radius:10px;background:#edf3fd;color:#355584;font-size:13.5px}
-.entrees-guidees,.points-ia.points-ia-neutres{padding:14px 16px;border:1px solid #d7e3f4;border-radius:16px;background:#fff}
+.entrees-guidees{padding:14px 16px;border:1px solid #d7e3f4;border-radius:16px;background:#fff}
 .entrees-guidees h3{margin:0 0 8px;font-size:15.5px}
 .entrees-guidees ul{list-style:none;margin:0;padding:0}
 .entrees-guidees li,.ajout-entree-guidee{padding:8px 0}
-.entrees-guidees li+li,.ajout-entree-guidee,.points-ia.points-ia-neutres li{border-top:1px solid #e3ebf8}
+.entrees-guidees li+li,.ajout-entree-guidee{border-top:1px solid #e3ebf8}
 .entrees-guidees form{margin-top:8px}
 .ajout-entree-guidee{padding-bottom:0}
 .entree-guidee{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;font-size:14px}
@@ -951,13 +951,13 @@ ${actions}</article>`;
 
 const AJOUTS_IA = {
 	3: { cle: "projets", texte: "Présentez un projet personnel, universitaire ou professionnel.",
-		titre: "Vos projets", autre: "+ Ajouter un autre projet", champs: champsProjet, relire: ["titre", "description"],
+		titre: "Vos projets", ajouter: "+ Ajouter un projet", autre: "+ Ajouter un autre projet", champs: champsProjet, relire: ["titre", "description"],
 		resume: p => [p.titre] },
 	4: { cle: "formations", texte: "Avez-vous une formation à présenter ?",
-		titre: "Votre formation", autre: "+ Ajouter une autre formation", champs: champsFormation, relire: ["diplome", "etablissement", "description"],
+		titre: "Votre formation", ajouter: "+ Ajouter une formation", autre: "+ Ajouter une autre formation", champs: champsFormation, relire: ["diplome", "etablissement", "description"],
 		resume: f => [f.diplome, f.etablissement, periode(f, "FR")] },
 	5: { cle: "certifications", texte: "Avez-vous une certification à présenter ?",
-		titre: "Vos certifications", autre: "+ Ajouter une autre certification", champs: champsCertification, relire: ["nom", "organisme"],
+		titre: "Vos certifications", ajouter: "+ Ajouter une certification", autre: "+ Ajouter une autre certification", champs: champsCertification, relire: ["nom", "organisme"],
 		resume: c => [c.nom, c.organisme, formaterDate(c.date, "FR")] },
 };
 
@@ -980,10 +980,10 @@ ${champs(`ajoutsIa.${section}.brouillon`, brouillon)}
 function blocEntreesIa(section) {
 	const configuration = AJOUTS_IA[section];
 	if (!configuration) return "";
-	const { cle, titre, autre, resume } = configuration;
+	const { cle, titre, ajouter, autre, resume } = configuration;
 	const entrees = etat.cv.contenu[cle];
-	if (!entrees.length) return "";
 	const ajout = etat.ia.ajoutsIa?.[section];
+	if (!entrees.length && !ajout?.passe) return "";
 	const formulaireOuvert = ajout?.brouillon && !ajout.enCours;
 	const occupe = ajout?.brouillon || ajout?.enCours ? " disabled" : "";
 	const lignes = entrees.map((element, index) => {
@@ -992,9 +992,10 @@ function blocEntreesIa(section) {
 <button type="button" class="bouton bouton-petit" data-modifier-ajout-ia="${index}" aria-label="Modifier ${echapper(description)}"${occupe}>Modifier</button></div>
 ${formulaireOuvert && ajout.index === index ? formulaireAjoutIa(section) : ""}</li>`;
 	}).join("");
+	const libelleAjout = entrees.length ? autre : ajouter;
 	return `<section class="entrees-guidees" aria-labelledby="titre-entrees-guidees"><h3 id="titre-entrees-guidees">${titre}</h3>
-<ul>${lignes}</ul><div class="ajout-entree-guidee">${formulaireOuvert && ajout.index == null ? formulaireAjoutIa(section)
-		: `<button type="button" class="bouton bouton-petit" data-ouvrir-ajout-ia="${section}"${occupe}>${autre}</button>`}</div></section>`;
+${entrees.length ? `<ul>${lignes}</ul>` : ""}<div class="ajout-entree-guidee">${formulaireOuvert && ajout.index == null ? formulaireAjoutIa(section)
+		: `<button type="button" class="bouton bouton-petit" data-ouvrir-ajout-ia="${section}"${occupe}>${libelleAjout}</button>`}</div></section>`;
 }
 
 function panneauIa() {
@@ -1014,7 +1015,7 @@ function panneauIa() {
 	const aRevoir = propositions.filter(p => p.statut === "attente").length;
 	const resume = aRevoir || points.length ? `${pluriel(aRevoir, "proposition")} · ${pluriel(points.length, "point")} à compléter` : "rien à améliorer";
 	const entrees = blocEntreesIa(s);
-	const aCompleter = points.length ? `<section class="points-ia${entrees ? " points-ia-neutres" : ""}" aria-labelledby="titre-a-completer"><h3 id="titre-a-completer">À compléter par vous</h3>
+	const aCompleter = points.length ? `<section class="points-ia" aria-labelledby="titre-a-completer"><h3 id="titre-a-completer">À compléter par vous</h3>
 <p class="aide" style="margin:0">L'IA ne peut pas inventer ces informations : répondez ici, sans quitter la relecture.</p>
 <ul>${points.map(point => `<li><span>${point.ia ? `<b class="source-ia" title="Signalé par l'IA">✦</b>` : ""}${echapper(point.texte)}</span>
 ${point.ajout ? formulaireAjoutIa(s, true) : point.rapide ? point.rapide.reponse : point.ia ? reponseConseil(point) : `<div class="reponse-conseil sans-champ"><span class="plus-tard">À ajouter dans l'étape ${ETAPES[point.etape]}, après la relecture.</span><button type="button" class="lien passer" data-passer-rapide="regle:${echapper(point.texte)}">Passer</button></div>`}</li>`).join("")}</ul></section>` : "";
