@@ -176,7 +176,7 @@ function actionLigne(c) {
 	if (c.statut === "A_PREPARER") {
 		return creer("a", {
 			class: "mc-bouton mc-jaune",
-			href: c.offreId ? `analyser-offre.html?offre=${encodeURIComponent(c.offreId)}` : "analyser-offre.html",
+			href: c.offreId ? `analyser-cv.html?offre=${encodeURIComponent(c.offreId)}` : "analyser-cv.html",
 		}, "Préparer ma candidature →");
 	}
 	if (c.statut === "ENTRETIEN") {
