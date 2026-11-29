@@ -1,0 +1,61 @@
+package fr.miage.suivicandidatures.analyses;
+
+import java.time.Instant;
+import java.util.List;
+
+record RapportAnalyse(Long id, Instant dateCreation, Cv cv, Offre offre, int score, Niveau niveau,
+		String resume, List<String> pointsForts, List<String> manques, List<Exigence> exigences,
+		List<MotCle> motsCles, List<Action> actions, List<Reecriture> reecritures, List<Question> questions,
+		Ats ats, List<Critere> detailScore) {
+
+	enum Niveau { PRET, A_RENFORCER, A_RETRAVAILLER }
+	enum Categorie { COMPETENCE, OUTIL, EXPERIENCE, FORMATION, LANGUE, METHODE, AUTRE }
+	enum Importance { OBLIGATOIRE, SOUHAITEE }
+	enum Statut { PROUVEE, PARTIELLE, MANQUANTE }
+	enum Priorite { HAUTE, MOYENNE, BASSE }
+	enum Lien { MODIFIER_CV, AJOUTER_PROJET, REECRITURE }
+	enum Gravite { BLOQUANT, GENANT }
+
+	record Resume(Long id, Instant dateCreation, int score, Niveau niveau, String cvTitre,
+			String intitule, String entreprise) {}
+
+	record Cv(Long id, String titre, String langue) {}
+
+	record Offre(Long offreId, String intitule, String entreprise, String lieu, String url, String texte) {}
+
+	record Exigence(String id, String libelle, Categorie categorie, Importance importance, Statut statut,
+			String citation, String source, List<String> motsClesAbsents, String commentaire) {}
+
+	record MotCle(String terme, boolean present) {}
+
+	record Action(String id, String titre, String detail, String exigenceId, Priorite priorite,
+			int gain, int etape, Lien lien) {}
+
+	record Reecriture(String chemin, String section, List<String> exigences, String avant, String apres,
+			String raison) {}
+
+	record Question(String exigenceId, String exigence, List<String> questions) {}
+
+	record Ats(String format, int pages, long mots, List<Probleme> problemes, List<Regle> regles, Fiche fiche,
+			List<Experience> experiences, List<Formation> formations, List<String> langues, List<String> competences) {}
+
+	record Probleme(String titre, String detail, Gravite gravite, int etape) {}
+
+	record Regle(String libelle, boolean respectee, String detail) {
+		Regle(String libelle, String detail) {
+			this(libelle, detail == null, detail);
+		}
+	}
+
+	record Fiche(String nom, String titre, String ville, String email, String telephone, List<String> liens) {}
+
+	record Experience(String poste, String entreprise, String lieu, String periode, List<String> realisations) {}
+
+	record Formation(String diplome, String etablissement, String periode) {}
+
+	record Critere(String code, String libelle, int poids, int note, int points, List<String> calcul) {}
+
+	record Resultat(String resume, List<String> pointsForts, List<String> manques, List<Exigence> exigences,
+			List<MotCle> motsCles, List<Action> actions, List<Reecriture> reecritures, List<Question> questions,
+			Ats ats, List<Critere> detailScore) {}
+}

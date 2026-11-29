@@ -108,7 +108,7 @@ button{font-family:inherit}
 <div style="display:flex;flex-direction:column;gap:6px">
 <div style="padding:0 18px 4px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#e3edff">Préparer</div>
 <a href="mes-cv.html" aria-current="page" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;background:#fff;color:#0f2a5c;font-size:15.5px;font-weight:700;box-shadow:0 6px 18px rgba(15,42,92,.18)">Mes CV</a>
-<a href="analyser-offre.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500">Analyser une offre</a>
+<a href="analyser-cv.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500">Analyser un CV</a>
 <a href="mes-lettres.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500">Mes lettres</a>
 </div>
 </nav>
@@ -143,7 +143,7 @@ button{font-family:inherit}
 </div>
 <script type="module">
 import { listerCv, supprimerCv, dupliquerCv, telechargerPdf } from "./cv-api.js";
-import { MODELES, ETAPES, ETAPES_FACULTATIVES, afficherCv, sectionsEssentiellesManquantes, echapper } from "./cv-rendu.js";
+import { MODELES, ETAPES, ETAPES_FACULTATIVES, afficherCv, sectionsEssentiellesManquantes, sectionsAvecEntreesIncompletes, echapper } from "./cv-rendu.js";
 import { brancherImport } from "./cv-import.js";
 
 const grille = document.querySelector("[data-grille]");
@@ -170,13 +170,14 @@ function notifier(message) {
 // Sections essentielles remplies (même règle que la barre d'étapes de « Créer un CV ») ; chaque section manquante ouvre son étape.
 function progression(cv, lienModifier) {
 	// Seules les sections essentielles comptent : Projets et Certifications sont facultatives.
-	const manquantes = sectionsEssentiellesManquantes(cv.contenu).map(etape => ({ nom: SECTIONS[etape], etape }));
+	const essentiellesManquantes = sectionsEssentiellesManquantes(cv.contenu);
+	const manquantes = [...new Set([...essentiellesManquantes, ...sectionsAvecEntreesIncompletes(cv.contenu)])];
 	const total = SECTIONS.length - ETAPES_FACULTATIVES.size;
-	const remplies = total - manquantes.length;
+	const remplies = total - essentiellesManquantes.length;
 	const pourcentage = Math.round(remplies / total * 100);
 	// Une seule ligne : le détail des sections manquantes est dans l'infobulle et à l'étape Vérification.
 	const etat = manquantes.length
-		? `<p class="etat-incomplet"><span class="alerte-cv" aria-hidden="true">!</span><a href="${lienModifier}&etape=verification" title="Sections à compléter : ${manquantes.map(s => s.nom).join(", ")}">À compléter</a></p>`
+		? `<p class="etat-incomplet"><span class="alerte-cv" aria-hidden="true">!</span><a href="${lienModifier}&etape=verification" title="Sections à compléter : ${manquantes.map(etape => SECTIONS[etape]).join(", ")}">À compléter</a></p>`
 		: `<p class="etat-complet">${ICONE_OK}CV complet</p>`;
 	// Date enregistrée la première fois qu'une proposition de l'IA est acceptée (ou une version « en un clic » gardée).
 	const ia = cv.dateAmeliorationIa

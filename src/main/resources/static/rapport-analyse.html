@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rapport d'analyse · Suivi Candidatures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/commun.css">
+<link rel="stylesheet" href="/analyse.css">
+<style>
+.fil{display:flex;flex-wrap:wrap;gap:8px;font-size:13.5px;color:#4a5f86}
+.fil a{color:#4a5f86}
+
+/* En-tête du rapport */
+.entete{gap:24px;padding:32px}
+.entete-haut{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:24px}
+.entete-texte{display:flex;flex-direction:column;gap:8px;flex:1 1 480px;min-width:0}
+.entete-texte .meta{font-size:13.5px;color:#4a5f86}
+.entete h1{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:44px;line-height:1.05;overflow-wrap:anywhere}
+.entete-offre{font-size:15px;color:#4a5f86}
+.entete-offre a{font-weight:600}
+.resume{margin:8px 0 0;max-width:660px;font-size:16.5px;line-height:1.6}
+.jauge{display:flex;flex-direction:column;align-items:center;gap:10px;flex:none}
+.jauge-cercle{position:relative;width:132px;height:132px}
+.jauge-cercle svg{display:block;transform:rotate(-90deg)}
+.jauge-valeur{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.jauge-valeur strong{font-family:'Instrument Serif',Georgia,serif;font-size:48px;font-weight:400;line-height:1}
+.jauge-valeur span{font-size:13px;color:#4a5f86}
+.bilan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+.bilan div{display:flex;flex-direction:column;gap:10px;padding:18px 20px;border-radius:18px}
+.bilan h2{margin:0;font-family:inherit;font-size:15px;font-weight:700}
+.bilan ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14.5px}
+.forts{background:#eef8f2;border:1.5px solid #cbe9d7}.forts h2{color:#14573f}
+.manques{background:#fdf2f0;border:1.5px solid #f3d3cd}.manques h2{color:#8f2d1f}
+.entete-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:20px;border-top:1px solid #e3edfc}
+.entete-actions .espace{flex:1}
+
+/* Onglets */
+.onglets{display:flex;flex-wrap:wrap;gap:6px;padding:6px;border-radius:28px;background:#fff;box-shadow:0 6px 20px rgba(15,42,92,.06)}
+.onglets a{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:999px;color:#0f2a5c;font-size:14.5px;font-weight:600;text-decoration:none}
+.onglets a[aria-current="page"]{background:#0f2a5c;color:#fff}
+.onglets a span{padding:0 7px;border-radius:999px;background:#e3edfc;color:#1d4fa8;font-size:12.5px;font-weight:700}
+.onglets a[aria-current="page"] span{background:rgba(255,255,255,.2);color:#fff}
+.panneau{padding:0;gap:0;overflow:hidden}
+.panneau-tete{display:flex;flex-direction:column;gap:14px;padding:26px 28px 20px}
+.panneau-tete .ligne{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.panneau-corps{display:flex;flex-direction:column;gap:16px;padding:0 28px 28px}
+.vide-onglet{margin:0;padding:0 28px 28px;font-size:15px;color:#4a5f86}
+
+/* Plan d'action */
+.barre.verte span{background:#3a9a6a}
+.actions{list-style:none;margin:0;padding:0}
+.actions li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:6px 16px;padding:20px 28px;border-top:1px solid #e3edfc}
+.actions li.faite{background:#f8fbff}
+.actions li.faite strong{color:#4a5f86;text-decoration:line-through}
+.actions input{width:22px;height:22px;margin:2px 0 0;accent-color:#3a9a6a}
+.actions .corps{display:flex;flex-direction:column;gap:6px;min-width:0}
+.actions .titre{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.actions strong{font-size:16px}
+.actions p{margin:0;font-size:14.5px;color:#33476b}
+.exigence-visee{align-self:flex-start;padding:2px 10px;border-radius:8px;background:#eef2ff;color:#3341a8;font-size:13px;font-weight:600}
+.actions .cote{display:flex;flex-direction:column;align-items:flex-end;gap:8px;text-align:right}
+.gain{font-size:14px;font-weight:700;color:#14573f;white-space:nowrap}
+.actions .cote a{font-size:13.5px;font-weight:700;white-space:nowrap}
+@media (max-width:640px){.actions li{grid-template-columns:28px minmax(0,1fr)}.actions .cote{grid-column:2;align-items:flex-start;text-align:left}}
+.priorite-HAUTE{background:#fdecee;color:#a02738}.priorite-MOYENNE{background:#fdf0d5;color:#6b4100}.priorite-BASSE{background:#e3edfc;color:#33476b}
+.pied{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:22px 28px;border-top:1px solid #e3edfc;background:#f1f6fd}
+.pied div{display:flex;flex-direction:column;gap:2px}
+.pied span{font-size:14.5px;color:#4a5f86}
+
+/* Face à l'offre */
+.filtres{display:flex;flex-wrap:wrap;gap:8px}
+.filtres button{min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:14px;font-weight:600;cursor:pointer}
+.filtres button[aria-pressed="true"]{border-color:#0f2a5c;background:#0f2a5c;color:#fff}
+.mots-cles{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13.5px}
+.mot{padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.mot.present{background:#d9f2e8;color:#14573f}
+.mot.absent{background:#fdecee;color:#a02738}
+.exigences{list-style:none;margin:0;padding:0}
+.exigences li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px 14px;padding:18px 28px;border-top:1px solid #e3edfc}
+.statut{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%}
+.statut-PROUVEE{background:#d9f2e8;color:#14573f}.statut-PARTIELLE{background:#fdf0d5;color:#6b4100}.statut-MANQUANTE{background:#fdecee;color:#a02738}
+.exigences .corps{display:flex;flex-direction:column;gap:6px;min-width:0}
+.exigences .titre{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.exigences strong{font-size:15.5px}
+.exigences small{font-size:13px;color:#4a5f86}
+.exigences p{margin:0;font-size:14.5px;color:#33476b}
+blockquote{margin:0;padding:10px 14px;border-left:3px solid #9dbbea;border-radius:0 10px 10px 0;background:#f8fbff;font-size:14.5px}
+blockquote cite{display:block;margin-top:4px;font-size:12.5px;font-style:normal;color:#4a5f86}
+
+/* Lecture ATS */
+.chiffres{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px}
+.chiffres div{display:flex;flex-direction:column;gap:2px;padding:16px;border-radius:16px;background:#f1f6fd}
+.chiffres strong{font-family:'Instrument Serif',Georgia,serif;font-size:30px;font-weight:400;line-height:1.1}
+.chiffres span{font-size:13.5px;color:#4a5f86}
+.sous-titre{margin:8px 0 0;font-size:17px;font-weight:700}
+.liste-simple{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.liste-simple li{display:flex;gap:12px;align-items:flex-start;font-size:14.5px}
+.liste-simple li>div{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.liste-simple li span.detail{color:#4a5f86}
+.icone-regle{display:flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;border-radius:50%}
+.icone-regle.oui{background:#d9f2e8;color:#14573f}.icone-regle.non{background:#fdecee;color:#a02738}
+.fiche{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.fiche section{display:flex;flex-direction:column;gap:8px;padding:16px 18px;border-radius:16px;border:1.5px solid #e3edfc}
+.fiche h4{margin:0;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4a5f86}
+.fiche dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-size:14.5px}
+.fiche dt{color:#4a5f86}.fiche dd{margin:0;overflow-wrap:anywhere}
+.fiche ul{margin:0;padding-left:18px;font-size:14.5px}
+.manquant{color:#a02738;font-weight:600}
+
+/* Réécritures */
+.reecritures{display:flex;flex-direction:column;gap:16px}
+.reecriture{display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:20px;border:1.5px solid #e3edfc}
+.reecriture-tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.reecriture-tete strong{font-size:15px}
+.avant-apres{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.avant-apres div{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:14px;font-size:14.5px}
+.avant-apres span{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.avant{background:#f6f7fa;color:#4a5f86}
+.apres{background:#eef8f2}.apres span{color:#14573f}
+mark{padding:0 4px;border-radius:6px;background:#ffe9a8;color:#5a3d00;font-weight:700}
+.reecriture p{margin:0;font-size:14px;color:#33476b}
+.questions{display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:20px;background:#fffaf0;border:1.5px solid #f0d49a}
+.questions h3{margin:0;font-size:17px}
+.questions ul{margin:0;padding-left:18px;font-size:14.5px}
+
+/* Détail du score */
+.criteres{list-style:none;margin:0;padding:0}
+.criteres li{display:flex;flex-direction:column;gap:8px;padding:18px 28px;border-top:1px solid #e3edfc}
+.criteres .ligne-critere{display:grid;grid-template-columns:minmax(0,1fr) 140px auto;align-items:center;gap:8px 18px}
+@media (max-width:640px){.criteres .ligne-critere{grid-template-columns:minmax(0,1fr) auto}.criteres .barre{grid-column:1/-1;grid-row:2}}
+.criteres strong{font-size:15.5px}
+.criteres small{display:block;font-size:13px;color:#4a5f86}
+.points{font-size:15px;font-weight:700;white-space:nowrap}
+.criteres details summary{cursor:pointer;font-size:13.5px;font-weight:600;color:#1d4fa8}
+.criteres details ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:#33476b}
+.reperes{display:flex;flex-wrap:wrap;gap:10px 18px;padding:18px 28px;border-top:1px solid #e3edfc;background:#f1f6fd;font-size:14px}
+</style>
+<script type="module" src="/authentification.js"></script>
+</head>
+<body>
+<div style="width:100%;min-height:100vh;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:stretch;background:#f1f6fd;font-family:'Instrument Sans',system-ui,sans-serif;color:#0f2a5c;line-height:1.5">
+
+<!-- ===== Menu latéral (identique sur tous les écrans) ===== -->
+<aside class="menu-lateral" style="flex:1 1 248px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:30px;padding:28px 20px;background:linear-gradient(180deg,#2a64cc 0%,#3672d6 72%,#5a8de0 100%);color:#fff">
+<div aria-hidden="true" style="position:absolute;left:-90px;bottom:-60px;width:380px;height:190px;background:radial-gradient(closest-side,#fff 0%,rgba(255,255,255,.7) 45%,rgba(255,255,255,0) 100%);opacity:.35"></div>
+<a href="tableau-de-bord.html" style="position:relative;display:flex;align-items:center;gap:10px;padding:0 6px;color:#fff;font-weight:700;font-size:19px;letter-spacing:-.01em;text-decoration:none">
+<span style="display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:#fff">
+<svg aria-hidden="true" viewBox="0 0 120 70" style="width:22px"><path d="M2 38 L118 2 L82 68 L60 46 Z" fill="#2a64cc"/><path d="M2 38 L60 46 L118 2 Z" fill="#6f9ae6"/></svg>
+</span>
+<span>Suivi Candidatures</span>
+</a>
+<nav aria-label="Menu principal" style="position:relative;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="padding:0 18px 4px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#e3edff">Recherche</div>
+<a href="offres.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500;text-decoration:none">Offres</a>
+<a href="mes-candidatures.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500;text-decoration:none">Mes candidatures</a>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="padding:0 18px 4px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#e3edff">Préparer</div>
+<a href="mes-cv.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500;text-decoration:none">Mes CV</a>
+<a href="analyser-cv.html" aria-current="page" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;background:#fff;color:#0f2a5c;font-size:15.5px;font-weight:700;box-shadow:0 6px 18px rgba(15,42,92,.18);text-decoration:none">Analyser un CV</a>
+<a href="mes-lettres.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500;text-decoration:none">Mes lettres</a>
+</div>
+</nav>
+<div data-compte-candidat style="margin-top:auto;position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;background:#fff;color:#0f2a5c">
+<span data-initiales-candidat aria-hidden="true" style="display:flex;align-items:center;justify-content:center;flex:0 0 38px;height:38px;border-radius:50%;background:#ffc933;font-size:14px;font-weight:700"></span>
+<div style="min-width:0">
+<div data-nom-candidat style="font-size:14.5px;font-weight:700;line-height:1.25;overflow-wrap:anywhere"></div>
+<button type="button" data-deconnexion style="padding:0;border:0;background:transparent;font-family:inherit;font-size:12.5px;font-weight:600;color:#1d4fa8;text-decoration:underline;text-underline-offset:2px;cursor:pointer">Se déconnecter</button>
+<p data-erreur-auth role="alert" hidden style="margin:4px 0 0;color:#a02738;font-size:12.5px"></p>
+</div>
+</div>
+</aside>
+
+<main class="page" data-page>
+<p class="aide" data-chargement style="margin:0;color:#4a5f86">Chargement du rapport…</p>
+</main>
+
+<div class="fenetre-fond" data-fenetre hidden>
+<div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="titre-fenetre">
+<h2 id="titre-fenetre">Nouvelle analyse en cours</h2>
+<p>Votre CV, dans sa version actuelle, est de nouveau comparé à l'offre. Environ 20 secondes.</p>
+<div class="barre"><span style="width:60%"></span></div>
+</div>
+</div>
+<div class="notification" role="status" data-notification hidden></div>
+
+</div>
+<script type="module">
+import { echapper, ETAPES } from "./cv-rendu.js";
+import { lireAnalyse, supprimerAnalyse, creerAnalyse, demandeDeRelance, NIVEAUX } from "./analyse-api.js";
+
+const $ = selecteur => document.querySelector(selecteur);
+const page = $("[data-page]");
+const formatDate = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+const formatNombre = new Intl.NumberFormat("fr-FR");
+const pluriel = (n, mot, motPluriel = `${mot}s`) => `${formatNombre.format(n)} ${n > 1 ? motPluriel : mot}`;
+
+const ONGLETS = [
+	{ code: "plan", libelle: "Plan d'action" },
+	{ code: "offre", libelle: "Face à l'offre" },
+	{ code: "ats", libelle: "Lecture ATS" },
+	{ code: "reecritures", libelle: "Réécritures" },
+	{ code: "score", libelle: "Détail du score" },
+];
+const STATUTS = {
+	PROUVEE: { libelle: "Prouvée", pluriel: "Prouvées", icone: `<path d="M3.5 8.5l3 3 6-7"/>` },
+	PARTIELLE: { libelle: "Partielle", pluriel: "Partielles", icone: `<path d="M4 8h8"/>` },
+	MANQUANTE: { libelle: "Manquante", pluriel: "Manquantes", icone: `<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>` },
+};
+const CATEGORIES = { COMPETENCE: "Compétence", OUTIL: "Outil", EXPERIENCE: "Expérience", FORMATION: "Formation", LANGUE: "Langue", METHODE: "Méthode", AUTRE: "Autre" };
+const PRIORITES = { HAUTE: "Priorité haute", MOYENNE: "Priorité moyenne", BASSE: "Priorité basse" };
+const icone = trace => `<svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${trace}</svg>`;
+
+let rapport;
+let filtreExigences = "TOUTES";
+let minuteur;
+
+function notifier(message) {
+	const notification = $("[data-notification]");
+	notification.textContent = message;
+	notification.hidden = false;
+	clearTimeout(minuteur);
+	minuteur = setTimeout(() => { notification.hidden = true; }, 4500);
+}
+
+// ----- Actions cochées : mémorisées dans ce navigateur, par rapport -----
+
+const cleActions = () => `analyse:${rapport.id}:actions-faites`;
+function actionsFaites() {
+	try { return new Set(JSON.parse(localStorage.getItem(cleActions()) ?? "[]")); } catch { return new Set(); }
+}
+function enregistrerActionsFaites(faites) {
+	try { localStorage.setItem(cleActions(), JSON.stringify([...faites])); } catch { /* stockage indisponible : la case reste cochée jusqu'au rechargement */ }
+}
+
+// ----- Liens vers le CV -----
+
+function lienEtape(etape) {
+	return rapport.cv.id ? `creer-cv.html?id=${encodeURIComponent(rapport.cv.id)}&etape=${etape}` : null;
+}
+
+function lienAction(action) {
+	if (action.lien === "REECRITURE") return `<a href="#reecritures">Voir la réécriture →</a>`;
+	const href = lienEtape(action.lien === "AJOUTER_PROJET" ? 3 : action.etape);
+	if (!href) return "";
+	const libelle = action.lien === "AJOUTER_PROJET" ? "Ajouter un projet" : `Modifier : ${ETAPES[action.etape] ?? "mon CV"}`;
+	return `<a href="${href}">${echapper(libelle)} →</a>`;
+}
+
+// ----- En-tête -----
+
+function jauge(score, classe) {
+	const rayon = 56;
+	const circonference = 2 * Math.PI * rayon;
+	const couleur = { pret: "#3a9a6a", renforcer: "#e09a12", retravailler: "#c2364a" }[classe];
+	return `<div class="jauge-cercle" role="img" aria-label="Score : ${score} sur 100">
+<svg viewBox="0 0 132 132" width="132" height="132" aria-hidden="true"><circle cx="66" cy="66" r="${rayon}" fill="none" stroke="#e3edfc" stroke-width="12"/>
+<circle cx="66" cy="66" r="${rayon}" fill="none" stroke="${couleur}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${circonference * score / 100} ${circonference}"/></svg>
+<div class="jauge-valeur" aria-hidden="true"><strong>${score}</strong><span>sur 100</span></div></div>`;
+}
+
+function lienOffre(offre) {
+	if (offre.offreId) return `<a href="offre.html?id=${encodeURIComponent(offre.offreId)}">voir l'offre</a>`;
+	if (offre.url) return `<a href="${echapper(offre.url)}" target="_blank" rel="noopener noreferrer">voir l'annonce</a>`;
+	return "";
+}
+
+function entete() {
+	const { offre, cv } = rapport;
+	const niveau = NIVEAUX[rapport.niveau] ?? NIVEAUX.A_RETRAVAILLER;
+	const details = [offre.entreprise, offre.lieu].filter(Boolean).map(echapper);
+	const voir = lienOffre(offre);
+	if (voir) details.push(voir);
+	const liste = elements => elements.length ? `<ul>${elements.map(e => `<li>${echapper(e)}</li>`).join("")}</ul>` : `<p style="margin:0;font-size:14.5px;color:#4a5f86">Rien à signaler.</p>`;
+	return `<section class="carte entete" aria-labelledby="titre-rapport">
+<div class="entete-haut">
+<div class="entete-texte">
+<span class="meta">Analyse du ${formatDate.format(new Date(rapport.dateCreation))} · CV « ${echapper(cv.titre)} » <span class="pastille">${echapper(cv.langue)}</span>${cv.id ? "" : ` <span class="pastille discrete">CV supprimé depuis</span>`}</span>
+<h1 id="titre-rapport">${echapper(offre.intitule)}</h1>
+${details.length ? `<span class="entete-offre">${details.join(" · ")}</span>` : ""}
+<p class="resume">${echapper(rapport.resume)}</p>
+</div>
+<div class="jauge">${jauge(rapport.score, niveau.classe)}<span class="pastille ${niveau.classe}">${niveau.libelle}</span></div>
+</div>
+<div class="bilan">
+<div class="forts"><h2>Vos points forts</h2>${liste(rapport.pointsForts)}</div>
+<div class="manques"><h2>Ce qui manque</h2>${liste(rapport.manques)}</div>
+</div>
+<div class="entete-actions">
+${cv.id ? `<a class="bouton" href="creer-cv.html?id=${encodeURIComponent(cv.id)}">Modifier mon CV</a>` : ""}
+<button type="button" class="bouton" data-relancer${cv.id ? "" : ` disabled title="Le CV analysé a été supprimé."`}>Relancer l'analyse</button>
+<span class="espace"></span>
+<button type="button" class="lien lien-danger" data-supprimer>Supprimer le rapport</button>
+</div>
+</section>`;
+}
+
+// ----- Onglets -----
+
+function compteOnglet(code) {
+	return {
+		plan: rapport.actions.length,
+		offre: rapport.exigences.length,
+		ats: rapport.ats.problemes.length,
+		reecritures: rapport.reecritures.length,
+	}[code];
+}
+
+function ongletCourant() {
+	const code = window.location.hash.slice(1);
+	return ONGLETS.some(onglet => onglet.code === code) ? code : "plan";
+}
+
+function onglets(courant) {
+	return `<nav class="onglets" aria-label="Parties du rapport">${ONGLETS.map(({ code, libelle }) => {
+		const compte = compteOnglet(code);
+		return `<a href="#${code}"${code === courant ? ` aria-current="page"` : ""}>${libelle}${compte === undefined ? "" : ` <span>${compte}</span>`}</a>`;
+	}).join("")}</nav>`;
+}
+
+function panneau(courant) {
+	return { plan: plan, offre: faceOffre, ats: lectureAts, reecritures: reecritures, score: detailScore }[courant]();
+}
+
+// ----- Plan d'action -----
+
+function plan() {
+	const faites = actionsFaites();
+	const actions = rapport.actions;
+	const nbFaites = actions.filter(action => faites.has(action.id)).length;
+	const gainRestant = actions.filter(action => !faites.has(action.id)).reduce((total, action) => total + action.gain, 0);
+	const pourcentage = actions.length ? Math.round(nbFaites / actions.length * 100) : 0;
+	const exigence = id => rapport.exigences.find(e => e.id === id);
+	const corps = actions.length ? `<ol class="actions">${actions.map(action => {
+		const faite = faites.has(action.id);
+		const visee = exigence(action.exigenceId);
+		return `<li class="${faite ? "faite" : ""}">
+<input type="checkbox" data-action-faite="${echapper(action.id)}" aria-label="Correction faite : ${echapper(action.titre)}"${faite ? " checked" : ""}>
+<div class="corps">
+<div class="titre"><strong>${echapper(action.titre)}</strong><span class="pastille priorite-${action.priorite}">${PRIORITES[action.priorite] ?? ""}</span></div>
+<p>${echapper(action.detail)}</p>
+${visee ? `<span class="exigence-visee">Exigence : ${echapper(visee.libelle)}</span>` : ""}
+</div>
+<div class="cote"><span class="gain">+${action.gain} ${action.gain > 1 ? "pts" : "pt"}</span>${faite ? "" : lienAction(action)}</div>
+</li>`;
+	}).join("")}</ol>` : `<p class="vide-onglet">Aucune correction prioritaire : votre CV couvre déjà les exigences de l'offre.</p>`;
+	return `<section class="carte panneau" aria-labelledby="titre-panneau">
+<div class="panneau-tete">
+<div class="ligne"><div><h2 id="titre-panneau">Votre plan d'action</h2><p class="carte-sous-titre">Les corrections qui font le plus monter votre score, de la plus utile à la moins utile.</p></div>
+${actions.length ? `<strong style="font-size:14.5px">${nbFaites}/${actions.length} ${nbFaites > 1 ? "faites" : "faite"}${gainRestant ? ` · <span style="color:#14573f">jusqu'à +${gainRestant} points</span>` : ""}</strong>` : ""}</div>
+${actions.length ? `<div class="barre verte" aria-hidden="true"><span style="width:${pourcentage}%"></span></div>` : ""}
+</div>
+${corps}
+<div class="pied"><div><strong>Vos corrections sont faites ?</strong><span>Relancez l'analyse sur votre CV modifié pour mesurer ce que vous avez gagné.</span></div>
+<button type="button" class="bouton bouton-bleu" data-relancer${rapport.cv.id ? "" : " disabled"}>Relancer l'analyse</button></div>
+</section>`;
+}
+
+// ----- Face à l'offre -----
+
+function faceOffre() {
+	const compte = statut => rapport.exigences.filter(e => statut === "TOUTES" || e.statut === statut).length;
+	const filtres = [["TOUTES", "Toutes"], ["MANQUANTE", "Manquantes"], ["PARTIELLE", "Partielles"], ["PROUVEE", "Prouvées"]]
+		.map(([code, libelle]) => `<button type="button" data-filtre="${code}" aria-pressed="${code === filtreExigences}">${libelle} (${compte(code)})</button>`).join("");
+	const visibles = rapport.exigences.filter(e => filtreExigences === "TOUTES" || e.statut === filtreExigences);
+	const motsCles = rapport.motsCles.length ? `<div class="mots-cles"><strong style="margin-right:4px">Mots-clés de l'offre :</strong>${rapport.motsCles
+		.map(mot => `<span class="mot ${mot.present ? "present" : "absent"}">${echapper(mot.terme)}<span class="sr-only">${mot.present ? " (présent)" : " (absent)"}</span></span>`).join("")}</div>` : "";
+	return `<section class="carte panneau" aria-labelledby="titre-panneau">
+<div class="panneau-tete">
+<div><h2 id="titre-panneau">Votre CV face à l'offre</h2><p class="carte-sous-titre">Chaque exigence de l'annonce, avec la phrase de votre CV qui la prouve.</p></div>
+<div class="filtres" role="group" aria-label="Filtrer les exigences">${filtres}</div>
+${motsCles}
+</div>
+${visibles.length ? `<ul class="exigences">${visibles.map(e => {
+		const statut = STATUTS[e.statut];
+		const absents = e.motsClesAbsents?.length ? `<div class="mots-cles">${e.motsClesAbsents.map(mot => `<span class="mot absent">Absent : ${echapper(mot)}</span>`).join("")}</div>` : "";
+		return `<li><span class="statut statut-${e.statut}" title="${statut.libelle}">${icone(statut.icone)}</span>
+<div class="corps">
+<div class="titre"><strong>${echapper(e.libelle)}</strong><small>${statut.libelle} · ${CATEGORIES[e.categorie] ?? ""} · ${e.importance === "OBLIGATOIRE" ? "obligatoire" : "souhaitée"}</small></div>
+${e.commentaire ? `<p>${echapper(e.commentaire)}</p>` : ""}
+${e.citation ? `<blockquote>« ${echapper(e.citation)} »${e.source ? `<cite>Dans votre CV : ${echapper(e.source)}</cite>` : ""}</blockquote>` : ""}
+${absents}
+</div></li>`;
+	}).join("")}</ul>` : `<p class="vide-onglet">Aucune exigence dans cette catégorie.</p>`}
+</section>`;
+}
+
+// ----- Lecture ATS -----
+
+function lectureAts() {
+	const { ats } = rapport;
+	const valeur = texte => texte ? echapper(texte) : `<span class="manquant">introuvable</span>`;
+	const problemes = ats.problemes.length ? `<ul class="liste-simple">${ats.problemes.map(p => {
+		const href = lienEtape(p.etape);
+		return `<li><span class="pastille ${p.gravite === "BLOQUANT" ? "retravailler" : "renforcer"}">${p.gravite === "BLOQUANT" ? "Bloquant" : "Gênant"}</span>
+<div><strong>${echapper(p.titre)}</strong><span class="detail">${echapper(p.detail)}</span></div>${href ? `<a href="${href}" style="font-size:13.5px;font-weight:700;white-space:nowrap">Corriger →</a>` : ""}</li>`;
+	}).join("")}</ul>` : `<p style="margin:0;font-size:14.5px;color:#14573f;font-weight:600">Aucun problème : un logiciel de recrutement lit votre CV sans difficulté.</p>`;
+	const regles = `<ul class="liste-simple">${ats.regles.map(r => `<li><span class="icone-regle ${r.respectee ? "oui" : "non"}" title="${r.respectee ? "Respectée" : "Non respectée"}">${icone(r.respectee ? STATUTS.PROUVEE.icone : STATUTS.MANQUANTE.icone)}</span>
+<div><span>${echapper(r.libelle)}</span>${r.detail ? `<span class="detail">${echapper(r.detail)}</span>` : ""}</div></li>`).join("")}</ul>`;
+	const liste = (elements, rendu) => elements.length ? `<ul>${elements.map(rendu).join("")}</ul>` : `<p class="manquant" style="margin:0">Aucune trouvée</p>`;
+	const f = ats.fiche;
+	return `<section class="carte panneau" aria-labelledby="titre-panneau">
+<div class="panneau-tete"><div><h2 id="titre-panneau">Ce qu'un logiciel de recrutement lit</h2><p class="carte-sous-titre">Beaucoup d'entreprises trient les CV avec un logiciel (ATS) avant qu'un recruteur les lise.</p></div></div>
+<div class="panneau-corps">
+<div class="chiffres">
+<div><strong>${echapper(ats.format)}</strong><span>Format</span></div>
+<div><strong>${ats.pages}</strong><span>${ats.pages > 1 ? "Pages" : "Page"}</span></div>
+<div><strong>${formatNombre.format(ats.mots)}</strong><span>Mots</span></div>
+<div><strong>${ats.problemes.length}</strong><span>${ats.problemes.length > 1 ? "Problèmes" : "Problème"}</span></div>
+</div>
+<h3 class="sous-titre">À corriger</h3>${problemes}
+<h3 class="sous-titre">Règles de lisibilité</h3>${regles}
+<h3 class="sous-titre">La fiche candidat lue par le logiciel</h3>
+<div class="fiche">
+<section><h4>Identité</h4><dl><dt>Nom</dt><dd>${valeur(f.nom)}</dd><dt>Titre</dt><dd>${valeur(f.titre)}</dd><dt>Ville</dt><dd>${valeur(f.ville)}</dd><dt>E-mail</dt><dd>${valeur(f.email)}</dd><dt>Téléphone</dt><dd>${valeur(f.telephone)}</dd>${f.liens?.length ? `<dt>Liens</dt><dd>${f.liens.map(echapper).join("<br>")}</dd>` : ""}</dl></section>
+<section><h4>Expériences</h4>${liste(ats.experiences, e => `<li><strong>${echapper(e.poste)}</strong>${e.entreprise ? ` · ${echapper(e.entreprise)}` : ""}${e.periode ? `<br><span style="color:#4a5f86">${echapper(e.periode)}</span>` : ""}</li>`)}</section>
+<section><h4>Formation</h4>${liste(ats.formations, e => `<li><strong>${echapper(e.diplome)}</strong>${e.etablissement ? ` · ${echapper(e.etablissement)}` : ""}${e.periode ? `<br><span style="color:#4a5f86">${echapper(e.periode)}</span>` : ""}</li>`)}</section>
+<section><h4>Langues et compétences</h4>${liste(ats.langues, l => `<li>${echapper(l)}</li>`)}
+${ats.competences.length ? `<div class="mots-cles">${ats.competences.map(c => `<span class="mot present">${echapper(c)}</span>`).join("")}</div>` : `<p class="manquant" style="margin:0">Aucune compétence trouvée</p>`}</section>
+</div>
+</div>
+</section>`;
+}
+
+// ----- Réécritures -----
+
+const avecMarqueurs = texte => echapper(texte).replaceAll("[nombre]", "<mark>[nombre]</mark>");
+
+function reecritures() {
+	const exigence = id => rapport.exigences.find(e => e.id === id);
+	const blocs = rapport.reecritures.map((r, i) => `<article class="reecriture">
+<div class="reecriture-tete"><strong>${echapper(r.section)}</strong>${r.exigences?.length ? `<div class="mots-cles">${r.exigences.map(t => `<span class="mot present">${echapper(t)}</span>`).join("")}</div>` : ""}</div>
+<div class="avant-apres"><div class="avant"><span>Avant</span>${echapper(r.avant)}</div><div class="apres"><span>Après</span>${avecMarqueurs(r.apres)}</div></div>
+${r.apres.includes("[nombre]") ? `<p><mark>[nombre]</mark> : remplacez par votre vrai chiffre, ou supprimez-le si vous ne le connaissez pas.</p>` : ""}
+<p>${echapper(r.raison)}</p>
+<div><button type="button" class="bouton" data-copier="${i}">Copier la nouvelle version</button></div>
+</article>`).join("");
+	const questions = rapport.questions.map(q => `<div class="questions"><h3>${echapper(q.exigence ?? exigence(q.exigenceId)?.libelle ?? "")}</h3>
+<p style="margin:0;font-size:14px;color:#5a3d00">Votre CV n'en parle pas. Si c'est vrai pour vous, répondez à ces questions dans votre CV plutôt que d'inventer :</p>
+<ul>${q.questions.map(texte => `<li>${echapper(texte)}</li>`).join("")}</ul></div>`).join("");
+	return `<section class="carte panneau" aria-labelledby="titre-panneau">
+<div class="panneau-tete"><div><h2 id="titre-panneau">Réécritures proposées</h2><p class="carte-sous-titre">Des phrases de votre CV reprises avec les termes de l'offre. Copiez celles qui sont vraies, puis collez-les dans votre CV.</p></div></div>
+<div class="panneau-corps reecritures">${blocs || `<p style="margin:0;font-size:15px;color:#4a5f86">Aucune réécriture proposée.</p>`}${questions}</div>
+</section>`;
+}
+
+// ----- Détail du score -----
+
+function detailScore() {
+	return `<section class="carte panneau" aria-labelledby="titre-panneau">
+<div class="panneau-tete"><div><h2 id="titre-panneau">D'où vient votre score de ${rapport.score}</h2><p class="carte-sous-titre">Six critères, chacun noté sur 100 puis pondéré. Le calcul est fait par l'application, pas par l'IA : il est toujours le même pour les mêmes réponses.</p></div></div>
+<ul class="criteres">${rapport.detailScore.map(c => `<li>
+<div class="ligne-critere"><div><strong>${echapper(c.libelle)}</strong><small>Poids ${c.poids} % · note ${c.note} / 100</small></div>
+<div class="barre" aria-hidden="true"><span style="width:${c.note}%"></span></div>
+<span class="points">${c.points} / ${c.poids} pts</span></div>
+${c.calcul?.length ? `<details><summary>Voir le calcul</summary><ul>${c.calcul.map(l => `<li>${echapper(l)}</li>`).join("")}</ul></details>` : ""}
+</li>`).join("")}</ul>
+<div class="reperes"><strong>Repères</strong><span><span class="pastille pret">75 et plus</span> prêt à envoyer</span><span><span class="pastille renforcer">50 à 74</span> à renforcer</span><span><span class="pastille retravailler">moins de 50</span> à retravailler</span></div>
+</section>`;
+}
+
+// ----- Affichage et événements -----
+
+function afficher() {
+	const courant = ongletCourant();
+	document.title = `${rapport.offre.intitule} · Rapport d'analyse · Suivi Candidatures`;
+	page.innerHTML = `<nav class="fil" aria-label="Fil d'Ariane"><a href="analyser-cv.html">Analyser un CV</a><span aria-hidden="true">›</span><span>Rapport du ${formatDate.format(new Date(rapport.dateCreation))}</span></nav>
+${entete()}
+${onglets(courant)}
+<div data-panneau>${panneau(courant)}</div>`;
+}
+
+function afficherPanneau() {
+	const courant = ongletCourant();
+	document.querySelector(".onglets").outerHTML = onglets(courant);
+	$("[data-panneau]").innerHTML = panneau(courant);
+}
+
+window.addEventListener("hashchange", () => { if (rapport) afficherPanneau(); });
+
+page.addEventListener("change", evenement => {
+	const caseAction = evenement.target.closest("[data-action-faite]");
+	if (!caseAction) return;
+	const faites = actionsFaites();
+	if (caseAction.checked) faites.add(caseAction.dataset.actionFaite);
+	else faites.delete(caseAction.dataset.actionFaite);
+	enregistrerActionsFaites(faites);
+	afficherPanneau();
+	$(`[data-action-faite="${CSS.escape(caseAction.dataset.actionFaite)}"]`)?.focus();
+});
+
+page.addEventListener("click", async evenement => {
+	const filtre = evenement.target.closest("[data-filtre]");
+	if (filtre) {
+		filtreExigences = filtre.dataset.filtre;
+		afficherPanneau();
+		$(`[data-filtre="${filtreExigences}"]`).focus();
+		return;
+	}
+	const copie = evenement.target.closest("[data-copier]");
+	if (copie) {
+		const texte = rapport.reecritures[Number(copie.dataset.copier)].apres;
+		try {
+			await navigator.clipboard.writeText(texte);
+			notifier("Nouvelle version copiée.");
+		} catch {
+			notifier("La copie n'a pas fonctionné : sélectionnez le texte à la main.");
+		}
+		return;
+	}
+	if (evenement.target.closest("[data-relancer]")) {
+		await relancer();
+		return;
+	}
+	const suppression = evenement.target.closest("[data-supprimer]");
+	if (suppression) {
+		// Deux clics : le premier demande confirmation (même règle que « Mes CV »).
+		if (!suppression.dataset.confirmer) {
+			suppression.dataset.confirmer = "oui";
+			suppression.textContent = "Confirmer la suppression";
+			return;
+		}
+		try {
+			await supprimerAnalyse(rapport.id);
+			window.location.assign("analyser-cv.html");
+		} catch (probleme) {
+			notifier(probleme.message);
+		}
+	}
+});
+
+async function relancer() {
+	$("[data-fenetre]").hidden = false;
+	try {
+		const nouveau = await creerAnalyse(demandeDeRelance(rapport));
+		window.location.assign(`rapport-analyse.html?id=${encodeURIComponent(nouveau.id)}`);
+	} catch (probleme) {
+		$("[data-fenetre]").hidden = true;
+		notifier(probleme.message);
+	}
+}
+
+async function demarrer() {
+	const id = new URLSearchParams(window.location.search).get("id");
+	try {
+		if (!id) throw Object.assign(new Error(), { statut: 404 });
+		rapport = await lireAnalyse(id);
+		afficher();
+	} catch (probleme) {
+		const introuvable = probleme.statut === 404;
+		page.innerHTML = `<section class="carte"><h2>${introuvable ? "Ce rapport est introuvable" : "Le rapport n'a pas pu être chargé"}</h2>
+<p class="carte-sous-titre">${introuvable ? "Il a peut-être été supprimé." : echapper(probleme.message)}</p>
+<div><a class="bouton bouton-bleu" href="analyser-cv.html">Analyser un CV</a></div></section>`;
+	}
+}
+
+demarrer();
+</script>
+</body>
+</html>
