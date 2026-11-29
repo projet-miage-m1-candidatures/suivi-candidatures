@@ -50,6 +50,8 @@
 
 /* Plan d'action */
 .barre.verte span{background:#3a9a6a}
+.progression-tete{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:-8px;font-size:14px;font-weight:600;color:#0f2a5c}
+.progression-tete strong{font-size:18px;font-variant-numeric:tabular-nums}
 .actions{list-style:none;margin:0;padding:0}
 .actions li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:6px 16px;padding:20px 28px;border-top:1px solid #e3edfc}
 .actions li.faite{background:#f8fbff}
@@ -181,8 +183,15 @@ mark{padding:0 4px;border-radius:6px;background:#ffe9a8;color:#5a3d00;font-weigh
 <div class="fenetre-fond" data-fenetre hidden>
 <div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="titre-fenetre">
 <h2 id="titre-fenetre">Nouvelle analyse en cours</h2>
-<p>Votre CV, dans sa version actuelle, est de nouveau comparé à l'offre. Environ 20 secondes.</p>
-<div class="barre"><span style="width:60%"></span></div>
+<p>Nous vérifions une nouvelle fois chaque élément de votre CV face à l'offre. Patientez quelques secondes : le nouveau rapport s'ouvre tout seul.</p>
+<div class="progression-tete"><span data-etape-relance>Lecture de votre CV</span><strong data-pourcentage>0 %</strong></div>
+<div class="barre" role="progressbar" aria-label="Avancement de l'analyse" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-barre-relance style="width:0;transition:width .25s linear"></span></div>
+<ol class="etapes-analyse" data-etapes-relance>
+<li>Lecture de votre CV</li>
+<li>Lecture de l'offre et de ses exigences</li>
+<li>Recherche des preuves dans votre CV</li>
+<li>Calcul du score et du plan d'action</li>
+</ol>
 </div>
 </div>
 <div class="notification" role="status" data-notification hidden></div>
@@ -533,12 +542,34 @@ page.addEventListener("click", async evenement => {
 	}
 });
 
+// Avancement indicatif : le serveur ne répond qu'une fois, à la fin. La barre monte vite au début puis ralentit
+// sans jamais dépasser 95 % ; elle passe à 100 % quand le nouveau rapport est prêt.
+function suivreRelance() {
+	const etapes = [...document.querySelectorAll("[data-etapes-relance] li")];
+	const debut = performance.now();
+	const afficher = pourcentage => {
+		const valeur = Math.round(pourcentage);
+		const indice = Math.min(etapes.length - 1, Math.floor(pourcentage / 100 * etapes.length));
+		$("[data-barre-relance]").style.width = `${valeur}%`;
+		$("[data-pourcentage]").textContent = `${valeur} %`;
+		$("[data-fenetre] [role=progressbar]").setAttribute("aria-valuenow", String(valeur));
+		$("[data-etape-relance]").textContent = valeur === 100 ? "Ouverture du nouveau rapport" : etapes[indice].textContent;
+		etapes.forEach((li, i) => { li.className = valeur === 100 || i < indice ? "faite" : i === indice ? "en-cours" : ""; });
+	};
+	afficher(0);
+	const minuteur = setInterval(() => afficher(95 * (1 - Math.exp(-(performance.now() - debut) / 9000))), 250);
+	return { terminer: () => { clearInterval(minuteur); afficher(100); }, arreter: () => clearInterval(minuteur) };
+}
+
 async function relancer() {
 	$("[data-fenetre]").hidden = false;
+	const suivi = suivreRelance();
 	try {
 		const nouveau = await creerAnalyse(demandeDeRelance(rapport));
+		suivi.terminer();
 		window.location.assign(`rapport-analyse.html?id=${encodeURIComponent(nouveau.id)}`);
 	} catch (probleme) {
+		suivi.arreter();
 		$("[data-fenetre]").hidden = true;
 		notifier(probleme.message);
 	}
