@@ -230,14 +230,20 @@ function dossier(c) {
 	if (c.statut === "ENTRETIEN") zone.append(blocEntretien(c));
 
 	const erreur = creer("p", { role: "alert", hidden: "", style: "margin:0;color:#a02738;font-size:13.5px" });
+	// Après un entretien, on ne supprime pas : la candidature est classée « Refusée » (elle reste dans le suivi)
+	const entretien = c.statut === "ENTRETIEN";
 	const supprimer = creer("button", { type: "button", class: "mc-bouton", style: "border:1.5px solid #f0b4ac;background:#fff;color:#8a2a22;font-weight:600",
-		texte: "Supprimer, je ne suis plus intéressé(e)" });
-	const confirmer = creer("button", { type: "button", class: "mc-bouton", hidden: "", style: "border:0;background:#a02738;color:#fff", texte: "Confirmer la suppression" });
+		texte: entretien ? "Refusée (la candidature est classée)" : "Supprimer, je ne suis plus intéressé(e)" });
+	const confirmer = creer("button", { type: "button", class: "mc-bouton", hidden: "", style: "border:0;background:#a02738;color:#fff",
+		texte: entretien ? "Confirmer : refusée" : "Confirmer la suppression" });
 	const annuler = creer("button", { type: "button", class: "mc-lien", hidden: "", style: "color:#4a5f86;font-weight:600", texte: "Annuler" });
 	const montrer = visible => { supprimer.hidden = visible; confirmer.hidden = !visible; annuler.hidden = !visible; };
 	supprimer.addEventListener("click", () => { montrer(true); confirmer.focus(); });
 	annuler.addEventListener("click", () => montrer(false));
-	confirmer.addEventListener("click", () => supprimerCandidature(c, confirmer, erreur));
+	confirmer.addEventListener("click", () => {
+		if (entretien) changerStatut(c, { statut: "REFUSEE" });
+		else supprimerCandidature(c, confirmer, erreur);
+	});
 	zone.append(creer("div", { style: "display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:12px;border-top:1px solid #dbe6f6" },
 		supprimer, confirmer, annuler, erreur));
 	return zone;
