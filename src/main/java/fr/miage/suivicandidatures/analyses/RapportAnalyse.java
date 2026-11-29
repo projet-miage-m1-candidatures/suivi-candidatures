@@ -1,17 +1,18 @@
 package fr.miage.suivicandidatures.analyses;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 record RapportAnalyse(Long id, Instant dateCreation, Cv cv, Offre offre, int score, Niveau niveau,
 		String resume, List<String> pointsForts, List<String> manques, List<Exigence> exigences,
 		List<MotCle> motsCles, List<Action> actions, List<Reecriture> reecritures, List<Question> questions,
-		Ats ats, List<Critere> detailScore) {
+		Ats ats, List<Critere> detailScore, LocalDate dateCalcul) {
 
 	enum Niveau { PRET, A_RENFORCER, A_RETRAVAILLER }
-	enum Categorie { COMPETENCE, OUTIL, EXPERIENCE, FORMATION, LANGUE, METHODE, AUTRE }
+	enum Categorie { COMPETENCE, OUTIL, EXPERIENCE, FORMATION, LANGUE, SAVOIR_ETRE, METHODE, AUTRE }
 	enum Importance { OBLIGATOIRE, SOUHAITEE }
-	enum Statut { PROUVEE, PARTIELLE, MANQUANTE }
+	enum Statut { PROUVEE, PARTIELLE, LISTEE, MANQUANTE }
 	enum Priorite { HAUTE, MOYENNE, BASSE }
 	enum Lien { MODIFIER_CV, AJOUTER_PROJET, REECRITURE }
 	enum Gravite { BLOQUANT, GENANT }
@@ -24,7 +25,10 @@ record RapportAnalyse(Long id, Instant dateCreation, Cv cv, Offre offre, int sco
 	record Offre(Long offreId, String intitule, String entreprise, String lieu, String url, String texte) {}
 
 	record Exigence(String id, String libelle, Categorie categorie, Importance importance, Statut statut,
-			String citation, String source, List<String> motsClesAbsents, String commentaire) {}
+			String citation, String source, List<String> motsClesAbsents, String commentaire,
+			List<String> termesOffre, List<String> variantes, List<Citation> citations, List<String> termesAbsents) {}
+
+	record Citation(String section, String texte) {}
 
 	record MotCle(String terme, boolean present) {}
 
@@ -53,9 +57,15 @@ record RapportAnalyse(Long id, Instant dateCreation, Cv cv, Offre offre, int sco
 
 	record Formation(String diplome, String etablissement, String periode) {}
 
-	record Critere(String code, String libelle, int poids, int note, int points, List<String> calcul) {}
+	record Critere(String code, String libelle, int poids, int note, int points, List<String> calcul,
+			List<String> segments, List<Ligne> legende, List<LigneCalcul> lignesCalcul, String total,
+			List<String> details, Integer objectif) {}
+
+	record Ligne(String statut, int nombre, String libelle) {}
+
+	record LigneCalcul(String libelle, String nombre, String coefficient, String valeur) {}
 
 	record Resultat(String resume, List<String> pointsForts, List<String> manques, List<Exigence> exigences,
 			List<MotCle> motsCles, List<Action> actions, List<Reecriture> reecritures, List<Question> questions,
-			Ats ats, List<Critere> detailScore) {}
+			Ats ats, List<Critere> detailScore, LocalDate dateCalcul) {}
 }

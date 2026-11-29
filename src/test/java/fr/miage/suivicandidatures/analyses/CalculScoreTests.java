@@ -2,18 +2,15 @@ package fr.miage.suivicandidatures.analyses;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.stream.IntStream;
 
-import fr.miage.suivicandidatures.analyses.RapportAnalyse.Ats;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Categorie;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Critere;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Exigence;
-import fr.miage.suivicandidatures.analyses.RapportAnalyse.Experience;
-import fr.miage.suivicandidatures.analyses.RapportAnalyse.Fiche;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Importance;
-import fr.miage.suivicandidatures.analyses.RapportAnalyse.MotCle;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Niveau;
-import fr.miage.suivicandidatures.analyses.RapportAnalyse.Regle;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Statut;
 import fr.miage.suivicandidatures.cv.CvPourAnalyse.Instantane;
 import org.junit.jupiter.api.Test;
@@ -24,23 +21,63 @@ class CalculScoreTests {
 	private final JsonMapper json = JsonMapper.builder().build();
 
 	@Test
-	void arronditChaqueNotePuisChaqueCritereEtCalculeLeGainSurLeStatutSeul() {
-		var contenu = json.readTree("""
-				{"identite":{"titre":"Data engineer","email":"alex@example.test"},
-				 "experiences":[{"realisations":["Traité 42 dossiers","Livré le flux","Écrit la documentation"]}]}
-				""");
-		var ats = LectureAts.lire(new Instantane(1L, "CV", "FR", contenu, 1, false), new TexteCv(contenu));
-		var cible = exigence("e3", Statut.MANQUANTE);
-		var exigences = List.of(exigence("e1", Statut.PROUVEE), exigence("e2", Statut.PARTIELLE), cible);
-		var mots = List.of(new MotCle("SQL", true), new MotCle("Spark", false), new MotCle("PySpark", false));
-		var details = CalculScore.calculer(exigences, mots, ats, "Data engineer junior");
+	void ajouterDockerComposeAugmenteLesNotesEtLaPreuvePrimeSurLaListe() {
+		var grille = List.of(outil("Docker Compose", Importance.OBLIGATOIRE), outil("SQL", Importance.OBLIGATOIRE),
+				outil("Python", Importance.SOUHAITEE));
+		String profil = """
+				"identite":{"titre":"Data Engineer","email":"lea@example.test","telephone":"0600000000"},
+				"profil":"Migration PostgreSQL"
+				""";
+		var initial = analyser(grille, "{" + profil + "}", "Data Engineer junior");
+		var liste = analyser(grille, "{" + profil + """
+				,"competences":[{"groupe":"Data","elements":["Docker Compose","Python"]}]}
+				""", "Data Engineer junior");
+		var prouve = analyser(grille, "{" + profil + """
+				,"competences":[{"groupe":"Data","elements":["Docker Compose","Python"]}],
+				"experiences":[{"entreprise":"Sillage","realisations":["Déployé 4 services avec Docker Compose."]}]}
+				""", "Data Engineer junior");
 
-		assertThat(details).extracting(Critere::poids).containsExactly(35, 20, 15, 10, 10, 10);
-		assertThat(details).extracting(Critere::note).containsExactly(50, 33, 83, 50, 67, 100);
-		assertThat(details).extracting(Critere::points).containsExactly(18, 7, 12, 5, 7, 10);
-		assertThat(details).allSatisfy(critere -> assertThat(critere.calcul().size()).isBetween(2, 4));
-		assertThat(CalculScore.total(details)).isEqualTo(59);
-		assertThat(CalculScore.gain(exigences, cible)).isEqualTo(11);
+		assertThat(List.of(initial, liste, prouve)).extracting(a -> a.exigences().getFirst().statut())
+				.containsExactly(Statut.MANQUANTE, Statut.LISTEE, Statut.PROUVEE);
+		assertThat(initial.notes()).containsExactly(0, 0, 100, 100, 0, 0);
+		assertThat(liste.notes()).containsExactly(13, 60, 100, 100, 0, 25);
+		assertThat(prouve.notes()).containsExactly(50, 60, 100, 100, 100, 25);
+		assertThat(prouve.exigences().getFirst().citations().getFirst().section()).isEqualTo("Expérience · Sillage");
+		assertThat(liste.details().getFirst().lignesCalcul()).contains(
+				new RapportAnalyse.LigneCalcul("Seulement listées", "1", "× 0,25", "0,25"));
+	}
+
+	@Test
+	void uneVarianteProuveLaCompetenceEtUnSeulTermeExactSuffitPourLesMotsCles() {
+		var grille = List.of(
+				new GrilleOffre.Exigence("SQL", Categorie.OUTIL, Importance.OBLIGATOIRE, List.of("SQL"), List.of("PostgreSQL"),
+						null, null, null, List.of(), null),
+				new GrilleOffre.Exigence("Tableurs", Categorie.OUTIL, Importance.SOUHAITEE, List.of("Excel", "Calc"), List.of(),
+						null, null, null, List.of(), null));
+		var analyse = analyser(grille, """
+				{"projets":[{"titre":"Suivi de stocks","description":"Relié PostgreSQL à Excel."}]}
+				""", "Analyste logistique");
+		assertThat(analyse.exigences()).extracting(Exigence::statut).containsExactly(Statut.PROUVEE, Statut.PROUVEE);
+		assertThat(analyse.details().get(1).note()).isEqualTo(33);
+		assertThat(analyse.details().get(1).details()).containsExactly("SQL", "Calc");
+		assertThat(analyse.details().get(1).segments()).containsExactly("PROUVEE", "MANQUANTE");
+	}
+
+	@Test
+	void arronditChaqueNotePuisSesPointsEtCompteLesProjetsSansLesAnnees() {
+		var grille = List.of(outil("Canva", Importance.OBLIGATOIRE), outil("Rédaction", Importance.OBLIGATOIRE),
+				outil("Excel", Importance.OBLIGATOIRE));
+		var analyse = analyser(grille, """
+				{"identite":{"titre":"Chargée de communication","email":"lea@example.test"},
+				 "profil":"Rédaction", "projets":[{"titre":"Campagne Canva","description":"Lancée en 2021."},
+				 {"description":"Envoyé 12 invitations."}, {"description":"Créé un calendrier."}]}
+				""", "Chargé(e) de communication digitale – stage H/F");
+		assertThat(analyse.notes()).containsExactly(50, 67, 85, 67, 83, 100);
+		assertThat(analyse.details()).extracting(Critere::points).containsExactly(18, 13, 13, 7, 8, 10);
+		assertThat(analyse.details().get(4).segments()).containsExactly("PROUVEE", "VIDE", "VIDE");
+		assertThat(analyse.details().get(4).objectif()).isEqualTo(40);
+		assertThat(CalculScore.total(analyse.details())).isEqualTo(69);
+		assertThat(CalculScore.gain(analyse.exigences(), analyse.exigences().getLast())).isEqualTo(11);
 		assertThat(CalculScore.niveau(49)).isEqualTo(Niveau.A_RETRAVAILLER);
 		assertThat(CalculScore.niveau(50)).isEqualTo(Niveau.A_RENFORCER);
 		assertThat(CalculScore.niveau(74)).isEqualTo(Niveau.A_RENFORCER);
@@ -48,40 +85,41 @@ class CalculScoreTests {
 	}
 
 	@Test
-	void attribueCentAuxCriteresVidesSaufAuxResultatsMesurables() {
+	void noteLesCriteresVidesEtBorneLesPenalitesEtLesResultats() {
+		var vide = analyser(List.of(), "{}", "Logisticien");
+		assertThat(vide.notes()).containsExactly(100, 100, 55, 0, 0, 100);
+		assertThat(vide.details().get(4).total()).isEqualTo("Aucune réalisation ni projet à évaluer");
 		var contenu = json.readTree("""
-				{"identite":{"titre":"Lead Data Engineer junior","email":"a@example.test","telephone":"0100000000"}}
+				{"identite":{"titre":"Logisticien","email":"a@example.test","telephone":"0100000000"},
+				 "projets":[{"description":"Traité 25 demandes"}]}
 				""");
-		var ats = LectureAts.lire(new Instantane(1L, "CV", "FR", contenu, 1, false), new TexteCv(contenu));
-		var details = CalculScore.calculer(List.of(), List.of(), ats, "data engineer");
-		assertThat(details).extracting(Critere::note).containsExactly(100, 100, 100, 100, 0, 100);
-		assertThat(CalculScore.total(details)).isEqualTo(90);
+		var cv = new Instantane(1L, "CV", "FR", contenu, 1, false);
+		var ats = LectureAts.lire(cv, new TexteCv(contenu));
+		var details = CalculScore.calculer(List.of(), List.of(), ats, "Logisticien", contenu);
+		assertThat(CalculScore.total(details)).isEqualTo(100);
+		var problemes = java.util.Collections.nCopies(4,
+				new RapportAnalyse.Probleme("Blocage", "", RapportAnalyse.Gravite.BLOQUANT, 0));
+		var atsBloque = new RapportAnalyse.Ats(ats.format(), ats.pages(), ats.mots(), problemes, ats.regles(), ats.fiche(),
+				ats.experiences(), ats.formations(), ats.langues(), ats.competences());
+		assertThat(CalculScore.calculer(List.of(), List.of(), atsBloque, "Logisticien", contenu).get(2).note()).isZero();
 	}
 
-	@Test
-	void accordeLesLibellesDuCalculAuSingulierEtAuPluriel() {
-		var regleNonRespectee = new Regle("Règle", "Problème");
-		var ats = new Ats("PDF texte", 1, 0, List.of(),
-				List.of(new Regle("Règle respectée", null), regleNonRespectee, regleNonRespectee,
-						regleNonRespectee, regleNonRespectee, regleNonRespectee),
-				new Fiche("Alex", "Data engineer", null, null, null, List.of()),
-				List.of(new Experience("", "", "", "", List.of("Traité 42 dossiers", "Livré le flux", "Écrit la documentation"))),
-				List.of(), List.of(), List.of());
-		var mots = List.of(new MotCle("SQL", true), new MotCle("Spark", false),
-				new MotCle("PySpark", false), new MotCle("Airflow", false));
-		var premiere = exigence("e1", Statut.PROUVEE);
-		var seconde = exigence("e2", Statut.PROUVEE);
-
-		var details = CalculScore.calculer(List.of(premiere), mots, ats, "Data engineer");
-		assertThat(details.getFirst().calcul().getFirst()).startsWith("1 prouvée × 1");
-		assertThat(details.stream().flatMap(c -> c.calcul().stream()))
-				.contains("1 mot-clé présent sur 4", "1 règle respectée sur 6", "1 réalisation chiffrée sur 3");
-
-		var plusieurs = CalculScore.calculer(List.of(premiere, seconde), mots, ats, "Data engineer");
-		assertThat(plusieurs.getFirst().calcul().getFirst()).startsWith("2 prouvées × 1");
+	private Analyse analyser(List<GrilleOffre.Exigence> grille, String contenu, String intitule) {
+		var cv = new Instantane(1L, "CV", "FR", json.readTree(contenu), 1, false);
+		var texte = new TexteCv(cv.contenu());
+		var evaluation = new EvaluationExigences(cv.contenu(), texte, LocalDate.of(2026, 11, 29));
+		var exigences = IntStream.range(0, grille.size()).mapToObj(i -> evaluation.evaluer(i, grille.get(i))).toList();
+		return new Analyse(exigences, CalculScore.calculer(exigences, grille, LectureAts.lire(cv, texte), intitule, cv.contenu()));
 	}
 
-	private static Exigence exigence(String id, Statut statut) {
-		return new Exigence(id, id, Categorie.OUTIL, Importance.OBLIGATOIRE, statut, null, null, List.of("Spark"), "");
+	private static GrilleOffre.Exigence outil(String terme, Importance importance) {
+		return new GrilleOffre.Exigence(terme, Categorie.OUTIL, importance, List.of(terme), List.of(),
+				null, null, null, List.of(), null);
+	}
+
+	private record Analyse(List<Exigence> exigences, List<Critere> details) {
+		List<Integer> notes() {
+			return details.stream().map(Critere::note).toList();
+		}
 	}
 }

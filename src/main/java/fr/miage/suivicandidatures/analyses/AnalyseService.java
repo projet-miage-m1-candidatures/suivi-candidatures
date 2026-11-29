@@ -1,8 +1,14 @@
 package fr.miage.suivicandidatures.analyses;
 
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.IntStream;
 
 import fr.miage.suivicandidatures.analyses.DemandeAnalyse.OffreDemandee;
+import fr.miage.suivicandidatures.analyses.RapportAnalyse.Exigence;
+import fr.miage.suivicandidatures.analyses.RapportAnalyse.MotCle;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Resultat;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Resume;
 import fr.miage.suivicandidatures.commun.ApiException;
@@ -22,14 +28,16 @@ import tools.jackson.databind.json.JsonMapper;
 class AnalyseService {
 
 	private final AnalyseCvRepository analyses;
+	private final GrillesOffre grilles;
 	private final CvPourAnalyse cvs;
 	private final OffreRepository offres;
 	private final AssistantIa assistant;
 	private final JsonMapper json;
 
-	AnalyseService(AnalyseCvRepository analyses, CvPourAnalyse cvs, OffreRepository offres, AssistantIa assistant,
-			JsonMapper json) {
+	AnalyseService(AnalyseCvRepository analyses, GrillesOffre grilles, CvPourAnalyse cvs,
+			OffreRepository offres, AssistantIa assistant, JsonMapper json) {
 		this.analyses = analyses;
+		this.grilles = grilles;
 		this.cvs = cvs;
 		this.offres = offres;
 		this.assistant = assistant;
@@ -42,18 +50,23 @@ class AnalyseService {
 			throw new OffreIntrouvableException(offre.offreId());
 		}
 		Instantane cv = cvs.charger(candidat, demande.cvId());
-		JsonNode reponse = demander(cv, offre);
+		LocalDate dateCalcul = LocalDate.now();
+		var grille = grilles.obtenir(candidat, offre.texte(), () -> GrilleOffre.verifier(
+				demander(PromptAnalyseCv.EXTRACTION, PromptAnalyseCv.extraction(json, cv.langue(), offre.texte())),
+				offre.texte()));
 		TexteCv texte = new TexteCv(cv.contenu());
-		var verification = VerificationAnalyse.verifierExigences(reponse, texte, cv.langue());
-		var exigences = verification.exigences();
-		var reecritures = VerificationAnalyse.verifierReecritures(reponse, cv, texte);
+		var evaluation = new EvaluationExigences(cv.contenu(), texte, dateCalcul);
+		var evaluees = IntStream.range(0, grille.size()).mapToObj(i -> evaluation.evaluer(i, grille.get(i))).toList();
 		var ats = LectureAts.lire(cv, texte);
-		var details = CalculScore.calculer(exigences, verification.motsCles(), ats, offre.intitule());
-		Resultat resultat = new Resultat(
-				VerificationAnalyse.texte(reponse, "resume"), VerificationAnalyse.liste(reponse.path("pointsForts")),
-				VerificationAnalyse.liste(reponse.path("manques")), exigences, verification.motsCles(),
-				VerificationAnalyse.verifierActions(reponse, exigences, reecritures), reecritures,
-				VerificationAnalyse.verifierQuestions(reponse, exigences), ats, details);
+		var details = CalculScore.calculer(evaluees, grille, ats, offre.intitule(), cv.contenu());
+		var plan = VerificationAnalyse.calculerActions(evaluees, grille);
+		JsonNode reponse = demander(PromptAnalyseCv.REDACTION, PromptAnalyseCv.redaction(json, cv, offre, evaluees, grille, plan));
+		var exigences = VerificationAnalyse.redigerExigences(reponse, evaluees, cv.langue());
+		Resultat resultat = new Resultat(VerificationAnalyse.texte(reponse, "resume"),
+				VerificationAnalyse.pointsForts(exigences), VerificationAnalyse.manques(exigences), exigences,
+				motsCles(exigences), VerificationAnalyse.redigerActions(reponse, plan, exigences, cv.langue()),
+				VerificationAnalyse.verifierReecritures(reponse, cv, texte, exigences),
+				VerificationAnalyse.verifierQuestions(reponse, exigences), ats, details, dateCalcul);
 		return analyses.enregistrer(new AnalyseCv(candidat, cv, offre, resultat, json)).restituer(json);
 	}
 
@@ -75,8 +88,18 @@ class AnalyseService {
 		}
 	}
 
-	private JsonNode demander(Instantane cv, OffreDemandee offre) {
-		String reponse = assistant.generer(PromptAnalyseCv.CONSIGNES, PromptAnalyseCv.demande(json, cv, offre));
+	private static List<MotCle> motsCles(List<Exigence> exigences) {
+		Map<String, MotCle> mots = new LinkedHashMap<>();
+		for (Exigence e : exigences) {
+			for (String terme : e.termesOffre()) {
+				mots.putIfAbsent(terme, new MotCle(terme, !e.termesAbsents().contains(terme)));
+			}
+		}
+		return List.copyOf(mots.values());
+	}
+
+	private JsonNode demander(String consignes, String demande) {
+		String reponse = assistant.generer(consignes, demande);
 		if (reponse == null) {
 			throw VerificationAnalyse.reponseIllisible();
 		}

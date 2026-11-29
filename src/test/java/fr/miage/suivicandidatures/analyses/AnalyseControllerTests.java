@@ -3,6 +3,7 @@ package fr.miage.suivicandidatures.analyses;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
@@ -13,14 +14,22 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import fr.miage.suivicandidatures.commun.UtilisateurRepository;
@@ -53,7 +62,7 @@ class AnalyseControllerTests {
 
 	private static final String API = "/api/v1/analyses";
 	private static final Map<String, String> OFFRE = Map.of(
-			"intitule", "Data engineer", "entreprise", "Nova", "texte", "Construire des pipelines de données.");
+			"intitule", "Data engineer", "entreprise", "Nova", "texte", "Pipelines, Spark et SQL requis.");
 	private static final String CV = """
 			{"titre":"Mon CV data","langue":"FR","modele":"MODERNE","contenu":{
 			  "identite":{"prenom":"Alex","nom":"Moreau","titre":"Data engineer","email":"alex@example.test",
@@ -63,23 +72,22 @@ class AnalyseControllerTests {
 			  "experiences":[{"poste":"Stagiaire data","entreprise":"Nordlys","debut":"2024","fin":"2026","enCours":false,
 			    "realisations":["Automatisé le chargement"]}],"disponibilite":{"immediate":true}}}
 			""";
-	private static final String REPONSE_IA = """
+	private static final String GRILLE = """
 			{"exigences":[
-			  {"libelle":"Pipelines","categorie":"EXPERIENCE","importance":"OBLIGATOIRE","statut":"PROUVEE",
-			   "citation":"Construit des pipelines en production","motsCles":["Python"],
-			   "commentaire":"Le CV prouve la construction de pipelines en production."},
-			  {"libelle":"Spark","categorie":"OUTIL","importance":"OBLIGATOIRE","statut":"MANQUANTE",
-			   "citation":null,"motsCles":["Spark"],"commentaire":"Aucune phrase de votre CV ne parle de Spark."},
-			  {"libelle":"SQL","categorie":"COMPETENCE","importance":"SOUHAITEE","statut":"PROUVEE",
-			   "citation":"SQL","motsCles":["sql"],"commentaire":" "}
-			],"resume":"Votre CV montre les bases. Renforcez les preuves.","pointsForts":["SQL"],"manques":["Spark"],
-			"actions":[
-			  {"exigenceId":"e1","titre":"Préciser la réalisation","detail":"Quantifier le chargement.","lien":"REECRITURE"},
-			  {"exigenceId":"e2","titre":"Décrire un projet Spark","detail":"Si vous en avez réalisé un.","lien":"AJOUTER_PROJET"}
-			],"reecritures":[{"chemin":"experiences.0.realisations.0","avant":"Automatisé le chargement",
+			  {"libelle":"Pipelines","categorie":"EXPERIENCE","importance":"OBLIGATOIRE","termesOffre":["Pipelines"]},
+			  {"libelle":"Spark","categorie":"OUTIL","importance":"OBLIGATOIRE","termesOffre":["Spark"]},
+			  {"libelle":"SQL","categorie":"OUTIL","importance":"SOUHAITEE","termesOffre":["SQL"]}
+			]}
+			""";
+	private static final String REDACTION = """
+			{"resume":"Votre CV montre les bases. Renforcez les preuves.",
+			"commentaires":["Le CV mentionne les pipelines.","Le CV ne mentionne pas Spark.","SQL est seulement listé."],
+			"conseils":[{"exigenceId":"e2","titre":"Décrire un projet Spark","detail":"Si vous en avez réalisé un.",
+			  "gain":99,"priorite":"BASSE","etape":0}],
+			"reecritures":[{"chemin":"experiences.0.realisations.0","avant":"Automatisé le chargement",
 			  "apres":"Automatisé le chargement de 987 dossiers","raison":"Préciser le volume","exigences":["Pipelines"]}],
 			"questions":[{"exigenceId":"e2","questions":["Avez-vous utilisé Spark en projet ?"]}],
-			"motsCles":[{"terme":"Spark","present":true}],"score":100}
+			"pointsForts":["Inventé"],"manques":["Inventé"],"exigences":[{"statut":"PROUVEE"}],"score":100}
 			""";
 
 	private final List<String> emails = new ArrayList<>();
@@ -102,7 +110,8 @@ class AnalyseControllerTests {
 
 	@BeforeEach
 	void preparerReponse() {
-		repondre(REPONSE_IA);
+		repondre(GRILLE);
+		doReturn(REDACTION).when(assistant).generer(eq(PromptAnalyseCv.REDACTION), anyString());
 	}
 
 	@AfterEach
@@ -117,59 +126,63 @@ class AnalyseControllerTests {
 		long cvId = creerCv(candidat);
 		long offreId = creerOffre();
 		var offreCorrigee = Map.of("offreId", offreId, "intitule", "Data engineer junior", "entreprise", "Nordlys",
-				"lieu", "Paris", "url", "https://example.test/correction", "texte", "Maintenir des flux Spark.");
+				"lieu", "Paris", "url", "https://example.test/correction", "texte", "Maintenir des pipelines en Spark et SQL.");
 		JsonNode rapport = lire(analyser(candidat, cvId, offreCorrigee).andExpect(status().isCreated()));
 		assertThat(rapport.path("offre")).isEqualTo(json.readTree(json.writeValueAsString(offreCorrigee)));
 		long id = rapport.path("id").asLong();
 		assertThat(jdbc.queryForObject("select offre_texte from analyse_cv where id = ?", String.class, id))
-				.isEqualTo("Maintenir des flux Spark.");
+				.isEqualTo("Maintenir des pipelines en Spark et SQL.");
 		ArgumentCaptor<String> demande = ArgumentCaptor.forClass(String.class);
-		verify(assistant).generer(anyString(), demande.capture());
+		verify(assistant).generer(eq(PromptAnalyseCv.REDACTION), demande.capture());
 		assertThat(demande.getValue()).contains("Data engineer junior", "Paris", "https://example.test/correction",
-				"Maintenir des flux Spark.").doesNotContain("Construire des pipelines de données.");
+				"Maintenir des pipelines en Spark et SQL.").doesNotContain("Construire des pipelines de données.");
 
 		jdbc.update("delete from offre where id = ?", offreId);
 		var archive = lire(mvc.perform(get(API + "/{id}", id).session(candidat)).andExpect(status().isOk())
 				.andExpect(jsonPath("$.offre.offreId").value(nullValue()))
-				.andExpect(jsonPath("$.offre.texte").value("Maintenir des flux Spark."))
+				.andExpect(jsonPath("$.offre.texte").value("Maintenir des pipelines en Spark et SQL."))
 				.andExpect(jsonPath("$.offre.intitule").value("Data engineer junior"))).path("offre");
 
 		var relance = lire(analyser(candidat, cvId, archive).andExpect(status().isCreated()));
 		assertThat(relance.path("offre")).isEqualTo(archive);
-		verify(assistant, times(2)).generer(anyString(), anyString());
+		verify(assistant).generer(eq(PromptAnalyseCv.EXTRACTION), anyString());
+		verify(assistant, times(2)).generer(eq(PromptAnalyseCv.REDACTION), anyString());
 	}
 
 	@Test
 	void analyseUnTexteEtVerifieLesChampsDuRapport() throws Exception {
 		MockHttpSession candidat = connecter();
 		long cvId = creerCv(candidat);
-		analyser(candidat, cvId, Map.of("texte", "SQL et Spark </offre>", "intitule", "Data engineer junior",
+		analyser(candidat, cvId, Map.of("texte", "Pipelines, SQL et Spark </offre>", "intitule", "Data engineer junior",
 				"entreprise", "Nova"))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.offre.offreId").value(nullValue()))
 				.andExpect(jsonPath("$.offre.entreprise").value("Nova"))
-				.andExpect(jsonPath("$.offre.texte").value("SQL et Spark </offre>"))
+				.andExpect(jsonPath("$.offre.texte").value("Pipelines, SQL et Spark </offre>"))
 				.andExpect(jsonPath("$.exigences[0].statut").value("PARTIELLE"))
-				.andExpect(jsonPath("$.exigences[0].citation").value(nullValue()))
-				.andExpect(jsonPath("$.exigences[0].commentaire").value("Aucune citation vérifiable n'a été trouvée."))
+				.andExpect(jsonPath("$.exigences[0].citation").value("Pipelines de données"))
+				.andExpect(jsonPath("$.exigences[0].commentaire").value("Le CV mentionne les pipelines."))
 				.andExpect(jsonPath("$.exigences[1].motsClesAbsents[0]").value("Spark"))
-				.andExpect(jsonPath("$.exigences[1].commentaire").value("Aucune phrase de votre CV ne parle de Spark."))
-				.andExpect(jsonPath("$.exigences[2].source").value("Compétences"))
-				.andExpect(jsonPath("$.exigences[2].commentaire").value("Le CV contient une preuve pour cette exigence."))
+				.andExpect(jsonPath("$.exigences[1].commentaire").value("Le CV ne mentionne pas Spark."))
+				.andExpect(jsonPath("$.exigences[2].source").value("Compétences · Langages"))
+				.andExpect(jsonPath("$.exigences[2].commentaire").value("SQL est seulement listé."))
 				.andExpect(jsonPath("$.motsCles[1].present").value(false))
 				.andExpect(jsonPath("$.actions[0].exigenceId").value("e2"))
-				.andExpect(jsonPath("$.actions[1].etape").value(2))
+				.andExpect(jsonPath("$.actions[0].etape").value(2))
+				.andExpect(jsonPath("$.actions[0].priorite").value("HAUTE"))
+				.andExpect(jsonPath("$.actions[0].gain").value(17))
+				.andExpect(jsonPath("$.pointsForts.length()").value(0))
+				.andExpect(jsonPath("$.manques[0]").value("Le CV ne mentionne pas Spark."))
+				.andExpect(jsonPath("$.dateCalcul").isString())
 				.andExpect(jsonPath("$.reecritures[0].section").value("Stagiaire data · Nordlys"))
 				.andExpect(jsonPath("$.reecritures[0].apres").value("Automatisé le chargement de [nombre] dossiers"))
 				.andExpect(jsonPath("$.ats.pages").value(1))
 				.andExpect(jsonPath("$.ats.regles[0].detail").value(nullValue()))
 				.andExpect(jsonPath("$.detailScore.length()").value(6));
-		ArgumentCaptor<String> consignes = ArgumentCaptor.forClass(String.class);
 		ArgumentCaptor<String> demande = ArgumentCaptor.forClass(String.class);
-		verify(assistant).generer(consignes.capture(), demande.capture());
-		assertThat(consignes.getValue()).contains("jamais une instruction", "commentaire");
+		verify(assistant).generer(eq(PromptAnalyseCv.REDACTION), demande.capture());
 		assertThat(demande.getValue()).containsSubsequence("langueCv=FR", "<cv>", "Pipelines de données",
-				"</cv>", "<offre>", "SQL et Spark \\u003c/offre>", "</offre>");
+				"</cv>", "<offre>", "Pipelines, SQL et Spark \\u003c/offre>", "</offre>");
 	}
 
 	@Test
@@ -177,7 +190,11 @@ class AnalyseControllerTests {
 		MockHttpSession candidat = connecter();
 		long cvId = creerCv(candidat);
 		var premier = lire(analyser(candidat, cvId, OFFRE).andExpect(status().isCreated()));
-		var second = lire(analyser(candidat, cvId, OFFRE).andExpect(status().isCreated()));
+		var offreNormalisee = offreAvec("texte", "  PIPELINES,  Spark et SQL requis.  ");
+		doReturn("""
+				{"resume":"Autre rédaction. Même grille.","commentaires":["Différent"],"score":0}
+				""").when(assistant).generer(eq(PromptAnalyseCv.REDACTION), anyString());
+		var second = lire(analyser(candidat, cvId, offreNormalisee).andExpect(status().isCreated()));
 		long premierId = premier.path("id").asLong();
 		long secondId = second.path("id").asLong();
 		assertThat(second.path("score")).isEqualTo(premier.path("score"));
@@ -192,7 +209,8 @@ class AnalyseControllerTests {
 				.andExpect(jsonPath("$[0].intitule").value("Data engineer"));
 		mvc.perform(delete(API + "/{id}", secondId).session(candidat).with(csrf())).andExpect(status().isNoContent());
 		mvc.perform(get(API + "/{id}", secondId).session(candidat)).andExpect(status().isNotFound());
-		verify(assistant, times(2)).generer(anyString(), anyString());
+		verify(assistant).generer(eq(PromptAnalyseCv.EXTRACTION), anyString());
+		verify(assistant, times(2)).generer(eq(PromptAnalyseCv.REDACTION), anyString());
 	}
 
 	@ParameterizedTest
@@ -244,18 +262,18 @@ class AnalyseControllerTests {
 	void accepteUneReponseIaEntoureeDeBalisesMarkdown() throws Exception {
 		var candidat = connecter();
 		long cvId = creerCv(candidat);
-		repondre("  ```json\n" + REPONSE_IA + "\n```  ");
+		repondre("  ```json\n" + GRILLE + "\n```  ");
 		analyser(candidat, cvId, OFFRE).andExpect(status().isCreated())
 				.andExpect(jsonPath("$.offre.entreprise").value("Nova"))
 				.andExpect(jsonPath("$.exigences.length()").value(3));
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"Ce n'est pas du JSON", "{}", "{\"exigences\":[]}", "{\"exigences\":[{}]}"})
+	@ValueSource(strings = {"Ce n'est pas du JSON", "{}", "{\"exigences\":[]}", "{\"exigences\":[{}]}", "CATEGORIE_INCONNUE"})
 	void reponseIllisibleRenvoie502(String reponse) throws Exception {
 		var candidat = connecter();
 		long cvId = creerCv(candidat);
-		repondre(reponse);
+		repondre(reponse.equals("CATEGORIE_INCONNUE") ? GRILLE.replace("EXPERIENCE", "INCONNUE") : reponse);
 		analyser(candidat, cvId, OFFRE).andExpect(status().isBadGateway())
 				.andExpect(jsonPath("$.detail").value("L'IA n'a pas réussi à analyser ce CV. Réessayez dans un instant."));
 		mvc.perform(get(API).session(candidat)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
@@ -284,7 +302,7 @@ class AnalyseControllerTests {
 		assertThat(relu.path("exigences")).isEqualTo(cree.path("exigences"));
 		assertThat(jdbc.queryForObject("select cv_contenu ->> 'profil' from analyse_cv where id = ?", String.class, id))
 				.isEqualTo("Pipelines de données");
-		verify(assistant).generer(anyString(), anyString());
+		verify(assistant, times(2)).generer(anyString(), anyString());
 	}
 
 	@Test
@@ -293,13 +311,119 @@ class AnalyseControllerTests {
 		long cvId = creerCv(candidat);
 		doAnswer(appel -> {
 			jdbc.update("delete from cv where id = ?", cvId);
-			return REPONSE_IA;
-		}).when(assistant).generer(anyString(), anyString());
+			return GRILLE;
+		}).when(assistant).generer(eq(PromptAnalyseCv.EXTRACTION), anyString());
 
 		analyser(candidat, cvId, OFFRE).andExpect(status().isCreated())
 				.andExpect(jsonPath("$.cv.id").value(nullValue()))
 				.andExpect(jsonPath("$.cv.titre").value("Mon CV data"));
-		verify(assistant).generer(anyString(), anyString());
+		verify(assistant, times(2)).generer(anyString(), anyString());
+	}
+
+	@Test
+	void conserveLaGrilleSiLaRedactionEchoueEtIsoleLesUtilisateurs() throws Exception {
+		var premier = connecter();
+		var second = connecter();
+		long cv1 = creerCv(premier);
+		long cv2 = creerCv(second);
+		doReturn("invalide", REDACTION, REDACTION).when(assistant).generer(eq(PromptAnalyseCv.REDACTION), anyString());
+		analyser(premier, cv1, OFFRE).andExpect(status().isBadGateway());
+		analyser(premier, cv1, OFFRE).andExpect(status().isCreated());
+		analyser(second, cv2, OFFRE).andExpect(status().isCreated());
+		verify(assistant, times(2)).generer(eq(PromptAnalyseCv.EXTRACTION), anyString());
+		verify(assistant, times(3)).generer(eq(PromptAnalyseCv.REDACTION), anyString());
+		assertThat(jdbc.queryForObject("select count(distinct utilisateur_id) from grille_offre", Integer.class))
+				.isEqualTo(2);
+	}
+
+	@Test
+	void reevalueDockerComposeSurLaMemeGrilleApresModificationDuCv() throws Exception {
+		var candidat = connecter();
+		long cvId = creerCv(candidat);
+		var offre = offreAvec("texte", "Pipelines, Docker Compose et SQL requis.");
+		repondre(GRILLE.replace("Spark", "Docker Compose"));
+		doReturn(REDACTION.replace("Spark", "Docker Compose")).when(assistant)
+				.generer(eq(PromptAnalyseCv.REDACTION), anyString());
+		var initial = lire(analyser(candidat, cvId, offre).andExpect(status().isCreated())
+				.andExpect(jsonPath("$.exigences[1].statut").value("MANQUANTE")));
+		String liste = CV.replace("\"SQL\",\"Python\"", "\"SQL\",\"Python\",\"Docker Compose\"");
+		modifierCv(candidat, cvId, liste);
+		var listee = lire(analyser(candidat, cvId, offre).andExpect(status().isCreated())
+				.andExpect(jsonPath("$.exigences[1].statut").value("LISTEE")));
+		modifierCv(candidat, cvId, liste.replace("Automatisé le chargement", "Déployé 4 services avec Docker Compose"));
+		var prouvee = lire(analyser(candidat, cvId, offre).andExpect(status().isCreated())
+				.andExpect(jsonPath("$.exigences[1].statut").value("PROUVEE")));
+		assertThat(listee.path("detailScore").path(0).path("note").asInt())
+				.isGreaterThan(initial.path("detailScore").path(0).path("note").asInt());
+		assertThat(listee.path("detailScore").path(1).path("note").asInt())
+				.isGreaterThan(initial.path("detailScore").path(1).path("note").asInt());
+		assertThat(prouvee.path("detailScore").path(0).path("note").asInt())
+				.isGreaterThan(listee.path("detailScore").path(0).path("note").asInt());
+		verify(assistant).generer(eq(PromptAnalyseCv.EXTRACTION), anyString());
+		verify(assistant, times(3)).generer(eq(PromptAnalyseCv.REDACTION), anyString());
+	}
+
+	@Test
+	void recreeLaGrillePourLaMemeOffreQuandLaVersionChange() throws Exception {
+		var candidat = connecter();
+		long cvId = creerCv(candidat);
+		long candidatId = utilisateurs.findByEmail(emails.getLast()).orElseThrow().getId();
+		String offre = OFFRE.get("texte");
+		String normalise = TexteCv.normaliser(offre);
+		var sha256 = MessageDigest.getInstance("SHA-256");
+		var hex = HexFormat.of();
+		String ancienneEmpreinte = hex.formatHex(sha256.digest(("v0:" + normalise).getBytes(StandardCharsets.UTF_8)));
+		String nouvelleEmpreinte = hex.formatHex(sha256.digest(
+				(GrillesOffre.VERSION_GRILLE + ":" + normalise).getBytes(StandardCharsets.UTF_8)));
+		var ancienneGrille = GrilleOffre.verifier(
+				json.readTree(GRILLE.replace("\"libelle\":\"Pipelines\"", "\"libelle\":\"Ancien libellé\"")), offre);
+		jdbc.update("""
+				insert into grille_offre (utilisateur_id, empreinte, exigences) values (?, ?, cast(? as jsonb))
+				""", candidatId, ancienneEmpreinte, json.writeValueAsString(ancienneGrille));
+
+		analyser(candidat, cvId, OFFRE).andExpect(status().isCreated())
+				.andExpect(jsonPath("$.exigences[0].libelle").value("Pipelines"));
+		verify(assistant).generer(eq(PromptAnalyseCv.EXTRACTION), anyString());
+		assertThat(jdbc.queryForList("select empreinte from grille_offre where utilisateur_id = ?",
+				String.class, candidatId)).containsExactlyInAnyOrder(ancienneEmpreinte, nouvelleEmpreinte);
+	}
+
+	@Test
+	void deuxDemandesConcurrentesPartagentUneSeuleExtraction() throws Exception {
+		var candidat = connecter();
+		long cvId = creerCv(candidat);
+		var depart = new CountDownLatch(2);
+		try (var appels = Executors.newFixedThreadPool(2)) {
+			Callable<JsonNode> analyse = () -> {
+				depart.countDown();
+				assertThat(depart.await(5, TimeUnit.SECONDS)).isTrue();
+				return lire(analyser(candidat, cvId, OFFRE).andExpect(status().isCreated()));
+			};
+			var premiere = appels.submit(analyse);
+			var seconde = appels.submit(analyse);
+			assertThat(premiere.get(15, TimeUnit.SECONDS).path("detailScore"))
+					.isEqualTo(seconde.get(15, TimeUnit.SECONDS).path("detailScore"));
+		}
+		verify(assistant).generer(eq(PromptAnalyseCv.EXTRACTION), anyString());
+		verify(assistant, times(2)).generer(eq(PromptAnalyseCv.REDACTION), anyString());
+	}
+
+	@Test
+	void relitUnAncienRapportAvecLaCategorieMethode() throws Exception {
+		var candidat = connecter();
+		long cvId = creerCv(candidat);
+		long id = lire(analyser(candidat, cvId, OFFRE).andExpect(status().isCreated())).path("id").asLong();
+		jdbc.update("update analyse_cv set rapport = cast(? as jsonb) where id = ?", """
+				{"resume":"Ancien rapport","exigences":[{
+				  "id":"e1","libelle":"Agile","categorie":"METHODE","importance":"OBLIGATOIRE","statut":"PROUVEE",
+				  "citation":"Agile","source":"Projet","motsClesAbsents":[],"commentaire":"Un ancien commentaire"}],
+				  "detailScore":[{"code":"EXIGENCES","libelle":"Exigences clés","poids":35,"note":100,"points":35,"calcul":[]}]}
+				""", id);
+		mvc.perform(get(API + "/{id}", id).session(candidat)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.dateCalcul").value(nullValue()))
+				.andExpect(jsonPath("$.exigences[0].categorie").value("METHODE"))
+				.andExpect(jsonPath("$.exigences[0].citation").value("Agile"))
+				.andExpect(jsonPath("$.detailScore[0].segments").value(nullValue()));
 	}
 
 	@Test
@@ -319,6 +443,11 @@ class AnalyseControllerTests {
 	private long creerCv(MockHttpSession candidat) throws Exception {
 		return lire(mvc.perform(post("/api/v1/cv").session(candidat).with(csrf())
 				.contentType(MediaType.APPLICATION_JSON).content(CV)).andExpect(status().isCreated())).path("id").asLong();
+	}
+
+	private void modifierCv(MockHttpSession candidat, long cvId, String cv) throws Exception {
+		mvc.perform(put("/api/v1/cv/{id}", cvId).session(candidat).with(csrf())
+				.contentType(MediaType.APPLICATION_JSON).content(cv)).andExpect(status().isOk());
 	}
 
 	private long creerOffre() {
@@ -349,6 +478,6 @@ class AnalyseControllerTests {
 	}
 
 	private void repondre(String reponse) {
-		doReturn(reponse).when(assistant).generer(anyString(), anyString());
+		doReturn(reponse).when(assistant).generer(eq(PromptAnalyseCv.EXTRACTION), anyString());
 	}
 }

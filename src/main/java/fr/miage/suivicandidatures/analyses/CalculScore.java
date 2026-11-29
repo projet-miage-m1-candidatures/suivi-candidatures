@@ -1,44 +1,46 @@
 package fr.miage.suivicandidatures.analyses;
 
-import java.util.HashSet;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Locale;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Ats;
+import fr.miage.suivicandidatures.analyses.RapportAnalyse.Categorie;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Critere;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Exigence;
+import fr.miage.suivicandidatures.analyses.RapportAnalyse.Gravite;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Importance;
-import fr.miage.suivicandidatures.analyses.RapportAnalyse.MotCle;
+import fr.miage.suivicandidatures.analyses.RapportAnalyse.Ligne;
+import fr.miage.suivicandidatures.analyses.RapportAnalyse.LigneCalcul;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Niveau;
-import fr.miage.suivicandidatures.analyses.RapportAnalyse.Regle;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Statut;
+import tools.jackson.databind.JsonNode;
 
 final class CalculScore {
 
 	private static final int POIDS_EXIGENCES = 35;
 	private static final int POIDS_ATOUTS = 10;
-	private static final Pattern NOMBRE = Pattern.compile("\\p{Nd}");
+	private static final int OBJECTIF_RESULTATS = 40;
+	private static final Pattern NOMBRE = Pattern.compile("\\p{Nd}+(?:[,.]\\p{Nd}+)?");
+	private static final Pattern ANNEE = Pattern.compile("(?:19[5-9]\\d|20\\d{2})");
+	private static final Set<String> MOTS_INTITULE_IGNORES = Set.of("alternance", "apprentissage", "stage",
+			"stagiaire", "intern", "internship", "cdi", "cdd", "freelance", "junior", "senior");
 
 	private CalculScore() {}
 
-	static List<Critere> calculer(List<Exigence> exigences, List<MotCle> motsCles, Ats ats, String intitule) {
-		long presents = motsCles.stream().filter(MotCle::present).count();
-		long respectees = ats.regles().stream().filter(Regle::respectee).count();
-		List<String> realisations = ats.experiences().stream().flatMap(e -> e.realisations().stream()).toList();
-		long chiffrees = realisations.stream().filter(texte -> NOMBRE.matcher(texte).find()).count();
-		int noteRealisations = realisations.isEmpty() ? 0 : Math.min(100, ratio(chiffrees * 2, realisations.size()));
+	static List<Critere> calculer(List<Exigence> exigences, List<GrilleOffre.Exigence> grille, Ats ats,
+			String intitule, JsonNode cv) {
 		return List.of(
-				exigences("EXIGENCES", "Exigences clés", POIDS_EXIGENCES, compte(exigences, Importance.OBLIGATOIRE)),
-				proportion("MOTS_CLES", "Mots-clés exacts", 20, presents, motsCles.size(),
-						quantite(presents, "mot-clé présent", "mots-clés présents")),
-				proportion("ATS", "Lisibilité ATS", 15, respectees, ats.regles().size(),
-						quantite(respectees, "règle respectée", "règles respectées")),
-				intitule(ats.fiche().titre(), intitule),
-				critere("RESULTATS", "Résultats mesurables", 10, noteRealisations,
-						List.of(quantite(chiffrees, "réalisation chiffrée", "réalisations chiffrées")
-								+ " sur " + realisations.size(), "Objectif : 50 %")),
-				exigences("ATOUTS", "Atouts", POIDS_ATOUTS, compte(exigences, Importance.SOUHAITEE)));
+				exigences("EXIGENCES", "Exigences clés", POIDS_EXIGENCES, exigences, Importance.OBLIGATOIRE),
+				motsCles(exigences, grille), ats(ats), intitule(ats.fiche().titre(), intitule),
+				resultats(ats, cv),
+				exigences("ATOUTS", "Atouts", POIDS_ATOUTS, exigences, Importance.SOUHAITEE));
 	}
 
 	static int total(List<Critere> details) {
@@ -53,73 +55,172 @@ final class CalculScore {
 	}
 
 	static int gain(List<Exigence> exigences, Exigence cible) {
-		Bilan bilan = compte(exigences, cible.importance());
+		List<Statut> statuts = statuts(exigences, cible.importance());
+		long total = statuts.size() * 4L;
+		long unites = statuts.stream().mapToInt(CalculScore::quarts).sum();
 		int poids = cible.importance() == Importance.OBLIGATOIRE ? POIDS_EXIGENCES : POIDS_ATOUTS;
-		int bonus = 2 - valeurDoublee(cible.statut());
-		return points(ratio(bilan.valeurDoublee() + bonus, 2 * bilan.total()), poids) - points(bilan.note(), poids);
+		return points(ratio(unites + 4 - quarts(cible.statut()), total), poids) - points(ratio(unites, total), poids);
 	}
 
-	private static Bilan compte(List<Exigence> exigences, Importance importance) {
-		int prouvees = 0;
-		int partielles = 0;
-		int manquantes = 0;
-		for (Exigence exigence : exigences) {
-			if (exigence.importance() == importance) {
-				switch (exigence.statut()) {
-					case PROUVEE -> prouvees++;
-					case PARTIELLE -> partielles++;
-					case MANQUANTE -> manquantes++;
-				}
-			}
-		}
-		return new Bilan(prouvees, partielles, manquantes);
+	private static List<Statut> statuts(List<Exigence> exigences, Importance importance) {
+		return exigences.stream().filter(e -> e.importance() == importance).map(Exigence::statut).sorted().toList();
 	}
 
-	private static int valeurDoublee(Statut statut) {
+	private static int quarts(Statut statut) {
 		return switch (statut) {
-			case PROUVEE -> 2;
-			case PARTIELLE -> 1;
+			case PROUVEE -> 4;
+			case PARTIELLE -> 2;
+			case LISTEE -> 1;
 			case MANQUANTE -> 0;
 		};
 	}
 
-	private static Critere exigences(String code, String libelle, int poids, Bilan bilan) {
-		if (bilan.total() == 0) {
-			return critere(code, libelle, poids, bilan.note(), List.of("Aucune exigence à évaluer"));
+	private static Critere exigences(String code, String libelle, int poids, List<Exigence> exigences, Importance importance) {
+		List<Statut> statuts = statuts(exigences, importance);
+		List<Ligne> legende = new ArrayList<>();
+		List<LigneCalcul> lignes = new ArrayList<>();
+		for (Statut statut : Statut.values()) {
+			int nombre = (int) statuts.stream().filter(statut::equals).count();
+			if (nombre > 0) {
+				String nom = switch (statut) {
+					case PROUVEE -> "Prouvées";
+					case PARTIELLE -> "Partielles";
+					case LISTEE -> "Seulement listées";
+					case MANQUANTE -> "Manquantes";
+				};
+				legende.add(new Ligne(statut.name(), nombre, nom));
+				lignes.add(ligne(nom, nombre, quarts(statut) / 4.0));
+			}
 		}
-		String valeur = bilan.valeurDoublee() / 2 + (bilan.valeurDoublee() % 2 == 0 ? "" : ",5");
-		String calcul = quantite(bilan.prouvees(), "prouvée", "prouvées") + " × 1 + "
-				+ quantite(bilan.partielles(), "partielle", "partielles") + " × 0,5 + "
-				+ quantite(bilan.manquantes(), "manquante", "manquantes") + " × 0";
-		return critere(code, libelle, poids, bilan.note(), List.of(calcul, valeur + " sur " + bilan.total()));
+		int unites = statuts.stream().mapToInt(CalculScore::quarts).sum();
+		String total = statuts.isEmpty() ? "Aucune exigence à évaluer"
+				: decimal(unites / 4.0) + " sur " + statuts.size() + " exigences";
+		return critere(code, libelle, poids, ratio(unites, statuts.size() * 4L),
+				statuts.stream().map(Statut::name).toList(), legende, lignes, total, List.of(), null);
 	}
 
-	private static Critere proportion(String code, String libelle, int poids, long nombre, long total, String libelleNombre) {
-		String calcul = total == 0 ? "Aucun élément à évaluer" : libelleNombre + " sur " + total;
-		return critere(code, libelle, poids, ratio(nombre, total), List.of(calcul));
+	private static Critere motsCles(List<Exigence> exigences, List<GrilleOffre.Exigence> grille) {
+		int obligatoiresTrouves = 0;
+		int souhaitesTrouves = 0;
+		int poidsTotal = 0;
+		List<Boolean> trouves = new ArrayList<>();
+		List<String> absents = new ArrayList<>();
+		for (int i = 0; i < exigences.size(); i++) {
+			Exigence e = exigences.get(i);
+			if (e.termesOffre().isEmpty() || e.categorie() == Categorie.LANGUE || grille.get(i).permis() != null) {
+				continue;
+			}
+			boolean obligatoire = e.importance() == Importance.OBLIGATOIRE;
+			boolean trouve = e.termesAbsents().size() < e.termesOffre().size();
+			poidsTotal += obligatoire ? 2 : 1;
+			if (trouve) {
+				if (obligatoire) {
+					obligatoiresTrouves++;
+				} else {
+					souhaitesTrouves++;
+				}
+			}
+			trouves.add(trouve);
+			absents.addAll(e.termesAbsents());
+		}
+		int poidsTrouves = 2 * obligatoiresTrouves + souhaitesTrouves;
+		List<LigneCalcul> lignes = Stream.of(ligne("Exigences clés trouvées", obligatoiresTrouves, 2),
+				ligne("Atouts trouvés", souhaitesTrouves, 1)).filter(l -> !l.nombre().equals("0")).toList();
+		String total = poidsTotal == 0 ? "Aucun mot-clé à évaluer" : poidsTrouves + " sur " + poidsTotal + " (pondérés)";
+		return binaire("MOTS_CLES", "Mots-clés exacts", 20, ratio(poidsTrouves, poidsTotal),
+				trouves, "Trouvés", "Absents", total, absents.stream().distinct().toList(), null, lignes);
 	}
 
-	private static String quantite(long nombre, String singulier, String pluriel) {
-		return nombre + " " + (nombre > 1 ? pluriel : singulier);
+	private static Critere ats(Ats ats) {
+		long bloquants = ats.problemes().stream().filter(p -> p.gravite() == Gravite.BLOQUANT).count();
+		long genants = ats.problemes().stream().filter(p -> p.gravite() == Gravite.GENANT).count();
+		List<LigneCalcul> lignes = new ArrayList<>();
+		lignes.add(ligne("Note de départ", 100, 1));
+		if (bloquants > 0) {
+			lignes.add(ligne("Problèmes bloquants", bloquants, -30));
+		}
+		if (genants > 0) {
+			lignes.add(ligne("Problèmes gênants", genants, -15));
+		}
+		int note = (int) Math.max(0, 100 - 30 * bloquants - 15 * genants);
+		return critere("ATS", "Lisibilité ATS", 15, note, List.of(), List.of(), lignes, note + " sur 100",
+				ats.problemes().stream().map(RapportAnalyse.Probleme::titre).toList(), null);
 	}
 
 	private static Critere intitule(String titreCv, String offre) {
-		String titre = titreCv == null ? "" : TexteCv.normaliser(titreCv);
-		Set<String> motsOffre = new HashSet<>(TexteCv.mots(offre));
-		Set<String> communs = new HashSet<>(TexteCv.mots(titre));
-		communs.retainAll(motsOffre);
-		int note = titre.contains(TexteCv.normaliser(offre)) ? 100
-				: !motsOffre.isEmpty() && communs.size() * 2 >= motsOffre.size() ? 50 : 0;
-		return critere("INTITULE", "Intitulé du poste", 10, note, List.of(note == 100
-				? "L'intitulé complet figure dans le titre du CV"
-				: quantite(communs.size(), "mot de l'intitulé repris", "mots de l'intitulé repris") + " sur " + motsOffre.size()));
+		String titre = titreCv == null ? "" : titreCv;
+		List<String> mots = RechercheTerme.mots(offre).stream().filter(mot -> {
+			String normalise = RechercheTerme.normaliser(mot);
+			return normalise.length() > 2 && !MOTS_INTITULE_IGNORES.contains(normalise);
+		}).distinct().toList();
+		List<Boolean> trouves = mots.stream().map(mot -> new RechercheTerme(mot).trouve(titre)).toList();
+		long nombre = trouves.stream().filter(Boolean::booleanValue).count();
+		boolean complet = new RechercheTerme(offre).trouve(titre);
+		List<String> details = new ArrayList<>();
+		if (complet) {
+			details.add("L’intitulé complet figure dans le titre du CV");
+		}
+		for (int i = 0; i < mots.size(); i++) {
+			details.add(RechercheTerme.normaliser(mots.get(i)) + (trouves.get(i) ? " (repris)" : " (absent)"));
+		}
+		int note = complet ? 100 : mots.isEmpty() ? 0 : ratio(nombre, mots.size());
+		String total = nombre + " sur " + mots.size() + " mots de l’intitulé";
+		return binaire("INTITULE", "Intitulé du poste", 10, note, trouves, "Repris", "Absents", total, details, null,
+				lignesBinaires("Repris", "Absents", nombre, mots.size()));
 	}
 
-	private static Critere critere(String code, String libelle, int poids, int note, List<String> calcul) {
+	private static Critere resultats(Ats ats, JsonNode cv) {
+		List<String> unites = Stream.concat(ats.experiences().stream().flatMap(e -> e.realisations().stream()),
+				cv.path("projets").valueStream().map(p -> VerificationAnalyse.texte(p, "description")))
+				.filter(Predicate.not(String::isBlank)).toList();
+		List<Boolean> chiffrees = unites.stream().map(unite -> NOMBRE.matcher(unite).results()
+				.anyMatch(n -> !ANNEE.matcher(n.group()).matches())).toList();
+		long nombre = chiffrees.stream().filter(Boolean::booleanValue).count();
+		int note = unites.isEmpty() ? 0 : Math.min(100, ratio(100 * nombre, OBJECTIF_RESULTATS * (long) unites.size()));
+		String total = unites.isEmpty() ? "Aucune réalisation ni projet à évaluer"
+				: nombre + " sur " + unites.size() + " unités chiffrées";
+		return binaire("RESULTATS", "Résultats mesurables", 10, note, chiffrees, "Chiffrées", "Non chiffrées",
+				total, List.of("Objectif de résultats chiffrés : " + OBJECTIF_RESULTATS + " %"), OBJECTIF_RESULTATS,
+				lignesBinaires("Chiffrées", "Non chiffrées", nombre, unites.size()));
+	}
+
+	private static Critere binaire(String code, String libelle, int poids, int note, List<Boolean> unites,
+			String libellePositif, String libelleNegatif, String total, List<String> details, Integer objectif,
+			List<LigneCalcul> lignes) {
+		String negatif = objectif == null ? "MANQUANTE" : "VIDE";
+		List<String> segments = unites.stream().sorted(Comparator.reverseOrder())
+				.map(oui -> oui ? "PROUVEE" : negatif).toList();
+		int nombre = (int) unites.stream().filter(Boolean::booleanValue).count();
+		List<Ligne> legende = Stream.of(new Ligne("PROUVEE", nombre, libellePositif),
+				new Ligne(negatif, unites.size() - nombre, libelleNegatif)).filter(l -> l.nombre() > 0).toList();
+		return critere(code, libelle, poids, note, segments, legende, lignes, total, details, objectif);
+	}
+
+	private static List<LigneCalcul> lignesBinaires(String positif, String negatif, long nombre, int total) {
+		return Stream.of(ligne(positif, nombre, 1), ligne(negatif, total - nombre, 0))
+				.filter(l -> !l.nombre().equals("0")).toList();
+	}
+
+	private static Critere critere(String code, String libelle, int poids, int note, List<String> segments,
+			List<Ligne> legende, List<LigneCalcul> lignes, String total, List<String> details, Integer objectif) {
 		int points = points(note, poids);
-		List<String> lignes = java.util.stream.Stream.concat(calcul.stream(),
-				java.util.stream.Stream.of(note + " / 100 × " + poids + " % → " + quantite(points, "point", "points"))).toList();
-		return new Critere(code, libelle, poids, note, points, lignes);
+		List<String> calcul = new ArrayList<>();
+		for (LigneCalcul ligne : lignes) {
+			calcul.add(ligne.nombre() + " " + ligne.libelle().toLowerCase(Locale.ROOT) + " "
+					+ ligne.coefficient() + " = " + ligne.valeur());
+		}
+		calcul.add(total);
+		calcul.add(note + " / 100 × " + poids + " % → " + points + (points > 1 ? " points" : " point"));
+		return new Critere(code, libelle, poids, note, points, List.copyOf(calcul), segments, legende, lignes,
+				total, List.copyOf(details), objectif);
+	}
+
+	private static LigneCalcul ligne(String libelle, long nombre, double coefficient) {
+		return new LigneCalcul(libelle, Long.toString(nombre), "× " + decimal(coefficient), decimal(nombre * coefficient));
+	}
+
+	private static String decimal(double valeur) {
+		return BigDecimal.valueOf(valeur).stripTrailingZeros().toPlainString().replace('.', ',');
 	}
 
 	private static int ratio(long nombre, long total) {
@@ -128,19 +229,5 @@ final class CalculScore {
 
 	private static int points(int note, int poids) {
 		return (int) Math.round(note * poids / 100.0);
-	}
-
-	private record Bilan(int prouvees, int partielles, int manquantes) {
-		int total() {
-			return prouvees + partielles + manquantes;
-		}
-
-		int valeurDoublee() {
-			return 2 * prouvees + partielles;
-		}
-
-		int note() {
-			return ratio(valeurDoublee(), 2 * total());
-		}
 	}
 }

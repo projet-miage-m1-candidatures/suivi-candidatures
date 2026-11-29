@@ -14,41 +14,31 @@ final class TexteCv {
 	private static final Pattern MOT = Pattern.compile(CARACTERE_DE_MOT + "+(?:['-]" + CARACTERE_DE_MOT + "+)*");
 
 	private final JsonNode contenu;
-	private final List<Champ> champs = new ArrayList<>();
+	private final List<String> champs = new ArrayList<>();
 
 	TexteCv(JsonNode contenu) {
 		this.contenu = contenu;
-		indexer(contenu, "");
+		indexer(contenu);
 	}
 
 	static String normaliser(String texte) {
-		return ESPACES.matcher(texte.toLowerCase(Locale.ROOT)
+		return uniformiser(texte.toLowerCase(Locale.ROOT));
+	}
+
+	static String uniformiser(String texte) {
+		return ESPACES.matcher(texte
 				.replace('’', '\'').replace('‘', '\'')
 				.replace('«', '"').replace('»', '"').replace('“', '"').replace('”', '"'))
 				.replaceAll(" ").strip().replaceAll(" *\" *", "\"");
 	}
 
-	static List<String> mots(String texte) {
-		return MOT.matcher(normaliser(texte)).results().map(resultat -> resultat.group()).toList();
-	}
-
 	long nombreDeMots() {
-		return champs.stream().mapToLong(champ -> MOT.matcher(champ.texte()).results().count()).sum();
+		return champs.stream().mapToLong(champ -> MOT.matcher(normaliser(champ)).results().count()).sum();
 	}
 
-	boolean contientMotCle(String termeNormalise) {
-		Pattern motEntier = Pattern.compile("(?<!" + CARACTERE_DE_MOT + ")" + Pattern.quote(termeNormalise)
-				+ "(?!" + CARACTERE_DE_MOT + ")");
-		return champs.stream().anyMatch(champ -> motEntier.matcher(champ.texte()).find());
-	}
-
-	String sourceCitation(String citation) {
-		String recherche = normaliser(citation);
-		if (recherche.isEmpty()) {
-			return null;
-		}
-		return champs.stream().filter(champ -> champ.texte().contains(recherche))
-				.map(champ -> section(champ.chemin())).findFirst().orElse(null);
+	boolean contientMotCle(String terme) {
+		RechercheTerme recherche = new RechercheTerme(terme);
+		return champs.stream().anyMatch(recherche::trouve);
 	}
 
 	String section(String chemin) {
@@ -92,21 +82,14 @@ final class TexteCv {
 		return titre.isBlank() ? "Expériences" : titre;
 	}
 
-	private void indexer(JsonNode noeud, String chemin) {
-		if (noeud.isObject()) {
-			noeud.properties().forEach(propriete -> indexer(propriete.getValue(),
-					chemin.isEmpty() ? propriete.getKey() : chemin + "." + propriete.getKey()));
-		} else if (noeud.isArray()) {
-			for (int i = 0; i < noeud.size(); i++) {
-				indexer(noeud.path(i), chemin + "." + i);
-			}
+	private void indexer(JsonNode noeud) {
+		if (noeud.isObject() || noeud.isArray()) {
+			noeud.valueStream().forEach(this::indexer);
 		} else if (noeud.isString()) {
-			String texte = normaliser(noeud.stringValue());
+			String texte = noeud.stringValue().strip();
 			if (!texte.isEmpty()) {
-				champs.add(new Champ(chemin, texte));
+				champs.add(texte);
 			}
 		}
 	}
-
-	private record Champ(String chemin, String texte) {}
 }

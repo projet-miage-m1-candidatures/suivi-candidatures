@@ -1,110 +1,118 @@
 package fr.miage.suivicandidatures.analyses;
 
+import static fr.miage.suivicandidatures.analyses.RapportAnalyse.Statut.LISTEE;
+import static fr.miage.suivicandidatures.analyses.RapportAnalyse.Statut.MANQUANTE;
+import static fr.miage.suivicandidatures.analyses.RapportAnalyse.Statut.PROUVEE;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Action;
-import fr.miage.suivicandidatures.analyses.RapportAnalyse.Categorie;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Exigence;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Importance;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Lien;
-import fr.miage.suivicandidatures.analyses.RapportAnalyse.MotCle;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Priorite;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Question;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Reecriture;
-import fr.miage.suivicandidatures.analyses.RapportAnalyse.Statut;
 import fr.miage.suivicandidatures.commun.ApiException;
 import fr.miage.suivicandidatures.cv.CvPourAnalyse.Instantane;
 import org.springframework.http.HttpStatus;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.MissingNode;
 
 final class VerificationAnalyse {
 
-	private static final int MAX_EXIGENCES = 20;
 	private static final int MAX_ACTIONS = 6;
 	private static final int MAX_REECRITURES = 6;
 	private static final int MAX_QUESTIONS = 3;
 
 	private VerificationAnalyse() {}
 
-	static Exigences verifierExigences(JsonNode reponse, TexteCv texte, String langue) {
-		JsonNode brutes = reponse.path("exigences");
-		if (!brutes.isArray() || brutes.isEmpty()) {
-			throw reponseIllisible();
-		}
-		Map<String, MotCle> motsCles = new LinkedHashMap<>();
-		List<Exigence> exigences = new ArrayList<>();
-		for (int i = 0; i < Math.min(brutes.size(), MAX_EXIGENCES); i++) {
-			JsonNode brute = brutes.path(i);
-			String libelle = texte(brute, "libelle");
-			Categorie categorie = valeur(Categorie.class, brute, "categorie");
-			Importance importance = valeur(Importance.class, brute, "importance");
-			Statut statut = valeur(Statut.class, brute, "statut");
-			if (libelle.isEmpty() || categorie == null || importance == null || statut == null) {
-				throw reponseIllisible();
-			}
-
-			String citation = brute.path("citation").stringValue("");
-			String source = statut == Statut.MANQUANTE ? null : texte.sourceCitation(citation);
-			boolean preuveRefusee = source == null && statut == Statut.PROUVEE;
-			if (preuveRefusee) {
-				statut = Statut.PARTIELLE;
-			}
-			String commentaire = texte(brute, "commentaire");
-			if (preuveRefusee || TexteCv.normaliser(commentaire).isEmpty()) {
-				commentaire = commentaireParDefaut(statut, source, langue);
-			}
-			List<String> absents = liste(brute.path("motsCles")).stream().map(terme ->
-					motsCles.computeIfAbsent(TexteCv.normaliser(terme),
-							cle -> new MotCle(terme, texte.contientMotCle(cle))))
-					.distinct().filter(mot -> !mot.present()).map(MotCle::terme).toList();
-			exigences.add(new Exigence("e" + (i + 1), libelle, categorie, importance, statut,
-					source == null ? null : citation, source, absents, commentaire));
-		}
-		return new Exigences(List.copyOf(exigences), List.copyOf(motsCles.values()));
+	static List<Action> calculerActions(List<Exigence> exigences, List<GrilleOffre.Exigence> grille) {
+		return IntStream.range(0, exigences.size()).filter(i -> exigences.get(i).statut() != PROUVEE)
+				.mapToObj(i -> {
+					Exigence e = exigences.get(i);
+					return new Action("a" + (i + 1), "", "", e.id(), priorite(e),
+							CalculScore.gain(exigences, e), etape(grille.get(i)), Lien.MODIFIER_CV);
+				})
+				.sorted(Comparator.comparingInt(Action::gain).reversed()).limit(MAX_ACTIONS).toList();
 	}
 
-	static List<Reecriture> verifierReecritures(JsonNode reponse, Instantane cv, TexteCv texte) {
+	static List<Action> redigerActions(JsonNode reponse, List<Action> actions, List<Exigence> exigences, String langue) {
+		Map<String, JsonNode> conseils = new LinkedHashMap<>();
+		for (JsonNode conseil : tableau(reponse.path("conseils"))) {
+			conseils.putIfAbsent(texte(conseil, "exigenceId"), conseil);
+		}
+		Map<String, Exigence> parId = exigences.stream().collect(Collectors.toMap(Exigence::id, e -> e));
+		boolean anglais = "EN".equals(langue);
+		return actions.stream().map(action -> {
+			JsonNode conseil = conseils.getOrDefault(action.exigenceId(), MissingNode.getInstance());
+			String titre = texte(conseil, "titre");
+			if (titre.isEmpty() || titre.split("[\\s\\p{Z}]+").length > 8) {
+				titre = anglais ? "Document this requirement" : "Documenter cette exigence";
+			}
+			String detail = texte(conseil, "detail");
+			if (detail.isEmpty()) {
+				String libelle = parId.get(action.exigenceId()).libelle();
+				detail = anglais ? "If applicable, document this requirement in the indicated section — " + libelle + "."
+						: "Si vous l’avez fait, documentez cette exigence dans la rubrique indiquée — " + libelle + ".";
+			}
+			return new Action(action.id(), titre, detail, action.exigenceId(), action.priorite(), action.gain(),
+					action.etape(), action.lien());
+		}).toList();
+	}
+
+	static List<Exigence> redigerExigences(JsonNode reponse, List<Exigence> exigences, String langue) {
+		JsonNode commentaires = reponse.path("commentaires");
+		return IntStream.range(0, exigences.size()).mapToObj(i -> {
+			Exigence e = exigences.get(i);
+			String commentaire = commentaires.path(i).stringValue("").strip();
+			if (commentaire.isEmpty()) {
+				commentaire = commentaireParDefaut(e, langue);
+			}
+			return new Exigence(e.id(), e.libelle(), e.categorie(), e.importance(), e.statut(), e.citation(),
+					e.source(), e.motsClesAbsents(), commentaire, e.termesOffre(), e.variantes(), e.citations(),
+					e.termesAbsents());
+		}).toList();
+	}
+
+	static List<String> pointsForts(List<Exigence> exigences) {
+		return exigences.stream().filter(e -> e.statut() == PROUVEE).sorted(Comparator.comparing(Exigence::importance))
+				.limit(4).map(Exigence::commentaire).toList();
+	}
+
+	static List<String> manques(List<Exigence> exigences) {
+		return exigences.stream().filter(e -> e.statut() != PROUVEE)
+				.sorted(Comparator.comparing(Exigence::statut, Comparator.reverseOrder()).thenComparing(Exigence::importance))
+				.limit(4).map(Exigence::commentaire).toList();
+	}
+
+	static List<Reecriture> verifierReecritures(JsonNode reponse, Instantane cv, TexteCv texte, List<Exigence> exigences) {
+		Set<String> admissibles = exigences.stream().filter(e -> e.statut() != PROUVEE).map(Exigence::libelle)
+				.collect(Collectors.toSet());
 		List<Reecriture> reecritures = new ArrayList<>();
 		for (JsonNode brute : tableau(reponse.path("reecritures"))) {
+			List<String> libelles = liste(brute.path("exigences")).stream().filter(admissibles::contains).distinct().toList();
+			if (libelles.isEmpty()) {
+				continue;
+			}
 			String chemin = brute.path("chemin").stringValue(null);
 			String avant = brute.path("avant").stringValue(null);
 			String apres = cv.verifierReecriture(chemin, avant, brute.path("apres").stringValue(null));
 			if (apres != null) {
-				reecritures.add(new Reecriture(chemin, texte.section(chemin), liste(brute.path("exigences")),
-						avant, apres, texte(brute, "raison")));
+				reecritures.add(new Reecriture(chemin, texte.section(chemin), libelles, avant, apres, texte(brute, "raison")));
 				if (reecritures.size() == MAX_REECRITURES) {
 					break;
 				}
 			}
 		}
 		return List.copyOf(reecritures);
-	}
-
-	static List<Action> verifierActions(JsonNode reponse, List<Exigence> exigences, List<Reecriture> reecritures) {
-		Map<String, Exigence> parId = exigences.stream().collect(Collectors.toMap(Exigence::id, e -> e));
-		List<Action> actions = new ArrayList<>();
-		for (JsonNode brute : tableau(reponse.path("actions"))) {
-			Exigence exigence = parId.get(texte(brute, "exigenceId"));
-			Lien lien = valeur(Lien.class, brute, "lien");
-			String titre = texte(brute, "titre");
-			if (exigence == null || lien == null || titre.isEmpty()) {
-				continue;
-			}
-			int etape = etape(lien, exigence, reecritures);
-			if (etape >= 0) {
-				actions.add(new Action("a" + (actions.size() + 1), titre, texte(brute, "detail"), exigence.id(),
-						priorite(exigence), CalculScore.gain(exigences, exigence), etape, lien));
-			}
-			if (actions.size() == MAX_ACTIONS) {
-				break;
-			}
-		}
-		return actions.stream().sorted(Comparator.comparingInt(Action::gain).reversed()).toList();
 	}
 
 	static List<Question> verifierQuestions(JsonNode reponse, List<Exigence> exigences) {
@@ -128,9 +136,9 @@ final class VerificationAnalyse {
 		return noeud.path(champ).stringValue("").strip();
 	}
 
-	static List<String> liste(JsonNode noeud) {
+	private static List<String> liste(JsonNode noeud) {
 		return noeud.isArray() ? noeud.valueStream().map(v -> v.stringValue("").strip())
-				.filter(v -> !TexteCv.normaliser(v).isEmpty()).toList() : List.of();
+				.filter(v -> !v.isEmpty()).toList() : List.of();
 	}
 
 	static ApiException reponseIllisible() {
@@ -142,54 +150,37 @@ final class VerificationAnalyse {
 		return noeud.isArray() ? noeud : List.of();
 	}
 
-	private static <T extends Enum<T>> T valeur(Class<T> type, JsonNode noeud, String champ) {
-		try {
-			return Enum.valueOf(type, texte(noeud, champ));
-		} catch (IllegalArgumentException invalide) {
-			return null;
-		}
-	}
-
-	private static int etape(Lien lien, Exigence exigence, List<Reecriture> reecritures) {
-		return switch (lien) {
-			case AJOUTER_PROJET -> 3;
-			case REECRITURE -> reecritures.stream().filter(r -> r.exigences().contains(exigence.libelle()))
-					.mapToInt(r -> TexteCv.etape(r.chemin())).findFirst().orElse(-1);
-			case MODIFIER_CV -> switch (exigence.categorie()) {
-				case COMPETENCE, OUTIL -> 1;
-				case EXPERIENCE, METHODE -> 2;
-				case FORMATION -> 4;
-				case LANGUE -> 6;
-				case AUTRE -> 0;
-			};
+	private static int etape(GrilleOffre.Exigence exigence) {
+		return switch (exigence.categorie()) {
+			case COMPETENCE, OUTIL, EXPERIENCE, SAVOIR_ETRE -> 2;
+			case FORMATION -> exigence.permis() == null ? 4 : 0;
+			case LANGUE -> 6;
+			case METHODE, AUTRE -> throw new IllegalArgumentException("Catégorie historique");
 		};
 	}
 
 	private static Priorite priorite(Exigence exigence) {
-		if (exigence.importance() == Importance.OBLIGATOIRE && exigence.statut() == Statut.MANQUANTE) {
-			return Priorite.HAUTE;
+		if (exigence.importance() == Importance.OBLIGATOIRE) {
+			return exigence.statut() == MANQUANTE || exigence.statut() == LISTEE ? Priorite.HAUTE : Priorite.MOYENNE;
 		}
-		if (exigence.importance() == Importance.OBLIGATOIRE && exigence.statut() == Statut.PARTIELLE
-				|| exigence.importance() == Importance.SOUHAITEE && exigence.statut() == Statut.MANQUANTE) {
-			return Priorite.MOYENNE;
-		}
-		return Priorite.BASSE;
+		return exigence.statut() == MANQUANTE ? Priorite.MOYENNE : Priorite.BASSE;
 	}
 
-	private static String commentaireParDefaut(Statut statut, String source, String langue) {
+	private static String commentaireParDefaut(Exigence exigence, String langue) {
+		String libelle = exigence.libelle();
 		if ("EN".equals(langue)) {
-			return switch (statut) {
-				case PROUVEE -> "Evidence found in the CV.";
-				case PARTIELLE -> source == null ? "No supporting quote was found." : "The CV gives partial evidence.";
-				case MANQUANTE -> "The analysis found no evidence for this requirement.";
+			return switch (exigence.statut()) {
+				case PROUVEE -> "The CV provides evidence for " + libelle + ".";
+				case PARTIELLE -> "The CV provides partial evidence for " + libelle + ".";
+				case LISTEE -> "The CV mentions " + libelle + " without sufficient evidence.";
+				case MANQUANTE -> "The CV lacks qualifying evidence for " + libelle + ".";
 			};
 		}
-		return switch (statut) {
-			case PROUVEE -> "Le CV contient une preuve pour cette exigence.";
-			case PARTIELLE -> source == null ? "Aucune citation vérifiable n'a été trouvée." : "Le CV apporte une preuve partielle.";
-			case MANQUANTE -> "L'analyse n'a relevé aucune preuve pour cette exigence.";
+		return switch (exigence.statut()) {
+			case PROUVEE -> "Le CV apporte une preuve pour « " + libelle + " ».";
+			case PARTIELLE -> "Le CV apporte une preuve partielle pour « " + libelle + " ».";
+			case LISTEE -> "Le CV mentionne « " + libelle + " » sans preuve suffisante.";
+			case MANQUANTE -> "Le CV ne fournit pas de preuve suffisante pour « " + libelle + " ».";
 		};
 	}
-
-	record Exigences(List<Exigence> exigences, List<MotCle> motsCles) {}
 }

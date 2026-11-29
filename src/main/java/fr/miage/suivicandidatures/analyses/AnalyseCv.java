@@ -104,6 +104,6 @@ class AnalyseCv {
 		var offre = new RapportAnalyse.Offre(offreId, offreIntitule, offreEntreprise, offreLieu, offreUrl, offreTexte);
 		return new RapportAnalyse(id, dateCreation, cv, offre, score, CalculScore.niveau(score),
 				resultat.resume(), resultat.pointsForts(), resultat.manques(), resultat.exigences(), resultat.motsCles(),
-				resultat.actions(), resultat.reecritures(), resultat.questions(), resultat.ats(), resultat.detailScore());
+				resultat.actions(), resultat.reecritures(), resultat.questions(), resultat.ats(), resultat.detailScore(), resultat.dateCalcul());
 	}
 }
