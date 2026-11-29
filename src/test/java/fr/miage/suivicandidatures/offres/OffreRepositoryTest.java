@@ -42,13 +42,15 @@ class OffreRepositoryTest {
 
     @Test
     void deux_candidats_peuvent_trier_la_meme_offre() {
+        // La base locale peut déjà contenir des offres : on compare avec le nombre de départ
+        long avant = offreRepository.count();
         Offre offre = offreRepository.save(
                 Offre.builder(SourceOffre.FRANCE_TRAVAIL, "FT-1", "Développeur Java").build());
 
         triOffreRepository.saveAndFlush(new TriOffre(CANDIDAT, offre, ChoixTri.GARDEE));
         triOffreRepository.saveAndFlush(new TriOffre(AUTRE_CANDIDAT, offre, ChoixTri.PASSEE));
 
-        assertThat(offreRepository.count()).isEqualTo(1);
+        assertThat(offreRepository.count()).isEqualTo(avant + 1);
         assertThat(triOffreRepository.findByUtilisateurIdAndChoixOrderByDateChoixDesc(CANDIDAT, ChoixTri.GARDEE))
                 .extracting(tri -> tri.getOffre().getId())
                 .containsExactly(offre.getId());

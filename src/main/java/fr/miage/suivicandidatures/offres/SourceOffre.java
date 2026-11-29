@@ -2,8 +2,10 @@ package fr.miage.suivicandidatures.offres;
 
 /** D'où vient une offre. */
 public enum SourceOffre {
-    /** Offre trouvée par l'API « Offres d'emploi v2 » de France Travail. */
+    /** Offre de l'API « Offres d'emploi v2 » de France Travail (plus proposée dans leur catalogue, gardée pour l'historique). */
     FRANCE_TRAVAIL,
     /** Offre importée depuis le lien d'un autre site. */
-    LIEN
+    LIEN,
+    /** Offre d'alternance trouvée par l'API La bonne alternance (elle inclut aussi des offres France Travail). */
+    LA_BONNE_ALTERNANCE
 }
