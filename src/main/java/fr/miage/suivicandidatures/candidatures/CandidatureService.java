@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,17 +22,36 @@ public class CandidatureService {
         this.candidatCourant = candidatCourant;
     }
 
-    /** « J'ai postulé » : la candidature est créée automatiquement au statut EN_ATTENTE. */
+    /**
+     * « Préparer ma candidature » : la candidature est créée au statut A_PREPARER.
+     * Une offre ne peut servir qu'à une seule candidature du même candidat.
+     */
     @Transactional
     public Candidature creer(CreerCandidatureRequest demande) {
+        Long utilisateurId = candidatCourant.id();
+        if (demande.offreId() != null && repository.existsByUtilisateurIdAndOffreId(utilisateurId, demande.offreId())) {
+            throw new ApiException(HttpStatus.CONFLICT, "Vous préparez déjà une candidature pour cette offre.");
+        }
         Candidature candidature = new Candidature(
-                candidatCourant.id(),
+                utilisateurId,
+                demande.offreId(),
                 demande.intitule().strip(),
                 demande.entreprise().strip(),
                 nettoyer(demande.lieu()),
                 nettoyer(demande.urlOffre()),
                 nettoyer(demande.descriptionOffre()));
-        return repository.save(candidature);
+        try {
+            return repository.saveAndFlush(candidature);
+        } catch (DataIntegrityViolationException e) {
+            // offre inconnue, ou deux demandes simultanées pour la même offre
+            throw new ApiException(HttpStatus.CONFLICT, "Cette offre ne peut pas être utilisée pour une candidature.");
+        }
+    }
+
+    /** Supprime la candidature (et sa fiche d'entretien, supprimée en cascade par la base). */
+    @Transactional
+    public void supprimer(Long id) {
+        repository.delete(trouver(id));
     }
 
     @Transactional(readOnly = true)

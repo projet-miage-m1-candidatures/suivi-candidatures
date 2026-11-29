@@ -52,7 +52,7 @@ function afficherCompteurs(compteurs) {
 		const point = document.createElement("span");
 		point.setAttribute("aria-hidden", "true");
 		point.style.cssText = `width:9px;height:9px;border-radius:50%;background:${style.point}`;
-		libelle.append(point, style.libelle);
+		libelle.append(point, style.court);
 		const chiffre = document.createElement("div");
 		chiffre.style.cssText = "font-family:'Instrument Serif',Georgia,serif;font-size:36px;line-height:1.1";
 		chiffre.textContent = nombre;
@@ -69,13 +69,17 @@ function afficherProchainEntretien(candidatures) {
 	const avecDate = entretiens.filter(c => c.dateEntretien && lireDate(c.dateEntretien) >= aujourdhui)
 		.sort((a, b) => lireDate(a.dateEntretien) - lireDate(b.dateEntretien));
 	const prochain = avecDate[0] ?? entretiens[0];
-	if (!prochain) return;
 	const date = $("[data-prochain-date]");
+	const lien = $("[data-prochain-lien]");
+	if (!prochain) {
+		date.textContent = "Aucun entretien prévu";
+		$("[data-prochain-poste]").textContent = "";
+		lien.hidden = true;
+		return;
+	}
 	date.textContent = prochain.dateEntretien ? formaterDate(prochain.dateEntretien, "jour") : "Date à définir";
-	date.style.textTransform = "none";
 	$("[data-prochain-poste]").textContent = [prochain.intitule, prochain.entreprise, prochain.lieu]
 		.filter(Boolean).join(" · ");
-	const lien = $("[data-prochain-lien]");
 	lien.href = `mes-candidatures.html#candidature-${prochain.id}`;
 	lien.hidden = false;
 }
@@ -111,6 +115,7 @@ function afficherEnAttente(candidatures) {
 
 async function charger() {
 	const erreur = $("[data-erreur-tableau]");
+	erreur.hidden = true;
 	try {
 		const [reponseListe, reponseCompteurs] = await Promise.all([
 			appelerApi("GET", apiCandidatures),
@@ -132,3 +137,12 @@ async function charger() {
 	}
 }
 charger();
+
+// Le navigateur peut réafficher une page gardée en mémoire (bouton Retour, onglet resté ouvert) :
+// on redemande alors les chiffres au serveur pour qu'ils soient à jour.
+window.addEventListener("pageshow", evenement => {
+	if (evenement.persisted) charger();
+});
+document.addEventListener("visibilitychange", () => {
+	if (document.visibilityState === "visible") charger();
+});
