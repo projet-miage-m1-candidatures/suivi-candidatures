@@ -5,6 +5,7 @@ import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,7 +28,7 @@ public class CandidatureController {
         this.preparationService = preparationService;
     }
 
-    /** « J'ai postulé » : crée la candidature (statut EN_ATTENTE). */
+    /** « Préparer ma candidature » : crée la candidature (statut A_PREPARER). */
     @PostMapping
     public ResponseEntity<CandidatureResponse> creer(@Valid @RequestBody CreerCandidatureRequest demande) {
         Candidature creee = candidatureService.creer(demande);
@@ -35,7 +36,7 @@ public class CandidatureController {
                 .body(CandidatureResponse.de(creee));
     }
 
-    /** Liste, avec filtre optionnel : ?statut=EN_ATTENTE|ENTRETIEN|REFUSEE */
+    /** Liste, avec filtre optionnel : ?statut=A_PREPARER|EN_ATTENTE|ENTRETIEN|REFUSEE */
     @GetMapping
     public List<CandidatureResponse> lister(@RequestParam(required = false) StatutCandidature statut) {
         return candidatureService.lister(statut).stream().map(CandidatureResponse::de).toList();
@@ -50,6 +51,13 @@ public class CandidatureController {
     @GetMapping("/{id}")
     public CandidatureResponse detail(@PathVariable Long id) {
         return CandidatureResponse.de(candidatureService.trouver(id));
+    }
+
+    /** Le candidat n'est plus intéressé : la candidature est supprimée. */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> supprimer(@PathVariable Long id) {
+        candidatureService.supprimer(id);
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/statut")

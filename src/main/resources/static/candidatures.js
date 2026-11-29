@@ -1,4 +1,5 @@
-// Page « Mes candidatures » : liste, filtres, ajout, changement de statut et préparation d'entretien par l'IA.
+// Page « Mes candidatures » : préparer une candidature à partir d'une offre qui intéresse le candidat,
+// filtres, « J'ai postulé », changement de statut, suppression et préparation d'entretien par l'IA.
 import { appelerApi } from "./api.js";
 import {
 	afficherMarkdown, apiCandidatures, creerBadge, formaterDate, lienSur, messageErreur, statuts,
@@ -104,6 +105,10 @@ const detail = {
 	entreprise: $("[data-detail-entreprise]"),
 	dates: $("[data-detail-dates]"),
 	lien: $("[data-detail-lien]"),
+	aPreparer: $("[data-bloc-a-preparer]"),
+	lienAnalyser: $("[data-lien-analyser]"),
+	jaiPostule: $("[data-jai-postule]"),
+	erreurAPreparer: $("[data-erreur-a-preparer]"),
 	formulaire: $("[data-formulaire-statut]"),
 	select: $("#nouveau-statut"),
 	champDate: $("[data-champ-date-entretien]"),
@@ -115,6 +120,10 @@ const detail = {
 	regenerer: $("[data-regenerer-preparation]"),
 	etatPreparation: $("[data-etat-preparation]"),
 	erreurPreparation: $("[data-erreur-preparation]"),
+	supprimer: $("[data-supprimer]"),
+	confirmer: $("[data-confirmer-suppression]"),
+	annulerSuppression: $("[data-annuler-suppression]"),
+	erreurSuppression: $("[data-erreur-suppression]"),
 };
 const fiche = {
 	section: $("[data-fiche]"),
@@ -131,10 +140,19 @@ function selectionner(candidature) {
 	afficherListe();
 }
 
+function texteDates(candidature) {
+	if (candidature.statut === "A_PREPARER") {
+		return `Ajoutée le ${formaterDate(candidature.dateCandidature, "long")} · pas encore envoyée`;
+	}
+	return `Candidature du ${formaterDate(candidature.dateCandidature, "long")}`
+		+ (candidature.dateEntretien ? ` · Entretien le ${formaterDate(candidature.dateEntretien, "jour")}` : "");
+}
+
 function afficherDetail(candidature) {
 	etat.selection = candidature;
 	detail.vide.hidden = Boolean(candidature);
 	detail.contenu.hidden = !candidature;
+	montrerConfirmation(false);
 	if (!candidature) {
 		fiche.section.hidden = true;
 		return;
@@ -146,15 +164,22 @@ function afficherDetail(candidature) {
 	detail.statut.style.color = style?.texte ?? "#35476b";
 	detail.intitule.textContent = candidature.intitule;
 	detail.entreprise.textContent = [candidature.entreprise, candidature.lieu].filter(Boolean).join(" · ");
-	detail.dates.textContent = `Candidature du ${formaterDate(candidature.dateCandidature, "long")}`
-		+ (candidature.dateEntretien ? ` · Entretien le ${formaterDate(candidature.dateEntretien, "jour")}` : "");
+	detail.dates.textContent = texteDates(candidature);
 	const lien = lienSur(candidature.urlOffre);
 	detail.lien.hidden = !lien;
 	if (lien) detail.lien.href = lien;
 
-	const transitions = candidature.transitionsPossibles ?? [];
+	// « À préparer » : un seul geste possible, « J'ai postulé » (le menu de statuts est réservé à la suite)
+	const aPreparer = candidature.statut === "A_PREPARER";
+	detail.aPreparer.hidden = !aPreparer;
+	afficherMessage(detail.erreurAPreparer, "");
+	detail.lienAnalyser.href = candidature.offreId
+		? `analyser-offre.html?offre=${encodeURIComponent(candidature.offreId)}`
+		: "analyser-offre.html";
+
+	const transitions = aPreparer ? [] : candidature.transitionsPossibles ?? [];
 	detail.formulaire.hidden = transitions.length === 0;
-	detail.final.hidden = transitions.length > 0;
+	detail.final.hidden = aPreparer || transitions.length > 0;
 	detail.select.replaceChildren(...transitions.map(code => new Option(statuts[code]?.libelle ?? code, code)));
 	detail.date.value = "";
 	majChampDate();
@@ -172,25 +197,76 @@ function majChampDate() {
 }
 detail.select.addEventListener("change", majChampDate);
 
-detail.formulaire.addEventListener("submit", async evenement => {
-	evenement.preventDefault();
-	const bouton = detail.formulaire.querySelector("button[type=submit]");
+async function changerStatut(corps, bouton, zoneErreur) {
 	if (!etat.selection || bouton.disabled) return;
 	bouton.disabled = true;
-	afficherMessage(detail.erreurStatut, "");
-	const corps = { statut: detail.select.value };
-	if (corps.statut === "ENTRETIEN" && detail.date.value) corps.dateEntretien = detail.date.value;
+	afficherMessage(zoneErreur, "");
 	try {
 		const reponse = await appelerApi("PATCH", `${apiCandidatures}/${etat.selection.id}/statut`, corps);
 		if (reponse.status === 401) return;
 		if (!reponse.ok) throw new Error(await messageErreur(reponse));
 		etat.selection = await reponse.json();
+		// La candidature reste visible : si son nouveau statut sort du filtre actif, on revient sur « Toutes »
+		if (etat.filtre && etat.filtre !== etat.selection.statut) {
+			etat.filtre = "";
+			styliserFiltres();
+		}
 		fiche.section.hidden = true;
 		await chargerListe();
 	} catch (erreur) {
-		afficherMessage(detail.erreurStatut, erreur.message);
+		afficherMessage(zoneErreur, erreur.message);
 	} finally {
 		bouton.disabled = false;
+	}
+}
+
+detail.formulaire.addEventListener("submit", evenement => {
+	evenement.preventDefault();
+	const corps = { statut: detail.select.value };
+	if (corps.statut === "ENTRETIEN" && detail.date.value) corps.dateEntretien = detail.date.value;
+	changerStatut(corps, detail.formulaire.querySelector("button[type=submit]"), detail.erreurStatut);
+});
+
+detail.jaiPostule.addEventListener("click", () => {
+	changerStatut({ statut: "EN_ATTENTE" }, detail.jaiPostule, detail.erreurAPreparer);
+});
+
+// ---------- Suppression (« je ne suis plus intéressé(e) ») ----------
+
+function montrerConfirmation(visible) {
+	detail.supprimer.hidden = visible;
+	detail.confirmer.hidden = !visible;
+	detail.annulerSuppression.hidden = !visible;
+	afficherMessage(detail.erreurSuppression, "");
+}
+
+detail.supprimer.addEventListener("click", () => {
+	montrerConfirmation(true);
+	detail.confirmer.focus();
+});
+detail.annulerSuppression.addEventListener("click", () => montrerConfirmation(false));
+
+detail.confirmer.addEventListener("click", async () => {
+	const candidature = etat.selection;
+	if (!candidature || detail.confirmer.disabled) return;
+	detail.confirmer.disabled = true;
+	try {
+		const reponse = await appelerApi("DELETE", `${apiCandidatures}/${candidature.id}`);
+		if (reponse.status === 401) return;
+		if (!reponse.ok && reponse.status !== 404) throw new Error(await messageErreur(reponse));
+		// L'offre n'intéresse plus le candidat : elle quitte aussi ses offres gardées
+		if (candidature.offreId) {
+			await appelerApi("DELETE", `/api/v1/offres/${encodeURIComponent(candidature.offreId)}/tri`);
+		}
+		etat.selection = null;
+		fiche.section.hidden = true;
+		history.replaceState(null, "", location.pathname);
+		await chargerListe();
+		afficherMessage(erreurPage, "");
+	} catch (erreur) {
+		afficherMessage(detail.erreurSuppression, erreur.message);
+	} finally {
+		detail.confirmer.disabled = false;
 	}
 });
 
@@ -228,42 +304,108 @@ async function preparer(regenerer) {
 detail.generer.addEventListener("click", () => preparer(false));
 detail.regenerer.addEventListener("click", () => preparer(true));
 
-// ---------- Ajout (« J'ai postulé ») ----------
+// ---------- Fenêtre « Préparer ma candidature » ----------
 
-const formulaireAjout = $("[data-formulaire-ajout]");
-const boutonAjout = $("[data-ouvrir-ajout]");
-const erreurAjout = $("[data-erreur-ajout]");
+const fenetre = {
+	dialogue: $("[data-fenetre-preparation]"),
+	formulaire: $("[data-formulaire-preparation]"),
+	champPoste: $("[data-champ-poste]"),
+	poste: $("#poste"),
+	resume: $("[data-resume-offre]"),
+	resumeTitre: $("[data-resume-titre]"),
+	resumeEntreprise: $("[data-resume-entreprise]"),
+	resumeDescription: $("[data-resume-description]"),
+	aucuneOffre: $("[data-aucune-offre]"),
+	erreur: $("[data-erreur-preparer]"),
+	creer: $("[data-creer-candidature]"),
+	offres: [],
+};
 
-function ouvrirAjout(ouvert) {
-	formulaireAjout.hidden = !ouvert;
-	boutonAjout.setAttribute("aria-expanded", String(ouvert));
-	if (ouvert) formulaireAjout.querySelector("input").focus();
+function offreChoisie() {
+	return fenetre.offres.find(o => String(o.id) === fenetre.poste.value) ?? null;
 }
-boutonAjout.addEventListener("click", () => ouvrirAjout(formulaireAjout.hidden));
-$("[data-annuler-ajout]").addEventListener("click", () => ouvrirAjout(false));
 
-formulaireAjout.addEventListener("submit", async evenement => {
-	evenement.preventDefault();
-	const bouton = formulaireAjout.querySelector("button[type=submit]");
-	if (bouton.disabled) return;
-	bouton.disabled = true;
-	afficherMessage(erreurAjout, "");
-	const corps = Object.fromEntries(new FormData(formulaireAjout));
+function majResume() {
+	const offre = offreChoisie();
+	fenetre.resume.hidden = !offre;
+	if (!offre) return;
+	fenetre.resumeTitre.textContent = offre.titre;
+	fenetre.resumeEntreprise.textContent = [offre.entreprise, offre.lieu].filter(Boolean).join(" · ");
+	fenetre.resumeDescription.textContent = offre.description ?? "";
+}
+fenetre.poste.addEventListener("change", majResume);
+
+async function ouvrirFenetre() {
+	afficherMessage(fenetre.erreur, "");
+	fenetre.poste.replaceChildren(new Option("Chargement de vos offres…", ""));
+	fenetre.champPoste.hidden = false;
+	fenetre.aucuneOffre.hidden = true;
+	fenetre.resume.hidden = true;
+	fenetre.creer.disabled = true;
+	fenetre.dialogue.showModal();
 	try {
-		const reponse = await appelerApi("POST", apiCandidatures, corps);
+		// Offres qui intéressent le candidat (glissées à droite ou importées), et ses candidatures existantes
+		const [reponseOffres, reponseCandidatures] = await Promise.all([
+			appelerApi("GET", "/api/v1/offres?choix=GARDEE"),
+			appelerApi("GET", apiCandidatures),
+		]);
+		if (reponseOffres.status === 401 || reponseCandidatures.status === 401) return;
+		if (!reponseOffres.ok) throw new Error(await messageErreur(reponseOffres, "Impossible de charger vos offres."));
+		if (!reponseCandidatures.ok) throw new Error(await messageErreur(reponseCandidatures));
+		const dejaUtilisees = new Set((await reponseCandidatures.json()).map(c => c.offreId).filter(Boolean));
+		fenetre.offres = (await reponseOffres.json()).filter(o => !dejaUtilisees.has(o.id));
+
+		if (!fenetre.offres.length) {
+			fenetre.champPoste.hidden = true;
+			fenetre.aucuneOffre.hidden = false;
+			return;
+		}
+		fenetre.poste.replaceChildren(
+			new Option("Choisissez une offre qui vous intéresse", ""),
+			...fenetre.offres.map(o => new Option([o.titre, o.entreprise].filter(Boolean).join(" · "), String(o.id))));
+		fenetre.creer.disabled = false;
+		fenetre.poste.focus();
+	} catch (erreur) {
+		fenetre.poste.replaceChildren(new Option("—", ""));
+		afficherMessage(fenetre.erreur, erreur.message);
+	}
+}
+
+$("[data-ouvrir-preparation]").addEventListener("click", ouvrirFenetre);
+$("[data-fermer-preparation]").addEventListener("click", () => fenetre.dialogue.close());
+
+fenetre.formulaire.addEventListener("submit", async evenement => {
+	evenement.preventDefault();
+	const offre = offreChoisie();
+	if (!offre) {
+		afficherMessage(fenetre.erreur, "Choisissez le poste pour lequel vous voulez candidater.");
+		return;
+	}
+	if (fenetre.creer.disabled) return;
+	fenetre.creer.disabled = true;
+	afficherMessage(fenetre.erreur, "");
+	try {
+		const reponse = await appelerApi("POST", apiCandidatures, {
+			offreId: offre.id,
+			intitule: offre.titre.slice(0, 200),
+			// une offre importée par lien peut ne pas indiquer l'entreprise
+			entreprise: (offre.entreprise || "Entreprise non précisée").slice(0, 200),
+			lieu: offre.lieu?.slice(0, 200),
+			urlOffre: lienSur(offre.url) ?? undefined,
+			descriptionOffre: offre.description?.slice(0, 10000),
+		});
 		if (reponse.status === 401) return;
 		if (!reponse.ok) throw new Error(await messageErreur(reponse));
 		const creee = await reponse.json();
-		formulaireAjout.reset();
-		ouvrirAjout(false);
-		etat.filtre = "";
+		fenetre.dialogue.close();
+		etat.filtre = "A_PREPARER";
 		etat.selection = creee;
 		styliserFiltres();
 		await chargerListe();
 	} catch (erreur) {
-		afficherMessage(erreurAjout, erreur.message);
+		afficherMessage(fenetre.erreur, erreur.message);
 	} finally {
-		bouton.disabled = false;
+		fenetre.creer.disabled = false;
 	}
 });
 
@@ -284,3 +426,8 @@ async function demarrer() {
 	await chargerListe();
 }
 demarrer();
+
+// Retour arrière vers une page gardée en mémoire : on recharge la liste et les compteurs.
+window.addEventListener("pageshow", evenement => {
+	if (evenement.persisted) chargerListe();
+});

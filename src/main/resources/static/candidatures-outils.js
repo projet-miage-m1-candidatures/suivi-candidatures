@@ -4,6 +4,7 @@
 export const apiCandidatures = "/api/v1/candidatures";
 
 export const statuts = {
+	A_PREPARER: { libelle: "Candidature à préparer", fond: "#fff4d6", texte: "#6b4a00", point: "#f0b429" },
 	EN_ATTENTE: { libelle: "En attente", fond: "#e3edfc", texte: "#1d4fa8", point: "#7aa7ee" },
 	ENTRETIEN: { libelle: "Entretien à préparer", fond: "#ece7fb", texte: "#4b3aa8", point: "#8f7be0" },
 	REFUSEE: { libelle: "Refusée", fond: "#fde3e0", texte: "#8a2a22", point: "#d1493f" },

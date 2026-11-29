@@ -6,6 +6,7 @@ import java.util.Set;
 
 public record CandidatureResponse(
         Long id,
+        Long offreId,
         String intitule,
         String entreprise,
         String lieu,
@@ -21,6 +22,7 @@ public record CandidatureResponse(
     public static CandidatureResponse de(Candidature c) {
         return new CandidatureResponse(
                 c.getId(),
+                c.getOffreId(),
                 c.getIntitule(),
                 c.getEntreprise(),
                 c.getLieu(),

@@ -23,6 +23,10 @@ public class Candidature {
     @Column(name = "utilisateur_id", nullable = false, updatable = false)
     private Long utilisateurId;
 
+    /** Offre d'origine (choisie parmi les offres qui intéressent le candidat), facultative. */
+    @Column(name = "offre_id")
+    private Long offreId;
+
     @Column(nullable = false, length = 200)
     private String intitule;
 
@@ -57,19 +61,30 @@ public class Candidature {
 
     public Candidature(Long utilisateurId, String intitule, String entreprise, String lieu, String urlOffre,
                        String descriptionOffre) {
+        this(utilisateurId, null, intitule, entreprise, lieu, urlOffre, descriptionOffre);
+    }
+
+    /** Une candidature naît « à préparer » : le candidat adapte son CV avant de postuler. */
+    public Candidature(Long utilisateurId, Long offreId, String intitule, String entreprise, String lieu,
+                       String urlOffre, String descriptionOffre) {
         this.utilisateurId = utilisateurId;
+        this.offreId = offreId;
         this.intitule = intitule;
         this.entreprise = entreprise;
         this.lieu = lieu;
         this.urlOffre = urlOffre;
         this.descriptionOffre = descriptionOffre;
-        this.statut = StatutCandidature.EN_ATTENTE;
+        this.statut = StatutCandidature.A_PREPARER;
         this.dateCandidature = LocalDate.now();
         this.dateDernierStatut = Instant.now();
     }
 
     /** Applique le nouveau statut. La validité de la transition est vérifiée par le service. */
     public void appliquerStatut(StatutCandidature cible, LocalDate dateEntretien) {
+        if (statut == StatutCandidature.A_PREPARER && cible == StatutCandidature.EN_ATTENTE) {
+            // « J'ai postulé » : la date de candidature devient le jour de l'envoi
+            this.dateCandidature = LocalDate.now();
+        }
         this.statut = cible;
         this.dateDernierStatut = Instant.now();
         if (cible == StatutCandidature.ENTRETIEN) {
@@ -79,6 +94,7 @@ public class Candidature {
 
     public Long getId() { return id; }
     public Long getUtilisateurId() { return utilisateurId; }
+    public Long getOffreId() { return offreId; }
     public String getIntitule() { return intitule; }
     public String getEntreprise() { return entreprise; }
     public String getLieu() { return lieu; }
