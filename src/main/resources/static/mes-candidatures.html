@@ -15,6 +15,43 @@ button{font-family:inherit}
 input,select{font-family:inherit}
 [hidden]{display:none !important}
 dialog::backdrop{background:rgba(15,42,92,.45)}
+.mc-filtre{min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:14px;font-weight:600;cursor:pointer}
+.mc-filtre[aria-pressed="true"]{border-color:#0f2a5c;background:#0f2a5c;color:#fff}
+.mc-liste{list-style:none;margin:0;padding:0;background:#fff;border-radius:28px;box-shadow:0 12px 40px rgba(15,42,92,.07);overflow:visible}
+.mc-ligne{border-top:1px solid #e3edfc}
+.mc-ligne:first-child{border-top:0;border-radius:28px 28px 0 0}
+.mc-ligne:last-child{border-radius:0 0 28px 28px}
+.mc-ligne:only-child{border-radius:28px}
+.mc-ligne.a-preparer{background:#fff8e6}
+.mc-ligne.refusee .mc-titre,.mc-ligne.refusee .mc-meta{color:#8a99b5}
+.mc-rang{display:grid;grid-template-columns:minmax(0,1fr) 160px 250px;align-items:center;gap:10px 20px;padding:18px 26px}
+@media (max-width:900px){.mc-rang{grid-template-columns:minmax(0,1fr) auto}.mc-action{grid-column:1 / -1;justify-self:start}}
+.mc-texte{min-width:0}
+.mc-titre{margin:0;font-size:17px;font-weight:700;overflow-wrap:anywhere}
+.mc-meta{font-size:14px;color:#4a5f86;overflow-wrap:anywhere}
+.mc-info{font-size:13px;color:#4a5f86}
+.mc-statut{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.mc-pastille{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border:0;border-radius:999px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.mc-pastille:disabled{cursor:default}
+.mc-sous-statut{font-size:12.5px;color:#4a5f86}
+.mc-menu{position:absolute;top:34px;left:0;z-index:10;width:250px;box-sizing:border-box;padding:12px;border-radius:18px;background:#fff;box-shadow:0 18px 40px rgba(15,42,92,.18)}
+.mc-menu-titre{padding:2px 10px 8px;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#35476b}
+.mc-option{display:block;width:100%;padding:10px;border:0;border-radius:12px;background:transparent;text-align:left;font-family:inherit;color:#0f2a5c;cursor:pointer}
+.mc-option:hover,.mc-option:focus-visible{background:#eef4fd}
+.mc-option strong{display:block;font-size:14.5px}
+.mc-option span{display:block;font-size:12.5px;color:#4a5f86}
+.mc-action{justify-self:end}
+.mc-bouton{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;min-height:44px;padding:0 20px;border-radius:999px;font-family:inherit;font-size:14.5px;font-weight:700;cursor:pointer}
+.mc-jaune{border:0;background:#ffc933;color:#0f2a5c;box-shadow:0 6px 16px rgba(15,42,92,.12)}
+.mc-contour{border:1.5px solid #9dbbea;background:#fff;color:#0f2a5c}
+.mc-lien{padding:0;border:0;background:transparent;font-family:inherit;font-size:14.5px;font-weight:700;color:#1d4fa8;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.mc-dossier{display:flex;flex-direction:column;gap:14px;margin:0 26px 20px;padding:18px 20px;border-radius:20px;background:#f1f6fd}
+.mc-champ{display:flex;flex-direction:column;gap:6px;font-size:13.5px;font-weight:700}
+.mc-saisie{box-sizing:border-box;width:100%;min-height:48px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-family:inherit;font-size:15px}
+.mc-saisie.a-completer{border-color:#e2a83a;background:#fff8e6}
+textarea.mc-saisie{min-height:120px;padding:12px 16px;border-radius:20px;resize:vertical;line-height:1.5}
+@media (prefers-reduced-motion:no-preference){.mc-menu{animation:mc-ouvrir .12s ease-out}}
+@keyframes mc-ouvrir{from{opacity:0;transform:translateY(-4px)}}
 </style>
 <script type="module" src="/authentification.js"></script>
 <script type="module" src="/candidatures.js"></script>
@@ -55,127 +92,72 @@ dialog::backdrop{background:rgba(15,42,92,.45)}
 </aside>
 
 <!-- ===== Page : Mes candidatures ===== -->
-<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:40px 44px 56px;display:flex;flex-direction:column;gap:24px;background:radial-gradient(520px 220px at 94% -4%,#fff 0%,rgba(255,255,255,0) 100%),linear-gradient(180deg,#d6e6fb 0%,#f1f6fd 300px)">
+<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:40px 44px 56px;display:flex;flex-direction:column;gap:22px;background:radial-gradient(520px 220px at 94% -4%,#fff 0%,rgba(255,255,255,0) 100%),linear-gradient(180deg,#d6e6fb 0%,#f1f6fd 300px)">
 
 <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
-<div style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:10px">
+<div style="flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:10px">
 <h1 style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:56px;line-height:1;letter-spacing:-.015em">Mes candidatures</h1>
-<p style="margin:0;max-width:620px;font-size:17px;color:#4a5f86">Préparez vos candidatures à partir des offres qui vous intéressent, puis suivez-les jusqu'à la réponse.</p>
+<p style="margin:0;max-width:680px;font-size:16.5px;color:#4a5f86">Chaque candidature, de la préparation à la réponse. Vous postulez sur le site de l'offre ; ici, vous préparez et vous suivez.</p>
 </div>
-<button type="button" data-ouvrir-preparation aria-haspopup="dialog" style="min-height:48px;padding:0 24px;border-radius:999px;border:0;background:#ffc933;color:#0f2a5c;font-size:15.5px;font-weight:700;cursor:pointer;box-shadow:0 8px 22px rgba(15,42,92,.16)">Préparer ma candidature</button>
+<button type="button" data-ouvrir-ajout aria-haspopup="dialog" class="mc-bouton mc-jaune" style="min-height:48px;padding:0 24px;font-size:15.5px">+ Ajouter une candidature</button>
 </div>
 
-<!-- Fenêtre « Préparer ma candidature » : on choisit une offre qui intéresse le candidat -->
-<dialog data-fenetre-preparation aria-labelledby="titre-preparation" style="box-sizing:border-box;width:min(560px,calc(100% - 32px));padding:0;border:0;border-radius:28px;color:#0f2a5c;box-shadow:0 24px 60px rgba(15,42,92,.25)">
-<form method="dialog" data-formulaire-preparation style="display:flex;flex-direction:column;gap:16px;padding:28px">
-<h2 id="titre-preparation" style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:34px;line-height:1.1">Préparer ma candidature</h2>
-<p style="margin:0;font-size:14.5px;color:#4a5f86">Choisissez une offre qui vous intéresse. La candidature est créée « à préparer » : adaptez votre CV, envoyez-le, puis cliquez sur « J'ai postulé ».</p>
-<div data-champ-poste style="display:flex;flex-direction:column;gap:6px">
-<label for="poste" style="font-size:13.5px;font-weight:600">Poste</label>
-<select id="poste" name="poste" required style="box-sizing:border-box;width:100%;min-height:48px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:15px"></select>
-</div>
-<div data-resume-offre hidden style="display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:20px;background:#f1f6fd;font-size:14px">
-<strong data-resume-titre style="font-size:15.5px;overflow-wrap:anywhere"></strong>
-<span data-resume-entreprise style="color:#4a5f86;overflow-wrap:anywhere"></span>
-<span data-resume-description style="color:#4a5f86;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden"></span>
-</div>
-<p data-aucune-offre hidden style="margin:0;padding:14px 16px;border-radius:20px;background:#fff4d6;color:#6b4a00;font-size:14px">Aucune offre disponible. Sur la page <a href="offres.html" style="font-weight:700;color:#1d4fa8;text-decoration:underline">Offres</a>, glissez à droite celles qui vous intéressent, ou importez une offre par son lien.</p>
-<p data-erreur-preparer role="alert" hidden style="margin:0;color:#a02738;font-size:14px"></p>
-<div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px">
-<button type="button" data-fermer-preparation style="min-height:48px;padding:0 22px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:15px;font-weight:600;cursor:pointer">Annuler</button>
-<button type="submit" value="creer" data-creer-candidature style="min-height:48px;padding:0 22px;border-radius:999px;border:0;background:#2a64cc;color:#fff;font-size:15px;font-weight:700;cursor:pointer">Créer la candidature</button>
-</div>
-</form>
-</dialog>
-
-<div role="group" aria-label="Filtrer par statut" data-filtres style="display:flex;flex-wrap:wrap;gap:10px">
-<button type="button" data-filtre="" aria-pressed="true">Toutes</button>
-<button type="button" data-filtre="A_PREPARER" aria-pressed="false">Candidatures à préparer</button>
-<button type="button" data-filtre="EN_ATTENTE" aria-pressed="false">En attente</button>
-<button type="button" data-filtre="ENTRETIEN" aria-pressed="false">Entretien à préparer</button>
-<button type="button" data-filtre="REFUSEE" aria-pressed="false">Refusée</button>
+<div role="group" aria-label="Filtrer par statut" style="display:flex;flex-wrap:wrap;gap:10px">
+<button type="button" class="mc-filtre" data-filtre="" aria-pressed="true">Toutes</button>
+<button type="button" class="mc-filtre" data-filtre="A_PREPARER" aria-pressed="false">À préparer</button>
+<button type="button" class="mc-filtre" data-filtre="EN_ATTENTE" aria-pressed="false">En attente</button>
+<button type="button" class="mc-filtre" data-filtre="ENTRETIEN" aria-pressed="false">Entretien</button>
+<button type="button" class="mc-filtre" data-filtre="REFUSEE" aria-pressed="false">Refusée</button>
 </div>
 
 <p data-erreur-page role="alert" hidden style="margin:0;padding:12px 16px;border-radius:16px;background:#fde3e0;color:#8a2a22;font-size:14.5px"></p>
+<p data-message-page role="status" aria-live="polite" hidden style="margin:0;padding:12px 16px;border-radius:16px;background:#ddf3ea;color:#14573f;font-size:14.5px"></p>
 
-<div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:20px">
-
-<!-- Liste -->
-<section aria-label="Liste des candidatures" style="flex:6 1 400px;min-width:0;background:#fff;border-radius:28px;box-shadow:0 12px 40px rgba(15,42,92,.07);overflow:hidden">
-<ul data-liste-candidatures style="list-style:none;margin:0;padding:8px 0"></ul>
-<p data-liste-vide hidden style="margin:0;padding:28px 24px;font-size:15px;color:#4a5f86">Aucune candidature ici pour l'instant. Cliquez sur « Préparer ma candidature » pour en créer une à partir d'une offre qui vous intéresse.</p>
-</section>
-
-<!-- Détail -->
-<section aria-label="Détail de la candidature" data-detail style="flex:5 1 340px;min-width:0;box-sizing:border-box;padding:26px;background:#fff;border-radius:28px;box-shadow:0 12px 40px rgba(15,42,92,.07);display:flex;flex-direction:column;gap:20px">
-<p data-detail-vide style="margin:0;font-size:15px;color:#4a5f86">Sélectionnez une candidature pour voir son détail.</p>
-
-<div data-detail-contenu hidden style="display:flex;flex-direction:column;gap:20px">
-<div style="display:flex;flex-direction:column;gap:6px">
-<span data-detail-statut style="align-self:flex-start;padding:4px 12px;border-radius:999px;font-size:12.5px;font-weight:700"></span>
-<h2 data-detail-intitule style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:32px;line-height:1.1;overflow-wrap:anywhere"></h2>
-<div data-detail-entreprise style="font-size:14px;color:#4a5f86"></div>
-<div data-detail-dates style="font-size:13.5px;color:#4a5f86"></div>
-<a data-detail-lien hidden target="_blank" rel="noopener noreferrer" style="align-self:flex-start;font-size:14px;font-weight:700;color:#1d4fa8;text-decoration:underline;text-underline-offset:3px">Voir l'offre</a>
-</div>
-
-<!-- Candidature à préparer : adapter son CV, puis « J'ai postulé » -->
-<div data-bloc-a-preparer hidden style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:20px;background:#fff4d6">
-<div style="font-size:14px;font-weight:700;color:#6b4a00">Avant de postuler</div>
-<p style="margin:0;font-size:14px;color:#6b4a00">Adaptez votre CV à cette offre, envoyez votre candidature à l'entreprise, puis confirmez ici.</p>
-<div style="display:flex;flex-wrap:wrap;gap:10px">
-<a data-lien-analyser href="analyser-offre.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid #e9c46a;background:#fff;color:#6b4a00;font-size:14.5px;font-weight:700">Analyser mon CV pour cette offre</a>
-<button type="button" data-jai-postule style="min-height:44px;padding:0 18px;border-radius:999px;border:0;background:#2a64cc;color:#fff;font-size:14.5px;font-weight:700;cursor:pointer">J'ai postulé</button>
-</div>
-<p data-erreur-a-preparer role="alert" hidden style="margin:0;color:#a02738;font-size:13.5px"></p>
-</div>
-
-<form data-formulaire-statut style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:20px;background:#f1f6fd">
-<div style="font-size:14px;font-weight:700">Changer le statut</div>
-<div style="display:flex;flex-direction:column;gap:6px">
-<label for="nouveau-statut" style="font-size:13.5px;font-weight:600">Nouveau statut</label>
-<select id="nouveau-statut" name="statut" style="box-sizing:border-box;width:100%;min-height:48px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:15px;font-weight:500"></select>
-</div>
-<div data-champ-date-entretien hidden style="display:flex;flex-direction:column;gap:6px">
-<label for="date-entretien" style="font-size:13.5px;font-weight:600">Date de l'entretien (facultative)</label>
-<input id="date-entretien" name="dateEntretien" type="date" style="box-sizing:border-box;width:100%;min-height:48px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:15px;font-weight:500">
-</div>
-<button type="submit" style="min-height:48px;border-radius:999px;border:0;background:#2a64cc;color:#fff;font-size:15px;font-weight:700;cursor:pointer">Mettre à jour</button>
-<p data-erreur-statut role="alert" hidden style="margin:0;color:#a02738;font-size:13.5px"></p>
-</form>
-<p data-statut-final hidden style="margin:0;padding:16px;border-radius:20px;background:#f1f6fd;font-size:14px;color:#4a5f86">Statut final : cette candidature ne peut plus changer de statut.</p>
-
-<!-- Préparation d'entretien par l'IA (statut « Entretien à préparer ») -->
-<div data-bloc-preparation hidden style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:20px;background:#ece7fb">
-<div style="font-size:14px;font-weight:700;color:#4b3aa8">Préparation d'entretien par l'IA</div>
-<div style="display:flex;flex-wrap:wrap;gap:10px">
-<button type="button" data-generer-preparation style="min-height:44px;padding:0 18px;border-radius:999px;border:0;background:#4b3aa8;color:#fff;font-size:14.5px;font-weight:700;cursor:pointer">Préparer mon entretien</button>
-<button type="button" data-regenerer-preparation hidden style="min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid #b9aef0;background:#fff;color:#4b3aa8;font-size:14.5px;font-weight:600;cursor:pointer">Régénérer</button>
-</div>
-<p data-etat-preparation role="status" aria-live="polite" style="margin:0;font-size:13.5px;color:#4b3aa8"></p>
-<p data-erreur-preparation role="alert" hidden style="margin:0;color:#a02738;font-size:13.5px"></p>
-</div>
-
-<div data-zone-suppression style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:4px;border-top:1px solid #e3edfc">
-<button type="button" data-supprimer style="min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid #f0b4ac;background:#fff;color:#8a2a22;font-size:14.5px;font-weight:600;cursor:pointer">Supprimer, je ne suis plus intéressé(e)</button>
-<button type="button" data-confirmer-suppression hidden style="min-height:44px;padding:0 18px;border-radius:999px;border:0;background:#a02738;color:#fff;font-size:14.5px;font-weight:700;cursor:pointer">Confirmer la suppression</button>
-<button type="button" data-annuler-suppression hidden style="min-height:44px;padding:0 14px;border:0;background:transparent;color:#4a5f86;font-size:14px;font-weight:600;text-decoration:underline;cursor:pointer">Annuler</button>
-<p data-erreur-suppression role="alert" hidden style="flex:1 1 100%;margin:0;color:#a02738;font-size:13.5px"></p>
-</div>
-</div>
-</section>
-
-</div>
-
-<!-- Fiche générée -->
-<section data-fiche hidden aria-label="Fiche de préparation à l'entretien" style="box-sizing:border-box;padding:28px 32px;background:#fff;border-radius:28px;box-shadow:0 12px 40px rgba(15,42,92,.07);display:flex;flex-direction:column;gap:12px">
-<h2 data-fiche-titre style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:34px;line-height:1.1"></h2>
-<p data-fiche-avertissement style="margin:0;padding:12px 16px;border-radius:16px;background:#fff4d6;color:#6b4a00;font-size:14px"></p>
-<div data-fiche-contenu style="font-size:15.5px;line-height:1.6;overflow-wrap:anywhere"></div>
-<p data-fiche-meta style="margin:0;font-size:12.5px;color:#4a5f86"></p>
-</section>
+<ul data-liste-candidatures class="mc-liste" aria-label="Mes candidatures"></ul>
+<p data-liste-vide hidden style="margin:0;padding:26px;border-radius:28px;border:1.5px dashed #bcd3f5;background:rgba(255,255,255,.6);font-size:15px;color:#4a5f86">Aucune candidature ici pour l'instant. Cliquez sur « + Ajouter une candidature » : collez le lien d'une annonce, choisissez une offre qui vous intéresse, ou remplissez le formulaire.</p>
 
 </main>
+
+<!-- ===== Fenêtre « Ajouter une candidature » ===== -->
+<dialog data-fenetre-ajout aria-labelledby="titre-ajout" style="box-sizing:border-box;width:min(640px,calc(100% - 32px));max-height:calc(100% - 32px);padding:0;border:0;border-radius:28px;color:#0f2a5c;box-shadow:0 24px 60px rgba(15,42,92,.25)">
+<form data-formulaire-ajout novalidate style="display:flex;flex-direction:column;gap:16px;padding:30px">
+<div>
+<h2 id="titre-ajout" style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:38px;line-height:1.1">Ajouter une candidature</h2>
+<p style="margin:6px 0 0;font-size:15px;color:#4a5f86">Collez le lien de l'annonce pour remplir le formulaire, ou remplissez-le à la main.</p>
+</div>
+
+<div data-bloc-interessantes hidden class="mc-champ">
+<label for="offre-interessante">Choisir parmi mes offres intéressantes</label>
+<select id="offre-interessante" class="mc-saisie"></select>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:20px;background:#f1f6fd">
+<label for="lien-annonce" style="font-size:14px;font-weight:700">Remplir avec le lien de l'annonce <span style="font-weight:500;color:#4a5f86">(France Travail, Indeed, Welcome to the Jungle…)</span></label>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<input id="lien-annonce" type="url" inputmode="url" placeholder="https://…" class="mc-saisie" style="flex:1 1 260px;width:auto">
+<button type="button" data-remplir class="mc-bouton" style="border:0;background:#2a64cc;color:#fff;min-height:48px">Remplir</button>
+</div>
+<p data-message-remplir role="status" aria-live="polite" hidden style="margin:0;padding:10px 14px;border-radius:14px;font-size:14px"></p>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:14px 18px">
+<div class="mc-champ" style="flex:1 1 240px"><label for="champ-intitule">Intitulé du poste *</label><input id="champ-intitule" name="intitule" required maxlength="200" class="mc-saisie"></div>
+<div class="mc-champ" style="flex:1 1 240px"><label for="champ-entreprise">Entreprise *</label><input id="champ-entreprise" name="entreprise" required maxlength="200" class="mc-saisie"></div>
+<div class="mc-champ" style="flex:1 1 240px"><label for="champ-lieu">Lieu</label><input id="champ-lieu" name="lieu" maxlength="200" class="mc-saisie"></div>
+<div class="mc-champ" style="flex:1 1 240px"><label for="champ-url">Lien de l'annonce</label><input id="champ-url" name="urlOffre" type="url" maxlength="1000" class="mc-saisie"></div>
+<div class="mc-champ" style="flex:1 1 100%"><label for="champ-description">Description de l'offre</label><textarea id="champ-description" name="descriptionOffre" maxlength="10000" class="mc-saisie" aria-describedby="compteur-description"></textarea>
+<span id="compteur-description" data-compteur-description style="align-self:flex-end;font-size:12.5px;font-weight:500;color:#4a5f86">0 / 10 000 caractères</span></div>
+</div>
+
+<p data-erreur-ajout role="alert" hidden style="margin:0;color:#a02738;font-size:14px"></p>
+
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-top:16px;border-top:1px solid #e3edfc">
+<span style="flex:1 1 220px;font-size:13.5px;color:#4a5f86">La candidature est créée avec le statut « À préparer ».</span>
+<button type="button" data-fermer-ajout class="mc-bouton mc-contour">Annuler</button>
+<button type="submit" data-valider-ajout class="mc-bouton mc-jaune">Ajouter la candidature</button>
+</div>
+</form>
+</dialog>
 
 </div>
 </body>

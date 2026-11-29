@@ -4,10 +4,10 @@
 export const apiCandidatures = "/api/v1/candidatures";
 
 export const statuts = {
-	A_PREPARER: { libelle: "Candidature à préparer", fond: "#fff4d6", texte: "#6b4a00", point: "#f0b429" },
-	EN_ATTENTE: { libelle: "En attente", fond: "#e3edfc", texte: "#1d4fa8", point: "#7aa7ee" },
-	ENTRETIEN: { libelle: "Entretien à préparer", fond: "#ece7fb", texte: "#4b3aa8", point: "#8f7be0" },
-	REFUSEE: { libelle: "Refusée", fond: "#fde3e0", texte: "#8a2a22", point: "#d1493f" },
+	A_PREPARER: { libelle: "Candidature à préparer", court: "À préparer", fond: "#fff4d6", texte: "#6b4a00", point: "#f0b429" },
+	EN_ATTENTE: { libelle: "En attente", court: "En attente", fond: "#e3edfc", texte: "#1d4fa8", point: "#7aa7ee" },
+	ENTRETIEN: { libelle: "Entretien à préparer", court: "Entretien", fond: "#ddf3ea", texte: "#14573f", point: "#3bb486" },
+	REFUSEE: { libelle: "Refusée", court: "Refusée", fond: "#e9edf3", texte: "#4a5f86", point: "#9aa8bf" },
 };
 
 const formatCourt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" });

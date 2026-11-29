@@ -52,7 +52,7 @@ function afficherCompteurs(compteurs) {
 		const point = document.createElement("span");
 		point.setAttribute("aria-hidden", "true");
 		point.style.cssText = `width:9px;height:9px;border-radius:50%;background:${style.point}`;
-		libelle.append(point, style.libelle);
+		libelle.append(point, style.court);
 		const chiffre = document.createElement("div");
 		chiffre.style.cssText = "font-family:'Instrument Serif',Georgia,serif;font-size:36px;line-height:1.1";
 		chiffre.textContent = nombre;
