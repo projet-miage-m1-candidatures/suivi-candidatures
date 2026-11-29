@@ -42,6 +42,8 @@
 .onglets a[aria-current="page"]{background:#0f2a5c;color:#fff}
 .onglets a span{padding:0 7px;border-radius:999px;background:#e3edfc;color:#1d4fa8;font-size:12.5px;font-weight:700}
 .onglets a[aria-current="page"] span{background:rgba(255,255,255,.2);color:#fff}
+[data-panneau]{display:flex;flex-direction:column;gap:24px}
+.onglets{position:sticky;top:12px;z-index:5}
 .panneau{padding:0;gap:0;overflow:hidden}
 .panneau-tete{display:flex;flex-direction:column;gap:14px;padding:26px 28px 20px}
 .panneau-tete .ligne{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
@@ -82,7 +84,7 @@
 .exigences{list-style:none;margin:0;padding:0}
 .exigences li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px 14px;padding:18px 28px;border-top:1px solid #e3edfc}
 .statut{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%}
-.statut-PROUVEE{background:#d9f2e8;color:#14573f}.statut-PARTIELLE{background:#fdf0d5;color:#6b4100}.statut-MANQUANTE{background:#fdecee;color:#a02738}
+.statut-PROUVEE{background:#d9f2e8;color:#14573f}.statut-PARTIELLE{background:#fdf0d5;color:#6b4100}.statut-MANQUANTE{background:#fdecee;color:#a02738}.statut-LISTEE{background:#e3edfc;color:#1d4fa8}
 .exigences .corps{display:flex;flex-direction:column;gap:6px;min-width:0}
 .exigences .titre{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
 .exigences strong{font-size:15.5px}
@@ -208,7 +210,7 @@ const formatNombre = new Intl.NumberFormat("fr-FR");
 const pluriel = (n, mot, motPluriel = `${mot}s`) => `${formatNombre.format(n)} ${n > 1 ? motPluriel : mot}`;
 
 const ONGLETS = [
-	{ code: "plan", libelle: "Plan d'action" },
+	{ code: "ensemble", libelle: "Vue d'ensemble" },
 	{ code: "offre", libelle: "Face à l'offre" },
 	{ code: "ats", libelle: "Lecture ATS" },
 	{ code: "reecritures", libelle: "Réécritures" },
@@ -217,9 +219,10 @@ const ONGLETS = [
 const STATUTS = {
 	PROUVEE: { libelle: "Prouvée", pluriel: "Prouvées", icone: `<path d="M3.5 8.5l3 3 6-7"/>` },
 	PARTIELLE: { libelle: "Partielle", pluriel: "Partielles", icone: `<path d="M4 8h8"/>` },
+	LISTEE: { libelle: "Seulement listée", pluriel: "Listées", icone: `<circle cx="8" cy="8" r="1.6" fill="currentColor"/>` },
 	MANQUANTE: { libelle: "Manquante", pluriel: "Manquantes", icone: `<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>` },
 };
-const CATEGORIES = { COMPETENCE: "Compétence", OUTIL: "Outil", EXPERIENCE: "Expérience", FORMATION: "Formation", LANGUE: "Langue", METHODE: "Méthode", AUTRE: "Autre" };
+const CATEGORIES = { COMPETENCE: "Compétence", OUTIL: "Outil", EXPERIENCE: "Expérience", FORMATION: "Formation", LANGUE: "Langue", SAVOIR_ETRE: "Savoir-être", METHODE: "Méthode", AUTRE: "Autre" };
 const PRIORITES = { HAUTE: "Priorité haute", MOYENNE: "Priorité moyenne", BASSE: "Priorité basse" };
 const icone = trace => `<svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${trace}</svg>`;
 
@@ -312,7 +315,6 @@ ${cv.id ? `<a class="bouton" href="creer-cv.html?id=${encodeURIComponent(cv.id)}
 
 function compteOnglet(code) {
 	return {
-		plan: rapport.actions.length,
 		offre: rapport.exigences.length,
 		ats: rapport.ats.problemes.length,
 		reecritures: rapport.reecritures.length,
@@ -321,7 +323,7 @@ function compteOnglet(code) {
 
 function ongletCourant() {
 	const code = window.location.hash.slice(1);
-	return ONGLETS.some(onglet => onglet.code === code) ? code : "plan";
+	return ONGLETS.some(onglet => onglet.code === code) ? code : "ensemble";
 }
 
 function onglets(courant) {
@@ -332,7 +334,7 @@ function onglets(courant) {
 }
 
 function panneau(courant) {
-	return { plan: plan, offre: faceOffre, ats: lectureAts, reecritures: reecritures, score: detailScore }[courant]();
+	return { ensemble: () => entete() + plan(), offre: faceOffre, ats: lectureAts, reecritures: reecritures, score: detailScore }[courant]();
 }
 
 // ----- Plan d'action -----
@@ -373,7 +375,7 @@ ${corps}
 
 function faceOffre() {
 	const compte = statut => rapport.exigences.filter(e => statut === "TOUTES" || e.statut === statut).length;
-	const filtres = [["TOUTES", "Toutes"], ["MANQUANTE", "Manquantes"], ["PARTIELLE", "Partielles"], ["PROUVEE", "Prouvées"]]
+	const filtres = [["TOUTES", "Toutes"], ["MANQUANTE", "Manquantes"], ["LISTEE", "Listées"], ["PARTIELLE", "Partielles"], ["PROUVEE", "Prouvées"]]
 		.map(([code, libelle]) => `<button type="button" data-filtre="${code}" aria-pressed="${code === filtreExigences}">${libelle} (${compte(code)})</button>`).join("");
 	const visibles = rapport.exigences.filter(e => filtreExigences === "TOUTES" || e.statut === filtreExigences);
 	const motsCles = rapport.motsCles.length ? `<div class="mots-cles"><strong style="margin-right:4px">Mots-clés de l'offre :</strong>${rapport.motsCles
@@ -477,8 +479,7 @@ ${c.calcul?.length ? `<details><summary>Voir le calcul</summary><ul>${c.calcul.m
 function afficher() {
 	const courant = ongletCourant();
 	document.title = `${rapport.offre.intitule} · Rapport d'analyse · Suivi Candidatures`;
-	page.innerHTML = `<nav class="fil" aria-label="Fil d'Ariane"><a href="analyser-cv.html">Analyser un CV</a><span aria-hidden="true">›</span><span>Rapport du ${formatDate.format(new Date(rapport.dateCreation))}</span></nav>
-${entete()}
+	page.innerHTML = `<nav class="fil" aria-label="Fil d'Ariane"><a href="analyser-cv.html">Analyser un CV</a><span aria-hidden="true">›</span><span><strong style="color:#0f2a5c">${echapper(rapport.offre.intitule)}</strong>${rapport.offre.entreprise ? ` · ${echapper(rapport.offre.entreprise)}` : ""} · rapport du ${formatDate.format(new Date(rapport.dateCreation))}</span></nav>
 ${onglets(courant)}
 <div data-panneau>${panneau(courant)}</div>`;
 }
