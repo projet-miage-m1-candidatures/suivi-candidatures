@@ -77,8 +77,8 @@ class AnalyseService {
 	List<Resume> lister(Long candidat) {
 		return analyses.findAllByUtilisateurIdOrderByDateCreationDescIdDesc(candidat).stream()
 				.map(ligne -> new Resume(ligne.getId(), ligne.getDateCreation(), ligne.getScore(),
-						CalculScore.niveau(ligne.getScore()), ligne.getCvTitre(), ligne.getOffreIntitule(),
-						ligne.getOffreEntreprise()))
+						CalculScore.niveau(ligne.getScore()), ligne.getCvId(), ligne.getCvTitre(), ligne.getOffreId(),
+						ligne.getOffreIntitule(), ligne.getOffreEntreprise()))
 				.toList();
 	}
 

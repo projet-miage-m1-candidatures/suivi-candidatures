@@ -23,8 +23,9 @@ record RapportAnalyse(Long id, Instant dateCreation, Cv cv, Offre offre, int sco
 	enum Lien { MODIFIER_CV, AJOUTER_PROJET, REECRITURE }
 	enum Gravite { BLOQUANT, GENANT }
 
-	record Resume(Long id, Instant dateCreation, int score, Niveau niveau, String cvTitre,
-			String intitule, String entreprise) {}
+	// cvId et offreId (null si le CV ou l'offre a été supprimé) : le dossier d'une candidature retrouve ainsi ses analyses.
+	record Resume(Long id, Instant dateCreation, int score, Niveau niveau, Long cvId, String cvTitre,
+			Long offreId, String intitule, String entreprise) {}
 
 	record Cv(Long id, String titre, String langue) {}
 

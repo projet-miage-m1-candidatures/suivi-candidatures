@@ -209,6 +209,7 @@ class AnalyseControllerTests {
 				.andExpect(jsonPath("$.length()").value(2))
 				.andExpect(jsonPath("$[0].id").value(secondId))
 				.andExpect(jsonPath("$[1].id").value(premierId))
+				.andExpect(jsonPath("$[0].cvId").value(cvId))
 				.andExpect(jsonPath("$[0].cvTitre").value("Mon CV data"))
 				.andExpect(jsonPath("$[0].intitule").value("Data engineer"));
 		mvc.perform(delete(API + "/{id}", secondId).session(candidat).with(csrf())).andExpect(status().isNoContent());

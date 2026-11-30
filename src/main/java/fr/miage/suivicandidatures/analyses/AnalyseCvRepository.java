@@ -39,7 +39,9 @@ interface AnalyseCvRepository extends JpaRepository<AnalyseCv, Long> {
 		Long getId();
 		Instant getDateCreation();
 		short getScore();
+		Long getCvId();
 		String getCvTitre();
+		Long getOffreId();
 		String getOffreIntitule();
 		String getOffreEntreprise();
 	}
