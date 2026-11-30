@@ -663,5 +663,10 @@ async function demarrer() {
 	etatSauvegarde("ok", "✓ Enregistré");
 	document.querySelectorAll("[data-atelier]").forEach(e => { e.hidden = false; });
 	$("main").removeAttribute("aria-busy");
+	// Arrivée depuis le rapport, qui vient de créer la candidature en coulisse : on le dit une fois.
+	if (sessionStorage.getItem("candidature-creee") === id) {
+		sessionStorage.removeItem("candidature-creee");
+		notifier("Candidature créée : vous la retrouvez dans Mes candidatures.");
+	}
 }
 demarrer();

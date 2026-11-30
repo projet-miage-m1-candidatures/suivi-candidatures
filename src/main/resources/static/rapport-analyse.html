@@ -25,7 +25,7 @@
 .entete-offre{font-size:15px;color:#4a5f86}
 .entete-offre a{font-weight:600}
 .entete-offre .lien{font:inherit;font-weight:600}
-.resume{margin:8px 0 0;max-width:660px;font-size:16.5px;line-height:1.6}
+.resume{margin:8px 0 0;font-size:16.5px;line-height:1.6}
 .jauge{display:flex;flex-direction:column;align-items:center;gap:10px;flex:none}
 .jauge-cercle{position:relative;width:132px;height:132px}
 .jauge-cercle svg{display:block;transform:rotate(-90deg)}
@@ -39,11 +39,6 @@
 .bilan ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14.5px}
 .forts{background:#eef8f2;border:1.5px solid #cbe9d7}.forts h2{color:#14573f}
 .manques{background:#fdf2f0;border:1.5px solid #f3d3cd}.manques h2{color:#8f2d1f}
-.entete-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:20px;border-top:1px solid #e3edfc}
-.entete-actions .espace{flex:1}
-.candidater{display:inline-flex;flex-wrap:wrap;align-items:center;gap:10px}
-.candidater-question{font-size:14.5px;font-weight:600;color:#0f2a5c}
-.candidater .erreur{flex-basis:100%;padding:8px 12px;font-size:13.5px}
 
 /* Offre complète */
 
@@ -53,6 +48,10 @@
 .onglets a[aria-current="page"]{background:#0f2a5c;color:#fff}
 .onglets a span{padding:0 7px;border-radius:999px;background:#e3edfc;color:#1d4fa8;font-size:12.5px;font-weight:700}
 .onglets a[aria-current="page"] span{background:rgba(255,255,255,.2);color:#fff}
+/* Même bouton que « ✦ Améliorer avec l'IA » de l'éditeur de CV, à droite des onglets */
+.onglet-ia{margin-left:auto;min-height:40px;padding:0 18px;border:0;border-radius:999px;background:#fff8e0;color:#5a3d00;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer}
+.onglet-ia:hover{background:#ffefb8}
+.onglet-ia:disabled{opacity:.6;cursor:default}
 [data-panneau]{display:flex;flex-direction:column;gap:24px}
 .panneau{padding:0;gap:0;overflow:hidden}
 .panneau-tete{display:flex;flex-direction:column;gap:14px;padding:26px 28px 20px}
@@ -60,22 +59,11 @@
 .panneau-corps{display:flex;flex-direction:column;gap:16px;padding:0 28px 28px}
 .vide-onglet{margin:0;padding:0 28px 28px;font-size:15px;color:#4a5f86}
 
-/* Plan d'action */
-.barre.verte span{background:#3a9a6a}
-.actions{list-style:none;margin:0;padding:0}
-.actions li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px 16px;padding:20px 28px;border-top:1px solid #e3edfc}
-.actions li.faite{background:#f8fbff}
-.actions li.faite strong{color:#4a5f86;text-decoration:line-through}
-.actions input{width:22px;height:22px;margin:2px 0 0;accent-color:#3a9a6a}
-.actions .corps{display:flex;flex-direction:column;gap:6px;min-width:0}
-.actions .titre{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.actions strong{font-size:16px}
-.actions p{margin:0;font-size:14.5px;color:#33476b}
-.exigence-visee{align-self:flex-start;padding:2px 10px;border-radius:8px;background:#eef2ff;color:#3341a8;font-size:13px;font-weight:600}
-.priorite-HAUTE{background:#fdecee;color:#a02738}.priorite-MOYENNE{background:#fdf0d5;color:#6b4100}.priorite-BASSE{background:#e3edfc;color:#33476b}
-.pied{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:22px 28px;border-top:1px solid #e3edfc;background:#f1f6fd}
-.pied div{display:flex;flex-direction:column;gap:2px}
-.pied span{font-size:14.5px;color:#4a5f86}
+/* Bas de la vue d'ensemble : relancer l'analyse, puis supprimer le rapport */
+.relance{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:22px 28px;background:#f1f6fd}
+.relance div{display:flex;flex-direction:column;gap:2px}
+.relance span{font-size:14.5px;color:#4a5f86}
+.fin-rapport{display:flex;justify-content:flex-end;margin-top:-12px}
 
 .mots-cles{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13.5px}
 .mot{padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600}
@@ -153,6 +141,9 @@
 .liste-simple li{display:flex;gap:12px;align-items:flex-start;font-size:14.5px}
 .liste-simple li>div{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
 .liste-simple li span.detail{color:#4a5f86}
+.liste-simple.regles-ats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px}
+@media (max-width:900px){.liste-simple.regles-ats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.liste-simple.regles-ats{grid-template-columns:minmax(0,1fr)}}
 .icone-regle{display:flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;border-radius:50%}
 .icone-regle.oui{background:#d9f2e8;color:#14573f}.icone-regle.non{background:#fdecee;color:#a02738}
 .fiche{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
@@ -394,16 +385,6 @@ function notifier(message) {
 	minuteur = setTimeout(() => { notification.hidden = true; }, 4500);
 }
 
-// ----- Actions cochées : mémorisées dans ce navigateur, par rapport -----
-
-const cleActions = () => `analyse:${rapport.id}:actions-faites`;
-function actionsFaites() {
-	try { return new Set(JSON.parse(localStorage.getItem(cleActions()) ?? "[]")); } catch { return new Set(); }
-}
-function enregistrerActionsFaites(faites) {
-	try { localStorage.setItem(cleActions(), JSON.stringify([...faites])); } catch { /* stockage indisponible : la case reste cochée jusqu'au rechargement */ }
-}
-
 // ----- Liens vers le CV -----
 
 function lienEtape(etape) {
@@ -446,7 +427,7 @@ function entete() {
 <div class="entete-texte">
 <span class="meta">Analyse du ${formatDate.format(new Date(rapport.dateCreation))} · CV « ${echapper(cv.titre)} » <span class="pastille">${echapper(cv.langue)}</span>${cv.id ? "" : ` <span class="pastille discrete">CV supprimé depuis</span>`}</span>
 <h1 id="titre-rapport">${echapper(offre.intitule)}</h1>
-${details.length ? `<span class="entete-offre">${details.join(" · ")}</span>` : ""}
+<span class="entete-offre">${details.join(" · ")}<span data-zone-candidature>${zoneCandidature()}</span></span>
 <p class="resume">${echapper(rapport.resume)}</p>
 </div>
 <div class="jauge">${jauge(rapport.score, niveau.classe)}<span class="pastille ${niveau.classe}">${niveau.libelle}</span></div>
@@ -454,12 +435,6 @@ ${details.length ? `<span class="entete-offre">${details.join(" · ")}</span>` :
 <div class="bilan">
 <div class="forts"><h2>Vos points forts</h2>${liste(rapport.pointsForts)}</div>
 <div class="manques"><h2>Ce qui manque</h2>${liste(rapport.manques)}</div>
-</div>
-<div class="entete-actions">
-<span class="candidater" data-zone-candidature>${zoneCandidature()}</span>
-${boutonRelance("bouton")}
-<span class="espace"></span>
-<button type="button" class="lien lien-danger" data-supprimer>Supprimer le rapport</button>
 </div>
 </section>`;
 }
@@ -481,11 +456,11 @@ function onglets(courant) {
 	return `<nav class="onglets" aria-label="Parties du rapport">${ONGLETS.map(({ code, libelle }) => {
 		const compte = compteOnglet(code);
 		return `<a href="#${code}"${code === courant ? ` aria-current="page"` : ""}>${libelle}${compte === undefined ? "" : ` <span>${compte}</span>`}</a>`;
-	}).join("")}</nav>`;
+	}).join("")}<button type="button" class="onglet-ia" data-adapter>✦ Adapter mon CV à l'offre</button></nav>`;
 }
 
 function panneau(courant) {
-	return { ensemble: () => entete() + plan(), analyse: analyseDetaillee, ats: lectureAts, score: detailScore }[courant]();
+	return { ensemble: () => entete() + relanceFin(), analyse: analyseDetaillee, ats: lectureAts, score: detailScore }[courant]();
 }
 
 // ----- Plan d'action -----
@@ -521,36 +496,13 @@ function prioriteExigence(e) {
 	return e.statut === "MANQUANTE" ? "MOYENNE" : "BASSE";
 }
 
-function plan() {
-	const faites = actionsFaites();
-	const { offre, qualite } = elementsDuPlan();
-	const tous = [...offre, ...qualite];
-	const nbFaites = tous.filter(element => faites.has(element.id)).length;
-	const pourcentage = tous.length ? Math.round(nbFaites / tous.length * 100) : 0;
-	const ligne = element => {
-		const faite = faites.has(element.id);
-		return `<li class="${faite ? "faite" : ""}">
-<input type="checkbox" data-action-faite="${echapper(element.id)}" aria-label="Correction faite : ${echapper(element.titre)}"${faite ? " checked" : ""}>
-<div class="corps">
-<div class="titre"><strong>${echapper(element.titre)}</strong>${element.priorite ? `<span class="pastille priorite-${element.priorite}">${PRIORITES[element.priorite] ?? ""}</span>` : ""}</div>
-${element.detail ? `<p>${echapper(element.detail)}</p>` : ""}
-${element.exigence ? `<span class="exigence-visee">Exigence : ${echapper(element.exigence)}</span>` : ""}
-</div>
-</li>`;
-	};
-	const groupe = (nom, elements, note = "") => elements.length ? `<div class="ad-groupe">${nom}</div>${note}<ol class="actions">${elements.map(ligne).join("")}</ol>` : "";
-	const corps = tous.length ? groupe("Face à l'offre", offre) + groupe("Qualité du CV", qualite, noteCopie("dans-plan"))
-		: `<p class="vide-onglet">Rien à corriger : votre CV couvre les exigences de l'offre et suit tous les conseils de Mon CV.</p>`;
-	return `<section class="carte panneau" aria-labelledby="titre-panneau">
-<div class="panneau-tete">
-<div class="ligne"><div><h2 id="titre-panneau">Votre plan d'action</h2><p class="carte-sous-titre">Tout ce qu'il reste à corriger : d'abord face à l'offre, puis la qualité du CV.</p></div>
-${tous.length ? `<strong style="font-size:14.5px;white-space:nowrap">${nbFaites} sur ${tous.length} ${nbFaites > 1 ? "effectuées" : "effectuée"}</strong>` : ""}</div>
-${tous.length ? `<div class="barre verte" aria-hidden="true"><span style="width:${pourcentage}%"></span></div>` : ""}
-</div>
-${corps}
-<div class="pied"><div><strong>Vos corrections sont faites ?</strong><span>Relancez l'analyse sur votre CV modifié pour mesurer ce que vous avez gagné.</span></div>
-${boutonRelance("bouton bouton-bleu")}</div>
-</section>`;
+// Bas de la vue d'ensemble : les corrections se font dans l'atelier, on revient ici pour mesurer le gain.
+function relanceFin() {
+	return `<section class="carte relance" aria-label="Relancer l'analyse">
+<div><strong>Vos corrections sont faites ?</strong><span>Relancez l'analyse sur votre CV modifié pour mesurer ce que vous avez gagné.</span></div>
+${boutonRelance("bouton bouton-bleu")}
+</section>
+<div class="fin-rapport"><button type="button" class="lien lien-danger" data-supprimer>Supprimer le rapport</button></div>`;
 }
 
 // ----- Analyse détaillée -----
@@ -697,7 +649,7 @@ function lectureAts() {
 		return `<li><span class="pastille ${p.gravite === "BLOQUANT" ? "retravailler" : "renforcer"}">${p.gravite === "BLOQUANT" ? "Bloquant" : "Gênant"}</span>
 <div><strong>${echapper(p.titre)}</strong><span class="detail">${echapper(p.detail)}</span></div>${href ? `<a href="${href}" style="font-size:13.5px;font-weight:700;white-space:nowrap">Corriger →</a>` : ""}</li>`;
 	}).join("")}</ul>` : `<p style="margin:0;font-size:14.5px;color:#14573f;font-weight:600">Aucun problème : un logiciel de recrutement lit votre CV sans difficulté.</p>`;
-	const regles = `<ul class="liste-simple">${ats.regles.map(r => `<li><span class="icone-regle ${r.respectee ? "oui" : "non"}" title="${r.respectee ? "Respectée" : "Non respectée"}">${icone(r.respectee ? STATUTS.PROUVEE.icone : STATUTS.MANQUANTE.icone)}</span>
+	const regles = `<ul class="liste-simple regles-ats">${ats.regles.map(r => `<li><span class="icone-regle ${r.respectee ? "oui" : "non"}" title="${r.respectee ? "Respectée" : "Non respectée"}">${icone(r.respectee ? STATUTS.PROUVEE.icone : STATUTS.MANQUANTE.icone)}</span>
 <div><span>${echapper(r.libelle)}</span>${r.detail ? `<span class="detail">${echapper(r.detail)}</span>` : ""}</div></li>`).join("")}</ul>`;
 	const liste = (elements, rendu) => elements.length ? `<ul>${elements.map(rendu).join("")}</ul>` : `<p class="manquant" style="margin:0">Aucune trouvée</p>`;
 	const f = ats.fiche;
@@ -798,17 +750,6 @@ function afficherPanneau() {
 
 window.addEventListener("hashchange", () => { if (rapport) afficherPanneau(); });
 
-page.addEventListener("change", evenement => {
-	const caseAction = evenement.target.closest("[data-action-faite]");
-	if (!caseAction) return;
-	const faites = actionsFaites();
-	if (caseAction.checked) faites.add(caseAction.dataset.actionFaite);
-	else faites.delete(caseAction.dataset.actionFaite);
-	enregistrerActionsFaites(faites);
-	afficherPanneau();
-	$(`[data-action-faite="${CSS.escape(caseAction.dataset.actionFaite)}"]`)?.focus();
-});
-
 page.addEventListener("click", async evenement => {
 	if (evenement.target.closest("[data-voir-offre]")) {
 		ouvrirOffre();
@@ -825,9 +766,9 @@ page.addEventListener("click", async evenement => {
 		await relancer();
 		return;
 	}
-	const candidater = evenement.target.closest("[data-candidater]");
-	if (candidater) {
-		await creerCandidature(candidater);
+	const adapterCv = evenement.target.closest("[data-adapter]");
+	if (adapterCv) {
+		await adapter(adapterCv);
 		return;
 	}
 	const suppression = evenement.target.closest("[data-supprimer]");
@@ -853,19 +794,15 @@ function cvAdapte() {
 	return cvRelance ?? rapport.cv.id;
 }
 
-// « Préparer ma candidature » : undefined tant que la liste des candidatures n'est pas lue, null s'il n'y en a pas
+// La candidature de cette offre : undefined tant que la liste des candidatures n'est pas lue, null s'il n'y en a pas
 // encore pour cette offre. Une offre gardée se reconnaît à son identifiant, une offre collée à son intitulé et
 // à son entreprise.
 let candidature;
-let erreurCandidature = "";
 const API_CANDIDATURES = "/api/v1/candidatures";
 const normaliser = texte => (texte ?? "").trim().toLowerCase();
 
 function zoneCandidature() {
-	if (candidature === undefined) return "";
-	const erreur = erreurCandidature ? `<p class="erreur" role="alert">${echapper(erreurCandidature)}</p>` : "";
-	if (candidature) return `<a class="bouton bouton-principal" href="atelier-cv.html?candidature=${encodeURIComponent(candidature.id)}">Adapter mon CV à l'offre →</a><a class="lien" href="candidature.html?id=${encodeURIComponent(candidature.id)}">Ouvrir ma candidature</a>`;
-	return `<span class="candidater-question">L'offre vous plaît ?</span><button type="button" class="bouton bouton-principal" data-candidater>Préparer ma candidature</button>${erreur}`;
+	return candidature ? ` · <a href="candidature.html?id=${encodeURIComponent(candidature.id)}">ma candidature</a>` : "";
 }
 
 function afficherCandidature() {
@@ -886,30 +823,39 @@ async function chercherCandidature() {
 	afficherCandidature();
 }
 
-async function creerCandidature(bouton) {
-	const { offre } = rapport;
+// L'atelier travaille sur une candidature : sans candidature pour cette offre, on la crée en coulisse.
+async function adapter(bouton) {
 	bouton.disabled = true;
-	bouton.textContent = "Création…";
-	erreurCandidature = "";
 	try {
-		const reponse = await appelerApi("POST", API_CANDIDATURES, {
-			offreId: offre.offreId ?? null,
-			intitule: offre.intitule,
-			entreprise: offre.entreprise?.trim() || "Entreprise non précisée",
-			lieu: offre.lieu || null,
-			urlOffre: offre.url && offre.url.length <= 1000 ? offre.url : null,
-			descriptionOffre: offre.texte ? offre.texte.slice(0, 10000) : null,
-		});
-		if (!reponse.ok) {
-			const probleme = await reponse.json().catch(() => null);
-			throw new Error(probleme?.detail ?? `La candidature n'a pas pu être créée (${reponse.status}).`);
+		if (candidature === undefined) await chercherCandidature();
+		if (!candidature) {
+			bouton.textContent = "Création de la candidature…";
+			candidature = await creerCandidature();
+			sessionStorage.setItem("candidature-creee", candidature.id);
 		}
-		const creee = await reponse.json();
-		window.location.assign(`candidature.html?id=${encodeURIComponent(creee.id)}`);
+		window.location.assign(`atelier-cv.html?candidature=${encodeURIComponent(candidature.id)}`);
 	} catch (probleme) {
-		erreurCandidature = probleme.message || "La candidature n'a pas pu être créée.";
-		afficherCandidature();
+		bouton.disabled = false;
+		bouton.textContent = "✦ Adapter mon CV à l'offre";
+		notifier(probleme.message || "La candidature n'a pas pu être créée.");
 	}
+}
+
+async function creerCandidature() {
+	const { offre } = rapport;
+	const reponse = await appelerApi("POST", API_CANDIDATURES, {
+		offreId: offre.offreId ?? null,
+		intitule: offre.intitule,
+		entreprise: offre.entreprise?.trim() || "Entreprise non précisée",
+		lieu: offre.lieu || null,
+		urlOffre: offre.url && offre.url.length <= 1000 ? offre.url : null,
+		descriptionOffre: offre.texte ? offre.texte.slice(0, 10000) : null,
+	});
+	if (!reponse.ok) {
+		const probleme = await reponse.json().catch(() => null);
+		throw new Error(probleme?.detail ?? `La candidature n'a pas pu être créée (${reponse.status}).`);
+	}
+	return reponse.json();
 }
 
 function boutonRelance(classe) {
