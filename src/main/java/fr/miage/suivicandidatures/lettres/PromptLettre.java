@@ -27,6 +27,10 @@ final class PromptLettre {
 			Style : professionnel et direct, phrases courtes, pas de formule creuse \
 			(« dynamique et motivé », « je me permets de »). Écris dans la langue indiquée par langue= \
 			(FR : français, vouvoiement ; EN : anglais). 250 à 350 mots au total.
+			En français, accorde au féminin ou au masculin seulement si le CV l'indique clairement \
+			(intitulé de poste accordé, par exemple « chargée de… ») ; sinon, tourne les phrases \
+			pour éviter tout accord genré (au lieu de « Je serais heureux de… », \
+			écris « Ce serait un plaisir de… »).
 
 			Réponds uniquement par un objet JSON.
 			""";
