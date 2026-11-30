@@ -374,6 +374,21 @@ function reperer(exigence, defiler = true) {
 	}
 }
 
+// Une action à la fois ; la position reste la même quand le plan est redessiné (après une relance, par exemple).
+let actionCourante = 0;
+
+function montrerAction(position) {
+	const lignes = [...$("[data-actions]").children];
+	actionCourante = Math.max(0, Math.min(position, lignes.length - 1));
+	lignes.forEach((li, i) => { li.hidden = i !== actionCourante; });
+	$("[data-plan-nav]").hidden = lignes.length < 2;
+	$("[data-plan-position]").textContent = `${actionCourante + 1} / ${lignes.length}`;
+	$("[data-plan-precedente]").disabled = actionCourante === 0;
+	$("[data-plan-suivante]").disabled = actionCourante === lignes.length - 1;
+}
+$("[data-plan-precedente]").addEventListener("click", () => montrerAction(actionCourante - 1));
+$("[data-plan-suivante]").addEventListener("click", () => montrerAction(actionCourante + 1));
+
 function afficherPlan() {
 	const deja = faites();
 	const exigences = new Map(rapport.exigences.map(e => [e.id, e]));
@@ -434,6 +449,7 @@ function afficherPlan() {
 		li.append(coche, corps);
 		return li;
 	}));
+	montrerAction(actionCourante);
 }
 
 // ---------- Aide de l'IA : une question, la réponse du candidat, une proposition avant / après ----------

@@ -86,6 +86,12 @@
 .action-corps{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:14px}
 .action-corps p{margin:0;color:#4a5f86;font-size:13.5px;line-height:1.45}
 .action-tete{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 8px}
+.action-corps>.pastille{align-self:flex-start}
+/* Une action à la fois : les flèches passent de l'une à l'autre. */
+.plan-nav{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:#33476b;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fleche{width:32px;height:32px;border-radius:50%;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font:inherit;font-size:15px;cursor:pointer}
+.fleche:hover:not(:disabled){border-color:#9dbbea;background:#f1f6fd}
+.fleche:disabled{opacity:.4;cursor:default}
 .priorite-HAUTE{background:#fdecee;color:#a02738}.priorite-MOYENNE{background:#fdf0d5;color:#6b4100}.priorite-BASSE{background:#e3edfc;color:#33476b}
 .gain{font-size:12.5px;font-weight:700;color:#2f7d5b;white-space:nowrap}
 .mots{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:#4a5f86}
@@ -198,7 +204,8 @@
 </section>
 
 <section class="carte">
-<h2>Plan d'action</h2>
+<div class="carte-tete"><h2>Plan d'action</h2>
+<div class="plan-nav" data-plan-nav hidden><button type="button" class="fleche" data-plan-precedente aria-label="Action précédente">←</button><span aria-live="polite" data-plan-position></span><button type="button" class="fleche" data-plan-suivante aria-label="Action suivante">→</button></div></div>
 <p class="petit-texte">Du plus rentable au moins rentable. Ajoutez seulement ce que vous avez vraiment fait : un mot repris sans preuve ne trompe pas le recruteur.</p>
 <p class="alerte-page" role="status" data-alerte-page hidden>Votre CV dépasse une page (trait orange) : le PDF en fera deux.</p>
 <ol class="actions" data-actions></ol>
