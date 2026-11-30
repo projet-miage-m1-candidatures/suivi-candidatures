@@ -78,7 +78,7 @@ final class PromptAmeliorationsCv {
 			Si un chiffre est déjà demandé par [nombre] dans une proposition, ne demande jamais ce chiffre dans un conseil.
 			Vérifie notamment :
 			- Profil : poste visé précis ; un lien GitHub ou portfolio seulement si le métier le justifie.
-			- Compétences : au moins trois compétences techniques, outils précis plutôt que génériques, logiciels du métier.
+			- Compétences : aucun conseil, le candidat ajoute lui-même ses outils dans un formulaire.
 			- Expériences : deux à cinq réalisations par expérience ; les chiffres clés les plus utiles pour ce métier, sous
 			  forme de questions ; outils, canaux ou clients précis.
 			- Projets : au moins un projet (personnel, universitaire ou professionnel) et son lien s'il existe.
@@ -165,13 +165,6 @@ final class PromptAmeliorationsCv {
 			En intégration, la règle suivante prime sur les consignes générales de chiffrage : n'utilise [nombre] que si
 			« reponse » évoque elle-même une quantité sans en donner la valeur et que le champ autorise [nombre]. N'invente
 			aucune mesure à compléter, comme un volume ou un nombre de flux ou de jeux de données.
-			Pour « competences.N.elements », si « question » nomme une seule compétence et que « reponse » confirme son
-			usage (« Oui », « Oui, chaque jour »), ajoute uniquement le terme confirmé à la liste « avant », s'il n'y
-			figure pas déjà. Conserve les éléments actuels et sépare les éléments par une virgule suivie d'une espace.
-			Si le CV contient déjà le terme ou un équivalent (« Linux » pour « Linux CLI », « GCP » pour « Google Cloud
-			Platform »), recopie « avant » dans « apres » et explique dans « raison » que cette compétence figure déjà dans le CV.
-			N'ajoute ni fréquence, ni niveau, ni contexte d'utilisation. Si la réponse est une confirmation courte et que la
-			question ne désigne pas clairement une seule compétence, conserve « avant ».
 			Renvoie uniquement cet objet JSON : {"apres":"","raison":""}.
 			""";
 
@@ -328,8 +321,8 @@ final class PromptAmeliorationsCv {
 
 		boolean accepteAmelioration() {
 			return switch (this) {
-				case TITRE_PROJET, DESCRIPTION_PROJET, DIPLOME_FORMATION, ETABLISSEMENT_FORMATION,
-						DESCRIPTION_FORMATION, NOM_CERTIFICATION, ORGANISME_CERTIFICATION -> true;
+				case THEME_COMPETENCES, LISTE_COMPETENCES, TITRE_PROJET, DESCRIPTION_PROJET, DIPLOME_FORMATION,
+						ETABLISSEMENT_FORMATION, DESCRIPTION_FORMATION, NOM_CERTIFICATION, ORGANISME_CERTIFICATION -> true;
 				default -> false;
 			};
 		}

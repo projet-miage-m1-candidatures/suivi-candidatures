@@ -474,9 +474,11 @@ class CvControllerTests {
 		conseils.addObject().put("section", "PROFIL").put("message", "a".repeat(301));
 		conseils.addObject().put("section", "PROFIL").put("message", "Je développe des pipelines.");
 		conseils.addObject().put("section", "PROFIL").put("message", "Précise l'action principale.");
+		conseils.addObject().put("section", "COMPETENCES").put("chemin", "competences.0.elements")
+				.put("message", "Quels réseaux sociaux et outils d'analyse avez-vous utilisés ?");
 		String message = "Précisez les outils de suivi utilisés pour illustrer votre expertise.";
-		conseils.addObject().put("section", "COMPETENCES").put("message", message);
-		conseils.addObject().put("section", "COMPETENCES").put("message", message);
+		conseils.addObject().put("section", "EXPERIENCES").put("message", message);
+		conseils.addObject().put("section", "EXPERIENCES").put("message", message);
 		conseils.addObject().put("section", "PROJETS").put("message", "é".repeat(300));
 		conseils.addObject().put("section", "PROJETS").put("chemin", "projets.0.description")
 				.put("message", "Avez-vous utilisé Docker dans ce projet ? Si oui, pour quoi faire ?");
@@ -489,7 +491,8 @@ class CvControllerTests {
 		assertThat(reponse.statusCode()).isEqualTo(200);
 		JsonNode retenus = json.readTree(reponse.body()).path("conseils");
 		assertThat(retenus.size()).isEqualTo(12);
-		assertThat(retenus.path(0).path("section").stringValue()).isEqualTo("COMPETENCES");
+		assertThat(retenus.findValuesAsString("section")).doesNotContain("COMPETENCES");
+		assertThat(retenus.path(0).path("section").stringValue()).isEqualTo("EXPERIENCES");
 		assertThat(retenus.path(0).path("message").stringValue()).isEqualTo(message);
 		assertThat(retenus.path(1).path("message").stringValue()).hasSize(300);
 		assertThat(retenus.path(11).path("message").stringValue()).isEqualTo("Ajoutez le lien du projet 9.");
@@ -589,40 +592,6 @@ class CvControllerTests {
 		String bloc = donnees.getValue();
 		assertThat(bloc).startsWith("<cv>\n").endsWith("\n</cv>").containsOnlyOnce("</cv>");
 		JsonNode transmission = json.readTree(bloc.substring("<cv>\n".length(), bloc.lastIndexOf("\n</cv>")));
-		assertThat(transmission.path("question").stringValue()).isEqualTo(question);
-		assertThat(transmission.path("reponse").stringValue()).isEqualTo(reponseCandidat);
-	}
-
-	@ParameterizedTest
-	@ValueSource(strings = {"Oui", "Oui, chaque jour"})
-	void transmetLaConsigneDAjoutDUneCompetenceConfirmee(String reponseCandidat) throws Exception {
-		Navigateur candidat = connecter();
-		ObjectNode demande = json.valueToTree(exemple("CV à adapter"));
-		ArrayNode competences = (ArrayNode) demande.path("contenu").path("competences");
-		competences.addObject().put("groupe", "DevOps & outils").putArray("elements").add("Docker");
-		JsonNode cv = creerCv(candidat, demande);
-		long id = cv.path("id").asLong();
-		String chemin = "competences.1.elements";
-		String question = "Avez-vous déjà utilisé Google Cloud Platform ? Si oui, votre réponse permettra de l'ajouter au groupe DevOps & outils.";
-		repondreAvecIa("""
-				{"apres":"Docker, Google Cloud Platform","raison":"Ajout de la compétence confirmée."}
-				""");
-
-		var reponse = candidat.envoyerCv("POST", "/" + id + "/ameliorations/integrer",
-				Map.of("chemin", chemin, "avant", "Docker", "question", question, "reponse", reponseCandidat));
-		assertThat(reponse.statusCode()).isEqualTo(200);
-		assertThat(json.readTree(reponse.body()).path("apres").stringValue()).isEqualTo("Docker, Google Cloud Platform");
-		assertThat(lireCv(candidat, id)).isEqualTo(cv);
-
-		ArgumentCaptor<String> consignes = ArgumentCaptor.forClass(String.class);
-		ArgumentCaptor<String> donnees = ArgumentCaptor.forClass(String.class);
-		verify(assistant).genererJson(consignes.capture(), donnees.capture());
-		assertThat(consignes.getValue()).containsSubsequence("Pour « competences.N.elements », si « question » nomme une seule compétence",
-				"(« Oui », « Oui, chaque jour »), ajoute uniquement le terme confirmé à la liste « avant »",
-				"Si le CV contient déjà le terme ou un équivalent (« Linux » pour « Linux CLI »",
-				"N'ajoute ni fréquence, ni niveau, ni contexte d'utilisation.");
-		JsonNode transmission = donneesAmelioration(donnees.getValue());
-		assertThat(transmission.path("chemin").stringValue()).isEqualTo(chemin);
 		assertThat(transmission.path("question").stringValue()).isEqualTo(question);
 		assertThat(transmission.path("reponse").stringValue()).isEqualTo(reponseCandidat);
 	}
@@ -763,6 +732,7 @@ class CvControllerTests {
 			"projets.0.description, Prototype avec Airflow., Orchestré les traitements avec Airflow., Orchestré les traitements avec Airflow., dans la langue du CV",
 			"projets.0.description, Prototype avec Airflow., Orchestré 700 traitements avec Airflow., Orchestré [nombre] traitements avec Airflow., dans la langue du CV",
 			"certifications.0.organisme, datacamp, DataCamp, DataCamp, Ne traduis jamais",
+			"competences.0.groupe, langages, Langages, Langages, Ne traduis jamais",
 			"formations.0.description, Étudié la modélisation des données., Étudié la modélisation des données., Étudié la modélisation des données., dans la langue du CV"
 	})
 	void amelioreUnChampSaisiSelonSaNature(String chemin, String avant, String texteIa, String attendu, String instruction) throws Exception {
@@ -784,6 +754,27 @@ class CvControllerTests {
 		verify(assistant).genererJson(consignes.capture(), contains(chemin));
 		assertThat(consignes.getValue()).contains("Consigne demandée :\nAMELIORER :", instruction)
 				.doesNotContain("AUTRE_VERSION :");
+	}
+
+	@Test
+	void corrigeLaGraphieDesCompetencesAjouteesPendantLaRelecture() throws Exception {
+		Navigateur candidat = connecter();
+		ObjectNode demande = json.valueToTree(exemple("CV à améliorer"));
+		((ArrayNode) demande.path("contenu").path("competences")).addObject().put("groupe", "Outils")
+				.putArray("elements").add("docker").add("power bi");
+		JsonNode original = creerCv(candidat, demande);
+		long id = original.path("id").asLong();
+		repondreAvecIa("""
+				{"apres":"Docker, Power BI","raison":"Noms officiels des outils."}
+				""");
+
+		var reponse = candidat.envoyerCv("POST", "/" + id + "/ameliorations/reformuler", Map.of("chemin",
+				"competences.1.elements", "avant", "docker, power bi", "apres", "docker, power bi", "consigne", "AMELIORER"));
+		assertThat(reponse.statusCode()).as(reponse.body()).isEqualTo(200);
+		assertThat(json.readTree(reponse.body()).path("apres").stringValue()).isEqualTo("Docker, Power BI");
+		assertThat(lireCv(candidat, id)).isEqualTo(original);
+		verify(assistant).genererJson(contains("Consigne demandée :\nAMELIORER : corrige uniquement l'orthographe"),
+				contains("competences.1.elements"));
 	}
 
 	@ParameterizedTest

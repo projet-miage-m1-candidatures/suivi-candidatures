@@ -277,7 +277,6 @@ main.page{gap:16px;padding-top:22px}
 .reponse-conseil{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;flex:1 1 100%}
 .reponse-conseil textarea{flex:1 1 160px;min-width:0;min-height:44px;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1.5px solid #f0d49a;background:#fff;color:#0f2a5c;font:inherit;font-size:14px;resize:vertical}
 .reponse-conseil .actions-rapides{margin-left:auto}
-.reponse-conseil.oui-non{align-items:center;justify-content:flex-end}
 .reponse-conseil select{flex:1;min-width:0;min-height:40px;padding:0 10px;border-radius:12px;border:1.5px solid #f0d49a;background:#fff;color:#0f2a5c;font:inherit}
 .source-ia{margin-right:6px;color:#a35b00}
 .proposition .avant.vide p{font-style:italic}
@@ -713,6 +712,13 @@ function listeProjets() {
 	});
 }
 
+// Formulaire court de la relecture IA : un thème et une liste séparée par des virgules, comme en mode manuel.
+function champsCompetences(base) {
+	const elements = lire(`${base}.elements`) ?? [];
+	return `<div class="champs">${champ("Thème", `${base}.groupe`, { aide: "Ex. : Outils" })}
+<label class="champ"><span>Compétences *</span><input data-virgules="${base}.elements" value="${echapper(elements.join(", "))}" placeholder="Docker, Git, Power BI" aria-label="Compétences, séparées par des virgules" required></label></div>`;
+}
+
 function champsProjet(base) {
 	return `${champ("Projet", `${base}.titre`, { obligatoire: true })}
 ${champ("Lien", `${base}.lien`, { aide: "github.com/…" })}
@@ -966,6 +972,9 @@ ${actions}</article>`;
 }
 
 const AJOUTS_IA = {
+	1: { cle: "competences", texte: "Quels outils ou compétences techniques utilisez-vous ? Séparez-les par des virgules.",
+		titre: "Vos compétences", ajouter: "+ Ajouter des compétences", autre: "+ Ajouter d'autres outils", champs: champsCompetences, relire: ["elements", "groupe"],
+		resume: g => [g.groupe, g.elements.join(", ")] },
 	3: { cle: "projets", texte: "Présentez un projet personnel, universitaire ou professionnel.",
 		titre: "Vos projets", ajouter: "+ Ajouter un projet", autre: "+ Ajouter un autre projet", champs: champsProjet, relire: ["titre", "description"],
 		resume: p => [p.titre] },
@@ -1069,7 +1078,7 @@ function pointsACompleter(section) {
 
 // Règles de Vérification remplacées dans le mode IA : par une question rapide, ou par les propositions de l'IA,
 // qui relit chaque description et chaque réalisation (verbe d'action, chiffres).
-const REMPLACEES = new Set(["identite", "disponibilite", "langues.niveau", "experiences.texte", "projets.ajout", "formations.ajout", "certifications.ajout"]);
+const REMPLACEES = new Set(["identite", "disponibilite", "langues.niveau", "experiences.texte", "competences.ajout", "projets.ajout", "formations.ajout", "certifications.ajout"]);
 
 // Questions rapides : ce que l'application demande elle-même, seulement si le champ est vide, avec la réponse
 // sur place (sans IA ni changement d'étape). Une question passée ne revient pas pendant cette relecture.
@@ -1173,11 +1182,12 @@ async function ajouterAvecIa(formulaire) {
 		delete ajout.index;
 		if (etat.ia !== ia || liste[index] !== element) return;
 
-		const modifies = relire.filter(champ => (precedent?.[champ] ?? "") !== (element[champ] ?? ""));
+		const texte = valeur => Array.isArray(valeur) ? valeur.join(", ") : valeur ?? "";
+		const modifies = relire.filter(champ => texte(precedent?.[champ]) !== texte(element[champ]));
 		const cheminsModifies = new Set(modifies.map(champ => `${cle}.${index}.${champ}`));
 		ia.propositions = ia.propositions.filter(p => !cheminsModifies.has(p.chemin));
 		const champs = modifies.filter(champ => rempli(element[champ])).map(champ => ({
-			chemin: cle + "." + index + "." + champ, avant: element[champ],
+			chemin: cle + "." + index + "." + champ, avant: texte(element[champ]),
 		}));
 		const reponses = await Promise.allSettled(champs.map(p =>
 			reformulerProposition(etat.cv.id, { ...p, apres: p.avant }, "AMELIORER")));
@@ -1218,7 +1228,6 @@ function conseilTraite(conseil) {
 	return conseil.integre || (CHEMIN_NIVEAU.test(conseil.chemin ?? "") && NIVEAUX_LANGUE.includes(texteActuel(conseil.chemin)));
 }
 
-const CHEMIN_COMPETENCE = /^competences\.\d+\.elements$/;
 
 // Sous un conseil de l'IA qui vise un champ : un champ de réponse (texte) ou la liste des niveaux (langue).
 function reponseConseil(point) {
@@ -1230,12 +1239,6 @@ function reponseConseil(point) {
 <option value="">Choisir le niveau</option>${NIVEAUX_LANGUE.map(n => `<option>${n}</option>`).join("")}</select></div>`;
 	}
 	const occupe = c.enCours ? " disabled" : "";
-	// Compétences : la question est fermée. « Oui » ajoute le terme, « Non » écarte la question, « Préciser » ouvre le champ.
-	if (CHEMIN_COMPETENCE.test(c.chemin) && !c.precision) {
-		return `<div class="reponse-conseil oui-non"><button type="button" class="bouton bouton-petit bouton-jaune" data-repondre-oui="${point.index}"${occupe}>${c.enCours ? "L'IA ajoute…" : "Oui"}</button>
-<button type="button" class="bouton bouton-petit" data-passer-rapide="ia:${point.index}"${occupe}>Non</button>
-<button type="button" class="lien passer" data-preciser="${point.index}"${occupe}>Préciser</button></div>`;
-	}
 	// Une réalisation ou une description a besoin de faits : un simple « oui » ne suffit pas.
 	const faits = /^(experiences|projets)\./.test(c.chemin);
 	const aide = faits ? "Décrivez ce que vous avez fait, avec vos mots" : "Votre réponse, l'IA l'intègre au CV";
@@ -2075,7 +2078,7 @@ document.addEventListener("input", evenement => {
 	} else {
 		return;
 	}
-	if (estBrouillonIa(d.chemin || d.dateAnnee || d.dateMois)) {
+	if (estBrouillonIa(d.chemin || d.virgules || d.dateAnnee || d.dateMois)) {
 		const formulaire = cible.closest("[data-formulaire-ajout-ia]");
 		formulaire.querySelector("[type=submit]").disabled =
 			[...formulaire.querySelectorAll("[required]")].some(champ => !rempli(champ.value));
@@ -2195,13 +2198,6 @@ document.addEventListener("click", async evenement => {
 		window.scrollTo({ top: 0, behavior: "smooth" });
 	} else if (d.integrer) {
 		integrer(etat.ia.conseils[Number(d.integrer)]);
-	} else if (d.repondreOui) {
-		const conseil = etat.ia.conseils[Number(d.repondreOui)];
-		conseil.reponse = "Oui";
-		integrer(conseil);
-	} else if (d.preciser) {
-		etat.ia.conseils[Number(d.preciser)].precision = true;
-		afficherPanneau({ focus: `[data-reponse-conseil="${d.preciser}"]` });
 	} else if (d.fermerCopie !== undefined) {
 		$("[data-fenetre-copie]").close();
 	} else if (d.validerRapide) {

@@ -376,7 +376,7 @@ export function evaluerCv(contenuBrut) {
 		[champsProfil.length === 0, `Complétez votre profil : ${champsProfil.join(", ")}.`, 0, "identite"],
 		[rempli(c.profil), "Ajoutez un résumé de deux ou trois lignes en haut du CV.", 0, "profil"], // l'IA peut le proposer
 		[c.disponibilite.immediate || rempli(c.disponibilite.date), "Indiquez votre disponibilité.", 0, "disponibilite"],
-		[nbCompetences >= 3, "Ajoutez au moins trois compétences techniques au total, tous thèmes confondus. Par exemple : « Langages : SQL, Python, Java ».", 1],
+		[nbCompetences >= 3, "Ajoutez au moins trois compétences techniques au total, tous thèmes confondus. Par exemple : « Langages : SQL, Python, Java ».", 1, "competences.ajout"],
 		[experiences.length > 0, "Ajoutez au moins une expérience (stage, emploi, alternance).", 2],
 		[experiences.length === 0 || !peuDetaillee, peuDetaillee
 			? `Décrivez « ${peuDetaillee.poste.trim()} » : une description ou au moins deux réalisations.`

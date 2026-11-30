@@ -259,7 +259,8 @@ class AmeliorationsCv {
 		for (JsonNode conseil : conseils) {
 			Section section = Section.depuis(conseil.path("section").stringValue(null));
 			String message = ContenuCv.sansEspacesAuxBords(conseil.path("message").stringValue(null));
-			if (section == null || message.isEmpty() || message.codePointCount(0, message.length()) > MAX_CARACTERES_CONSEIL
+			// Compétences : le candidat les ajoute lui-même dans le formulaire de la relecture, sans question de l'IA.
+			if (section == null || section == Section.COMPETENCES || message.isEmpty() || message.codePointCount(0, message.length()) > MAX_CARACTERES_CONSEIL
 					|| textesProposes.contains(message)) {
 				continue;
 			}
