@@ -188,7 +188,8 @@ main.page{gap:16px;padding-top:22px}
 .proposition[data-choix=refusee] .apres small,.proposition[data-choix=perimee] .apres small{color:#6b7a96}
 .proposition .raison{font-size:13px;color:#4a5f86}
 .proposition .choix{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.proposition .reformuler{margin-left:auto}
+.proposition .reformuler,.proposition .sans-chiffre{margin-left:auto}
+.proposition .sans-chiffre+.reformuler{margin-left:0}
 .bouton-reformuler{gap:6px;border-color:#f0d49a;background:#fffaf0;color:#5a3d00}
 .bouton-reformuler[aria-expanded=true] svg{transform:rotate(180deg)}
 .reformuler .menu-reglage{left:auto;right:0;min-width:250px}
@@ -947,14 +948,15 @@ function carteProposition(p) {
 	let actions = "";
 	if (p.statut === "attente") {
 		const occupe = p.enCours ? " disabled" : "";
-		const chiffres = n ? `<p class="consigne-trous">Complétez ${n > 1 ? "les cases" : "la case"} dans le texte : seul vous connaissez ${n > 1 ? "ces chiffres" : "ce chiffre"}. Sinon : Reformuler › Sans chiffre.</p>
+		const chiffres = n ? `<p class="consigne-trous">Complétez ${n > 1 ? "les cases" : "la case"} dans le texte : seul vous connaissez ${n > 1 ? "ces chiffres" : "ce chiffre"}. Sinon, choisissez « Sans chiffre ».</p>
 <p class="erreur" id="erreur-chiffres-${i}" data-erreur-chiffres="${i}" role="alert"${chiffresInvalides(p) ? "" : " hidden"}>Saisissez un nombre sans unité, par exemple 1 200 ou 12,5.</p>` : "";
 		const reformuler = (consigne, texte, aide) => `<button type="button" role="menuitem" data-reformuler-ia="${i}" data-consigne="${consigne}">${texte}<span>${aide}</span></button>`;
 		actions = `${chiffres}<div class="choix">
-<button type="button" class="bouton bouton-petit bouton-vert" data-accepter-ia="${i}"${p.enCours || !chiffresComplets(p) ? " disabled" : ""}${n ? ` title="Complétez les cases du texte ou choisissez Reformuler › Sans chiffre"` : ""}>Accepter</button>
+<button type="button" class="bouton bouton-petit bouton-vert" data-accepter-ia="${i}"${p.enCours || !chiffresComplets(p) ? " disabled" : ""}${n ? ` title="Complétez les cases du texte ou choisissez « Sans chiffre »"` : ""}>Accepter</button>
 <button type="button" class="bouton bouton-petit" data-refuser-ia="${i}"${occupe}>Refuser</button>
+${n ? `<button type="button" class="bouton bouton-petit bouton-reformuler sans-chiffre" data-reformuler-ia="${i}" data-consigne="SANS_CHIFFRE" title="Si vous ne connaissez pas le chiffre"${occupe}>Sans chiffre</button>` : ""}
 <div class="reglage reformuler"><button type="button" class="bouton bouton-petit bouton-reformuler" data-menu="reformuler-${i}" aria-haspopup="true" aria-expanded="false"${occupe}>Reformuler${CHEVRON}</button>
-<div class="menu-reglage" role="menu" aria-label="Demander une autre version" hidden>${reformuler("PLUS_COURT", "Plus court", "Mêmes faits, en moins de mots.")}${reformuler("AUTRE_VERSION", "Autre version", "Une autre tournure, même sens.")}${n ? reformuler("SANS_CHIFFRE", "Sans chiffre", "Si vous ne connaissez pas le chiffre.") : ""}</div></div></div>
+<div class="menu-reglage" role="menu" aria-label="Demander une autre version" hidden>${reformuler("PLUS_COURT", "Plus court", "Mêmes faits, en moins de mots.")}${reformuler("AUTRE_VERSION", "Autre version", "Une autre tournure, même sens.")}</div></div></div>
 ${p.enCours ? `<p class="raison" role="status">L'IA prépare une nouvelle version…</p>` : ""}`;
 	} else if (p.statut === "perimee") {
 		actions = `<p class="raison">Ce texte a changé depuis la proposition : elle ne peut plus être appliquée.</p>`;
