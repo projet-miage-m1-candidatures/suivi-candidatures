@@ -9,6 +9,7 @@
 .numero{display:flex;align-items:center;justify-content:center;flex:none;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:2px solid #9dbbea;color:#1d4fa8;font-size:13px;font-weight:700}
 .numero.fait{border:0;background:#2f9e6b;color:#fff}
 .aide{margin:0;font-size:13.5px;color:#4a5f86}
+.aide[data-aide-offre]{margin-top:8px}
 .manque{margin:0;font-size:13.5px;color:#4a5f86}
 
 /* Listes de choix : offres gardées (et autres CV dans « Analyser un CV ») */

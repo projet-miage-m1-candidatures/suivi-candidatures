@@ -3,6 +3,7 @@
 // L'import crée toujours un NOUVEAU CV, enregistré comme brouillon :
 // un CV existant n'est jamais remplacé.
 import { nouveauCv, creerCv, importerCv } from "./cv-api.js";
+import { progression } from "./progression.js";
 
 const TAILLE_MAX = 10 * 1024 * 1024;
 const FORMATS = /\.(pdf|docx|txt|png|jpe?g)$/i;
@@ -11,9 +12,12 @@ const CLE_A_COMPLETER = "cv-importe-a-completer";
 
 const ICONE_FICHIER = `<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>`;
 const ICONE_ENVOI = `<svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>`;
-const ICONE_COCHE = `<svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>`;
 
-const ETAPES_ANALYSE = ["Lecture du fichier", "Analyse par l'intelligence artificielle", "Création du brouillon"];
+const ETAPES_ANALYSE = [
+	{ texte: "Lecture du fichier", seuil: 0 },
+	{ texte: "Analyse par l'intelligence artificielle", seuil: 10 },
+	{ texte: "Création du brouillon", seuil: 75 },
+];
 
 export function erreurFichier(fichier) {
 	if (!FORMATS.test(fichier.name)) return "Ce format n'est pas accepté. Choisissez un PDF, un Word (DOCX), un fichier texte (TXT) ou une image (PNG, JPG).";
@@ -105,11 +109,7 @@ function creerFenetre() {
 </div>
 <div data-vue="analyse" hidden>
 	<p class="message-analyse">Patientez quelques secondes : votre CV est en cours d'analyse par une intelligence artificielle.</p>
-	<div class="progression-import" role="progressbar" aria-label="Analyse du CV" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-		<span data-barre-import></span>
-	</div>
-	<p class="pourcentage-import" data-pourcentage-import>0 %</p>
-	<ol class="etapes-import" data-etapes-import></ol>
+	<div data-progression-import></div>
 	<p class="note-import">Étapes indicatives. Gardez cette page ouverte.</p>
 </div>`;
 	document.body.append(fenetre);
@@ -121,7 +121,7 @@ function creerFenetre() {
 export function brancherImport({ depot, avantImport = async () => true }) {
 	const fenetre = creerFenetre();
 	const $ = selecteur => fenetre.querySelector(selecteur);
-	const etat = { fichier: null, apercu: null, minuteur: null, enCours: false };
+	const etat = { fichier: null, apercu: null, enCours: false };
 
 	const vue = nom => {
 		fenetre.querySelectorAll("[data-vue]").forEach(bloc => { bloc.hidden = bloc.dataset.vue !== nom; });
@@ -167,25 +167,6 @@ ${apercu ? `<div class="apercu-fichier">${apercu}</div>` : ""}`;
 		}
 	};
 
-	// La durée réelle est inconnue : la barre avance vite puis ralentit, et n'atteint 100 % qu'à la réponse.
-	const lancerProgression = () => {
-		const debut = performance.now();
-		const afficher = pourcent => {
-			$("[data-barre-import]").style.width = `${pourcent}%`;
-			$("[data-pourcentage-import]").textContent = `${pourcent} %`;
-			fenetre.querySelector("[role=progressbar]").setAttribute("aria-valuenow", String(pourcent));
-			const etape = pourcent >= 100 ? 3 : pourcent >= 12 ? 1 : 0;
-			$("[data-etapes-import]").innerHTML = ETAPES_ANALYSE.map((texte, i) =>
-				`<li class="${i < etape ? "faite" : i === etape ? "en-cours" : ""}"><span class="marque-import">${i < etape ? ICONE_COCHE : ""}</span>${texte}</li>`).join("");
-		};
-		afficher(0);
-		etat.minuteur = setInterval(() => {
-			const secondes = (performance.now() - debut) / 1000;
-			afficher(Math.min(95, Math.round(95 * (1 - Math.exp(-secondes / 9)))));
-		}, 200);
-		return afficher;
-	};
-
 	const ouvrir = fichier => {
 		if (etat.enCours) return;
 		vue("choix");
@@ -214,16 +195,16 @@ ${apercu ? `<div class="apercu-fichier">${apercu}</div>` : ""}`;
 		}
 		etat.enCours = true;
 		vue("analyse");
-		const afficher = lancerProgression();
+		const suivi = progression($("[data-progression-import]"), { libelle: "Analyse du CV", etapes: ETAPES_ANALYSE });
+		suivi.demarrer();
 		try {
 			const cree = await importerFichier(fichier);
-			clearInterval(etat.minuteur);
-			afficher(100);
+			suivi.terminer();
 			// Sans CV créé (prénom ou nom introuvable), le candidat les ajoute, puis le CV s'enregistre.
 			window.location.assign(cree ? `creer-cv.html?id=${encodeURIComponent(cree.id)}&etape=verification&importe=1`
 				: "creer-cv.html?importe=a-completer");
 		} catch (echec) {
-			clearInterval(etat.minuteur);
+			suivi.arreter();
 			etat.enCours = false;
 			vue("choix");
 			afficherErreur(echec.message || "L'import a échoué. Réessayez.");

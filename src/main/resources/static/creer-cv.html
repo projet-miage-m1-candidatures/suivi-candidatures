@@ -287,6 +287,7 @@ mark.ia-acceptee{background:#d6f0e1;color:inherit}
 <link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Inter:wght@400;600;700&family=IBM+Plex+Sans:wght@400;600;700&family=Lato:wght@400;700&family=Open+Sans:wght@400;600;700&family=Roboto:wght@400;500;700&family=EB+Garamond:wght@400;600;700&family=Lora:wght@400;600;700&family=Source+Serif+4:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/cv-modeles.css">
 <link rel="stylesheet" href="/cv-import.css">
+<link rel="stylesheet" href="/progression.css">
 <script type="module" src="/authentification.js"></script>
 </head>
 <body>
@@ -390,6 +391,7 @@ mark.ia-acceptee{background:#d6f0e1;color:inherit}
 import { lireAnalyse } from "./analyse-api.js";
 import { nouveauCv, lireCv, creerCv, enregistrerCv, telechargerPdf, proposerAmeliorations, reformulerProposition, integrerReponse } from "./cv-api.js";
 import { brancherImport, reprendreCvImporte } from "./cv-import.js";
+import { progression } from "./progression.js";
 import { MODELES, POLICES, COULEURS, TAILLES, INTERLIGNES, reglages, PERMIS, ETAPES, ETAPES_FACULTATIVES, NIVEAUX_LANGUE, afficherCv, evaluerCv, bilanEntrees, sectionRemplie, sectionsEssentiellesManquantes, sectionsAvecEntreesIncompletes, trierChronologiquement, normaliserContenu, nomComplet, echapper, periode, formaterDate, adresseWeb } from "./cv-rendu.js";
 
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -1335,12 +1337,15 @@ async function demarrerIa() {
 // ----- Améliorer en un clic -----
 // La comparaison applique les reformulations prêtes à l'emploi. Les variantes à chiffrer restent disponibles pour la copie.
 
-const ETAPES_UN_CLIC = ["Lecture de votre CV", "Recherche des formulations à améliorer", "Vérification des faits et des chiffres", "Préparation de la version améliorée"];
-const COCHE_FENETRE = `<svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>`;
-let minuteurUnClic;
+const ETAPES_UN_CLIC = [
+	{ texte: "Lecture de votre CV", seuil: 0 },
+	{ texte: "Recherche des formulations à améliorer", seuil: 10 },
+	{ texte: "Vérification des faits et des chiffres", seuil: 40 },
+	{ texte: "Préparation de la version améliorée", seuil: 70 },
+];
+let suiviUnClic;
 
-// Même fenêtre que l'import (styles de cv-import.css) : la durée réelle est inconnue, la barre avance vite
-// puis ralentit, et n'atteint 100 % qu'à la réponse.
+// Même fenêtre que l'import (styles de cv-import.css), avec la même progression (progression.js).
 function fenetreUnClic() {
 	let fenetre = $("[data-fenetre-un-clic]");
 	if (fenetre) return fenetre;
@@ -1350,27 +1355,17 @@ function fenetreUnClic() {
 	fenetre.setAttribute("aria-labelledby", "titre-un-clic");
 	fenetre.innerHTML = `<h2 id="titre-un-clic">Améliorer en un clic</h2>
 <p class="message-analyse" data-message-un-clic></p>
-<div class="progression-import" role="progressbar" aria-label="Préparation de la version améliorée" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-progression-un-clic></span></div>
-<p class="pourcentage-import" data-pourcentage-un-clic>0 %</p>
-<ol class="etapes-import" data-etapes-un-clic></ol>
+<div data-progression-un-clic></div>
 <p class="note-import">Étapes indicatives. Rien n'est enregistré tant que vous ne gardez pas cette version.</p>
 <div class="actions-import"><button type="button" class="bouton-import" data-annuler-generation>Annuler</button></div>`;
 	fenetre.addEventListener("cancel", evenement => { // touche Échap
 		evenement.preventDefault();
 		annulerGeneration();
 	});
+	suiviUnClic = progression(fenetre.querySelector("[data-progression-un-clic]"),
+		{ libelle: "Préparation de la version améliorée", etapes: ETAPES_UN_CLIC });
 	document.body.append(fenetre);
 	return fenetre;
-}
-
-function afficherProgression(pourcent) {
-	const fenetre = fenetreUnClic();
-	fenetre.querySelector("[data-progression-un-clic]").style.width = `${pourcent}%`;
-	fenetre.querySelector("[data-pourcentage-un-clic]").textContent = `${pourcent} %`;
-	fenetre.querySelector("[role=progressbar]").setAttribute("aria-valuenow", String(pourcent));
-	const etape = pourcent >= 100 ? ETAPES_UN_CLIC.length : pourcent >= 70 ? 3 : pourcent >= 40 ? 2 : pourcent >= 10 ? 1 : 0;
-	fenetre.querySelector("[data-etapes-un-clic]").innerHTML = ETAPES_UN_CLIC.map((texte, i) =>
-		`<li class="${i < etape ? "faite" : i === etape ? "en-cours" : ""}"><span class="marque-import">${i < etape ? COCHE_FENETRE : ""}</span>${texte}</li>`).join("");
 }
 
 function ouvrirFenetreUnClic(autreVersion) {
@@ -1378,22 +1373,16 @@ function ouvrirFenetreUnClic(autreVersion) {
 	fenetre.querySelector("[data-message-un-clic]").textContent = autreVersion
 		? "L'IA prépare une autre version de votre CV. Cela peut prendre 15 secondes."
 		: "L'IA relit votre CV et prépare une version améliorée. Cela peut prendre 15 secondes.";
-	const debut = performance.now();
-	afficherProgression(0);
-	clearInterval(minuteurUnClic);
-	minuteurUnClic = setInterval(() => {
-		const secondes = (performance.now() - debut) / 1000;
-		afficherProgression(Math.min(95, Math.round(95 * (1 - Math.exp(-secondes / 9)))));
-	}, 200);
+	suiviUnClic.demarrer();
 	if (!fenetre.open) fenetre.showModal();
 }
 
 async function fermerFenetreUnClic({ termine = false } = {}) {
-	clearInterval(minuteurUnClic);
+	suiviUnClic?.arreter();
 	const fenetre = $("[data-fenetre-un-clic]");
 	if (!fenetre?.open) return;
 	if (termine) { // on montre 100 % un court instant, puis la nouvelle version apparaît
-		afficherProgression(100);
+		suiviUnClic.terminer();
 		await new Promise(resoudre => setTimeout(resoudre, 400));
 	}
 	fenetre.close();
