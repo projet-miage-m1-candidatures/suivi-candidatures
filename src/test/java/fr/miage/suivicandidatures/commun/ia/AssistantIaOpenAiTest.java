@@ -89,6 +89,27 @@ class AssistantIaOpenAiTest {
 	}
 
 	@Test
+	void reduitLeRaisonnementUniquementEnModeRapide() {
+		serveur.expect(requestTo(CHAT_COMPLETIONS))
+				.andExpect(content().json("""
+						{
+						  "model": "gpt-6-luna",
+						  "messages": [
+						    {"role":"system","content":"Réponds en JSON."},
+						    {"role":"user","content":"Donne un exemple."}
+						  ],
+						  "response_format":{"type":"json_object"},
+						  "reasoning_effort":"low"
+						}
+						""", JsonCompareMode.STRICT))
+				.andRespond(withSuccess("""
+						{"choices":[{"message":{"content":"{}"}}]}
+						""", MediaType.APPLICATION_JSON));
+
+		assertThat(assistant(CLE_FICTIVE).genererJsonRapide("Réponds en JSON.", "Donne un exemple.")).isEqualTo("{}");
+	}
+
+	@Test
 	void journaliseUniquementLeMotifDeFinReconnuEtLaLongueur(CapturedOutput sortie) {
 		serveur.expect(requestTo(CHAT_COMPLETIONS)).andRespond(withSuccess("""
 				{"choices":[{"finish_reason":"length","message":{"content":"Texte fictif privé"}}]}

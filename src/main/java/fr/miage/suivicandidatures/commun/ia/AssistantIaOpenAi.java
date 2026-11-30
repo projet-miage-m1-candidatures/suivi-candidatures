@@ -35,18 +35,23 @@ class AssistantIaOpenAi implements AssistantIa {
 
 	@Override
 	public String generer(String consignes, String demande) {
-		return generer(consignes, demande, false, false);
+		return generer(consignes, demande, false, false, null);
 	}
 
 	@Override
 	public String genererJson(String consignes, String demande) {
-		return generer(consignes, demande, false, true);
+		return generer(consignes, demande, false, true, null);
+	}
+
+	@Override
+	public String genererJsonRapide(String consignes, String demande) {
+		return generer(consignes, demande, false, true, "low");
 	}
 
 	@Override
 	public String genererAvecImages(String consignes, List<Partie> demande) {
 		List<Map<String, ?>> contenu = demande.stream().map(AssistantIaOpenAi::coderPartie).toList();
-		return generer(consignes, contenu, true, false);
+		return generer(consignes, contenu, true, false, null);
 	}
 
 	private static Map<String, ?> coderPartie(Partie partie) {
@@ -57,7 +62,7 @@ class AssistantIaOpenAi implements AssistantIa {
 		};
 	}
 
-	private String generer(String consignes, Object demande, boolean avecImages, boolean json) {
+	private String generer(String consignes, Object demande, boolean avecImages, boolean json, String effortRaisonnement) {
 		if (proprietes.cle() == null || proprietes.cle().isBlank()) {
 			throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "L'assistant IA n'est pas configuré");
 		}
@@ -65,7 +70,7 @@ class AssistantIaOpenAi implements AssistantIa {
 		Requete corps = new Requete(proprietes.modele(), List.of(
 				Map.of("role", "system", "content", consignes),
 				Map.of("role", "user", "content", demande)),
-				json ? Map.of("type", "json_object") : null);
+				json ? Map.of("type", "json_object") : null, effortRaisonnement);
 
 		JsonNode reponse;
 		try {
@@ -134,7 +139,8 @@ class AssistantIaOpenAi implements AssistantIa {
 	}
 
 	private record Requete(String model, List<Map<String, Object>> messages,
-			@JsonProperty("response_format") @JsonInclude(JsonInclude.Include.NON_NULL) Map<String, String> responseFormat) {
+			@JsonProperty("response_format") @JsonInclude(JsonInclude.Include.NON_NULL) Map<String, String> responseFormat,
+			@JsonProperty("reasoning_effort") @JsonInclude(JsonInclude.Include.NON_NULL) String reasoningEffort) {
 
 		@Override
 		public String toString() {

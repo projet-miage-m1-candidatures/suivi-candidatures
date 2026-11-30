@@ -338,7 +338,7 @@ class AmeliorationsCv {
 	private JsonNode demander(String consignes, Map<String, ?> donnees, Predicate<JsonNode> formatAttendu) {
 		String demande = "<cv>\n" + json.writeValueAsString(donnees).replace("<", "\\u003c") + "\n</cv>";
 		for (int essai = 1; essai <= 2; essai++) {
-			String reponse = assistant.genererJson(consignes, demande);
+			String reponse = assistant.genererJsonRapide(consignes, demande);
 			int longueur = reponse == null ? 0 : reponse.length();
 			String texte = reponse == null ? "" : reponse.strip();
 			if (texte.startsWith("```") && texte.endsWith("```") && texte.indexOf('\n') >= 0) {

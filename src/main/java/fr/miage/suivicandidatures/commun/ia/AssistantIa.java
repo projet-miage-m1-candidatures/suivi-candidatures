@@ -13,6 +13,11 @@ public interface AssistantIa {
 		return generer(consignes, demande);
 	}
 
+	/** JSON avec un raisonnement réduit : deux fois plus rapide, pour des tâches de rédaction bien cadrées. */
+	default String genererJsonRapide(String consignes, String demande) {
+		return genererJson(consignes, demande);
+	}
+
 	default String genererAvecImages(String consignes, List<Partie> demande) {
 		throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Le modèle d'IA configuré ne sait pas lire les images.");
 	}
