@@ -283,10 +283,6 @@ main.page{gap:16px;padding-top:22px}
 .proposition .avant.vide p{font-style:italic}
 mark.ia-attente{background:#fffaf0;color:inherit;border-bottom:2px dotted #e09a12}
 mark.ia-acceptee{background:#d6f0e1;color:inherit}
-/* Bandeau affiché quand on corrige le CV depuis un rapport d'analyse */
-.retour-rapport{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding:14px 18px;border-radius:18px;background:#fff;border:1.5px solid #bcd3f5;box-shadow:0 8px 24px rgba(15,42,92,.07)}
-.retour-rapport p{flex:1 1 320px;margin:0;font-size:14.5px;color:#33476b}
-.retour-rapport div{display:flex;flex-wrap:wrap;gap:10px}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Inter:wght@400;600;700&family=IBM+Plex+Sans:wght@400;600;700&family=Lato:wght@400;700&family=Open+Sans:wght@400;600;700&family=Roboto:wght@400;500;700&family=EB+Garamond:wght@400;600;700&family=Lora:wght@400;600;700&family=Source+Serif+4:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/cv-modeles.css">
@@ -332,20 +328,15 @@ mark.ia-acceptee{background:#d6f0e1;color:inherit}
 
 <nav class="fil" aria-label="Fil d'Ariane"><a href="mes-cv.html">Mes CV</a><span aria-hidden="true">›</span><span data-fil>Nouveau CV</span></nav>
 
-<div class="retour-rapport" data-retour-rapport hidden>
-<p>Vous corrigez ce CV après une analyse. Quand vos changements sont faits, revenez au rapport : l'analyse sera relancée automatiquement pour afficher votre nouveau score.</p>
-<div><button type="button" class="bouton bouton-jaune" data-vers-rapport>← Retour au rapport</button></div>
-</div>
-
 <div class="page-tete">
 <div style="flex:1 1 420px;min-width:0">
 <h1 class="titre-cv"><span data-titre-page title="Double-cliquez pour renommer ce CV">Nouveau CV</span><button type="button" class="renommer" data-renommer aria-label="Renommer ce CV" title="Renommer ce CV"><svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5l3 3L5 14H2v-3z"/><path d="M9 4l3 3"/></svg></button></h1>
 <input class="titre-cv-saisie" data-titre-saisie maxlength="120" aria-label="Titre du CV" required hidden>
-<p class="intro">Remplissez les sections : l'aperçu se met à jour en direct. Vous pouvez aussi importer votre CV actuel.</p>
+<p class="intro" data-intro>Remplissez les sections : l'aperçu se met à jour en direct. Vous pouvez aussi importer votre CV actuel.</p>
 
 </div>
 <div class="actions-tete">
-<div class="boutons"><button type="button" class="bouton" data-importer title="PDF, Word (DOCX), texte ou image (PNG, JPG), 10 Mo maximum. Le contenu est analysé par l'IA d'OpenAI ; le fichier n'est pas conservé. Un nouveau CV est créé : vos CV existants ne sont jamais remplacés.">Importer un CV</button></div>
+<div class="boutons" data-actions-tete><button type="button" class="bouton" data-importer title="PDF, Word (DOCX), texte ou image (PNG, JPG), 10 Mo maximum. Le contenu est analysé par l'IA d'OpenAI ; le fichier n'est pas conservé. Un nouveau CV est créé : vos CV existants ne sont jamais remplacés.">Importer un CV</button></div>
 </div>
 </div>
 
@@ -2338,18 +2329,25 @@ if (etat.cv.id) {
 	if (obligatoiresRemplis()) planifierSauvegarde();
 }
 
-// Venu d'un rapport d'analyse (« ?rapport=ID ») : on enregistre, puis on y retourne, éventuellement pour relancer l'analyse.
+// En haut à droite : « Importer un CV » sur un CV neuf seulement (l'import crée toujours un nouveau CV).
+// Sur un CV existant ouvert depuis une autre page, cette place sert au bouton qui y ramène.
+if (etat.cv.id) {
+	$("[data-importer]").hidden = true;
+	$("[data-intro]").textContent = "Remplissez les sections : l'aperçu se met à jour en direct.";
+}
+
+// Venu d'un rapport d'analyse (« ?rapport=ID ») : on enregistre, puis on y retourne, éventuellement pour relancer
+// l'analyse. On reste visuellement dans « Analyser un CV » (menu de gauche et fil d'Ariane).
 if (rapportId && etat.cv.id) {
-	$("[data-retour-rapport]").hidden = false;
-	$("[data-retour-rapport]").addEventListener("click", async evenement => {
-		if (!evenement.target.closest("[data-vers-rapport]") || !(await enregistrer())) return;
+	$("[data-intro]").textContent = "Vous corrigez ce CV après une analyse. Revenez-y quand vous avez fini : elle sera relancée pour afficher votre nouveau score.";
+	$("[data-actions-tete]").insertAdjacentHTML("beforeend",
+		`<button type="button" class="bouton bouton-jaune" data-vers-rapport>← Revenir à mon analyse</button>`);
+	$("[data-vers-rapport]").addEventListener("click", async () => {
+		if (!(await enregistrer())) return;
 		// On relance si le CV a changé pendant la visite, ou si ce n'est plus le CV analysé (copie « En un clic »).
 		const modifie = sauvegarde.revision > 0 || (cvDuRapport !== null && String(etat.cv.id) !== String(cvDuRapport));
 		window.location.assign(adresseRapport(modifie));
 	});
-}
-// Ouvert depuis un rapport : on reste visuellement dans « Analyser un CV » (menu de gauche et fil d'Ariane).
-if (rapportId && etat.cv.id) {
 	const lienMesCv = $('.menu-lateral a[href="mes-cv.html"]');
 	const lienAnalyser = $('.menu-lateral a[href="analyser-cv.html"]');
 	const styleActif = lienMesCv.getAttribute("style");
