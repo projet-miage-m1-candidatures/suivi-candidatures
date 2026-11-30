@@ -41,6 +41,16 @@ class LettreController {
 				.body(fichier.contenu());
 	}
 
+	/** La lettre et le CV de la dernière analyse dans un ZIP ; 409 tant que la lettre n'est pas rédigée. */
+	@GetMapping("/archive")
+	ResponseEntity<byte[]> telechargerArchive(@PathVariable Long id) {
+		LettrePdf.Fichier archive = service.archive(id);
+		ContentDisposition disposition = ContentDisposition.attachment().filename(archive.nom()).build();
+		return ResponseEntity.ok().contentType(MediaType.parseMediaType("application/zip"))
+				.header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+				.body(archive.contenu());
+	}
+
 	/** La même feuille en HTML, pour la vignette de « Mes lettres » ; 409 tant que la lettre n'est pas rédigée. */
 	@GetMapping(value = "/apercu", produces = MediaType.TEXT_HTML_VALUE)
 	String apercu(@PathVariable Long id) {

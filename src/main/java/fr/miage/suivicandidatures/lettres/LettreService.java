@@ -1,5 +1,8 @@
 package fr.miage.suivicandidatures.lettres;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -7,6 +10,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import fr.miage.suivicandidatures.analyses.AnalysePourLettre;
 import fr.miage.suivicandidatures.analyses.AnalysePourLettre.Source;
@@ -14,6 +19,8 @@ import fr.miage.suivicandidatures.candidatures.Candidature;
 import fr.miage.suivicandidatures.candidatures.CandidatureService;
 import fr.miage.suivicandidatures.commun.ApiException;
 import fr.miage.suivicandidatures.commun.ia.AssistantIa;
+import fr.miage.suivicandidatures.cv.CvPourLettre;
+import fr.miage.suivicandidatures.cv.MoteurPdf;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -38,17 +45,19 @@ class LettreService {
 	private final AnalysePourLettre analyses;
 	private final AssistantIa assistant;
 	private final LettrePdf pdf;
+	private final CvPourLettre cvs;
 	private final JsonMapper json;
 	private final String nomModele;
 
 	LettreService(CandidatureService candidatures, LettreMotivationRepository lettres, AnalysePourLettre analyses,
-			AssistantIa assistant, LettrePdf pdf, JsonMapper json,
+			AssistantIa assistant, LettrePdf pdf, CvPourLettre cvs, JsonMapper json,
 			@Value("${ia.fournisseur:faux}") String fournisseur, @Value("${ia.modele:}") String modele) {
 		this.candidatures = candidatures;
 		this.lettres = lettres;
 		this.analyses = analyses;
 		this.assistant = assistant;
 		this.pdf = pdf;
+		this.cvs = cvs;
 		this.json = json;
 		this.nomModele = "faux".equals(fournisseur) ? "démonstration" : modele;
 	}
@@ -120,6 +129,34 @@ class LettreService {
 	LettrePdf.Fichier pdf(Long candidatureId) {
 		Candidature c = candidatures.trouver(candidatureId);
 		return pdf.generer(c, redigee(candidatureId), LocalDate.now(ZoneId.of("Europe/Paris")));
+	}
+
+	/**
+	 * L'archive à envoyer : la lettre et le CV de la dernière analyse, celui que le dossier affiche.
+	 * Sans analyse, ou si ce CV a été supprimé, l'archive ne contient que la lettre.
+	 */
+	LettrePdf.Fichier archive(Long candidatureId) {
+		Candidature c = candidatures.trouver(candidatureId);
+		LettrePdf.Fichier lettre = pdf.generer(c, redigee(candidatureId), LocalDate.now(ZoneId.of("Europe/Paris")));
+		Optional<CvPourLettre.Pdf> cv = analyses.derniere(c.getUtilisateurId(), c.getOffreId(), c.getIntitule(),
+				c.getEntreprise()).flatMap(source -> cvs.pdf(c.getUtilisateurId(), source.cvId()));
+		ByteArrayOutputStream octets = new ByteArrayOutputStream();
+		try (ZipOutputStream zip = new ZipOutputStream(octets)) {
+			if (cv.isPresent()) {
+				ajouter(zip, cv.get().nom(), cv.get().contenu());
+			}
+			ajouter(zip, lettre.nom(), lettre.contenu());
+		} catch (IOException erreur) {
+			throw new UncheckedIOException(erreur);
+		}
+		return new LettrePdf.Fichier("Candidature-" + MoteurPdf.nomDeFichier(c.getEntreprise(), "Entreprise") + ".zip",
+				octets.toByteArray());
+	}
+
+	private static void ajouter(ZipOutputStream zip, String nom, byte[] contenu) throws IOException {
+		zip.putNextEntry(new ZipEntry(nom));
+		zip.write(contenu);
+		zip.closeEntry();
 	}
 
 	/** La feuille du PDF en HTML, pour la vignette de « Mes lettres ». */

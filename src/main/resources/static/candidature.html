@@ -85,6 +85,9 @@
 /* Action faite par l'IA : le jaune des boutons principaux du site */
 .bouton.ia{border-color:#ffc933;background:#ffc933;color:#0f2a5c;font-weight:700}
 .bouton.ia:hover{border-color:#f5b800;background:#f5b800}
+/* L'archive : le CV et la lettre en un seul fichier, à joindre à l'envoi */
+.archive{width:100%}
+.archive:hover{color:#fff}
 .lettre{border:1.5px dashed #e8c766;background:#fffbef}
 
 /* Ce que l'offre demande */
@@ -216,6 +219,7 @@
 <div><h2 class="petit">Mes documents</h2><p class="carte-sous-titre" data-documents-sous-titre></p></div>
 <div class="doc" data-doc-cv></div>
 <div class="doc" data-doc-lettre></div>
+<a class="bouton sombre archive" data-archive hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg>Télécharger l'archive ZIP</a>
 </section>
 
 <section class="carte envoi" data-envoi></section>
@@ -429,6 +433,9 @@ function afficherLettre() {
 	const bloc = creer("div", "doc-texte");
 	bloc.append(creer("div", "surtitre", "Lettre de motivation"));
 	zone.classList.toggle("lettre", !lettre);
+	const archive = $("[data-archive]");
+	archive.hidden = !lettre;
+	archive.href = `${apiCandidatures}/${encodeURIComponent(candidature.id)}/lettre/archive`;
 	if (lettre) {
 		bloc.append(creer("b", "", lettre.objet || "Ma lettre"),
 			creer("small", "", `${lettre.mots} mots · modifiée le ${formaterDate(lettre.dateModification.slice(0, 10))}`));

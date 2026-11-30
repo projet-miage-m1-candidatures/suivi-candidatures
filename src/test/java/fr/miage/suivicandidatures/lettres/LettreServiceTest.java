@@ -9,9 +9,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 import fr.miage.suivicandidatures.analyses.AnalysePourLettre;
 import fr.miage.suivicandidatures.analyses.AnalysePourLettre.Source;
@@ -19,6 +23,7 @@ import fr.miage.suivicandidatures.candidatures.Candidature;
 import fr.miage.suivicandidatures.candidatures.CandidatureService;
 import fr.miage.suivicandidatures.commun.ApiException;
 import fr.miage.suivicandidatures.commun.ia.AssistantIa;
+import fr.miage.suivicandidatures.cv.CvPourLettre;
 import fr.miage.suivicandidatures.cv.PoliceCv;
 import fr.miage.suivicandidatures.cv.TailleCv;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,6 +46,8 @@ class LettreServiceTest {
 	private final CandidatureService candidatures = mock(CandidatureService.class);
 	private final LettreMotivationRepository lettres = mock(LettreMotivationRepository.class);
 	private final AnalysePourLettre analyses = mock(AnalysePourLettre.class);
+	private final LettrePdf pdf = mock(LettrePdf.class);
+	private final CvPourLettre cvs = mock(CvPourLettre.class);
 	private final JsonMapper json = JsonMapper.builder().build();
 	private final Source source = new Source(42L, 5L, "CV Java", "FR", "{\"profil\":\"Java <b>Spring</b>\"}",
 			"Alternance Java chez Nordlys.", List.of("Java"), List.of("Docker"));
@@ -53,7 +60,7 @@ class LettreServiceTest {
 	}
 
 	private LettreService service(AssistantIa assistant) {
-		return new LettreService(candidatures, lettres, analyses, assistant, mock(LettrePdf.class), json, "openai", "mistral");
+		return new LettreService(candidatures, lettres, analyses, assistant, pdf, cvs, json, "openai", "mistral");
 	}
 
 	@Test
@@ -75,6 +82,26 @@ class LettreServiceTest {
 		assertTrue(demandes.getFirst().contains("langue=FR"));
 		assertTrue(demandes.getFirst().contains("<prouvees>\n[\"Java\"]\n</prouvees>"));
 		assertTrue(demandes.getFirst().contains("\\u003cb>Spring"), "le CV ne peut pas ouvrir ou fermer de balise");
+	}
+
+	@Test
+	void lArchiveContientLeCvDeLaDerniereAnalyseEtLaLettre() throws IOException {
+		LettreMotivation lettre = new LettreMotivation(1L);
+		when(lettres.findByCandidatureId(1L)).thenReturn(Optional.of(lettre));
+		when(pdf.generer(any(), any(), any())).thenReturn(new LettrePdf.Fichier("Lettre-Alex-Nordlys.pdf", new byte[] { 1 }));
+		when(analyses.derniere(7L, 59L, "Développeur Java", "Nordlys")).thenReturn(Optional.of(source));
+		when(cvs.pdf(7L, 5L)).thenReturn(Optional.of(new CvPourLettre.Pdf("CV-Alex.pdf", new byte[] { 2 })));
+
+		LettrePdf.Fichier archive = service(INTERDIT).archive(1L);
+
+		assertEquals("Candidature-Nordlys.zip", archive.nom());
+		List<String> noms = new ArrayList<>();
+		try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(archive.contenu()))) {
+			for (ZipEntry entree = zip.getNextEntry(); entree != null; entree = zip.getNextEntry()) {
+				noms.add(entree.getName());
+			}
+		}
+		assertEquals(List.of("CV-Alex.pdf", "Lettre-Alex-Nordlys.pdf"), noms);
 	}
 
 	@Test

@@ -21,9 +21,17 @@ public class CvPourLettre {
 	private static final ContenuCvJson CONVERTISSEUR = new ContenuCvJson();
 
 	private final CvRepository cvs;
+	private final CvPdf pdf;
 
-	CvPourLettre(CvRepository cvs) {
+	CvPourLettre(CvRepository cvs, CvPdf pdf) {
 		this.cvs = cvs;
+		this.pdf = pdf;
+	}
+
+	/** Le PDF du CV, pour l'archive de la candidature ; vide si le CV a été supprimé depuis l'analyse. */
+	public Optional<Pdf> pdf(Long candidatId, Long cvId) {
+		return (cvId == null ? Optional.<Cv>empty() : cvs.findByIdAndUtilisateurId(cvId, candidatId))
+				.map(cv -> new Pdf(CvPdf.nomFichier(cv), pdf.generer(cv)));
 	}
 
 	/**
@@ -64,6 +72,9 @@ public class CvPourLettre {
 	private static String joindre(Stream<String> valeurs) {
 		return valeurs.filter(Objects::nonNull).map(ContenuCv::sansEspacesAuxBords).filter(v -> !v.isEmpty())
 				.collect(Collectors.joining(" · "));
+	}
+
+	public record Pdf(String nom, byte[] contenu) {
 	}
 
 	/** En-tête de la lettre : nom, lignes de coordonnées, ville (pour la date) et mise en forme du CV. */
