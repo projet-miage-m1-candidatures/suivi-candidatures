@@ -3,7 +3,8 @@
 // sur place et s'enregistre seule ; à droite, le score de la dernière analyse et son plan d'action.
 import { appelerApi } from "/api.js";
 import { apiCandidatures, messageErreur } from "/candidatures-outils.js";
-import { afficherCv, normaliserContenu } from "/cv-rendu.js";
+import { afficherCv, MODELES, normaliserContenu, reglages } from "/cv-rendu.js";
+import { barreReglages, brancherReglages } from "/reglages-apercu.js";
 import { creerAnalyse, demandeDeRelance, NIVEAUX } from "/analyse-api.js";
 import { integrerReponse } from "/cv-api.js";
 
@@ -185,11 +186,30 @@ let minuterie = null;
 let enCours = Promise.resolve();
 const enAttente = () => minuterie !== null;
 
-function etatSauvegarde(classe, texte) {
+// Comme Mon CV : « Sauvegarde automatique · 30 nov., 19:33 » une fois enregistré.
+const HORODATAGE = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+function etatSauvegarde(classe, texte, date = new Date()) {
 	const zone = $("[data-etat-sauvegarde]");
-	zone.className = `etat-sauvegarde ${classe}`;
-	zone.textContent = texte;
+	zone.dataset.etat = { ok: "ok", ko: "erreur" }[classe] ?? "";
+	zone.textContent = classe === "ok" ? `Sauvegarde automatique · ${HORODATAGE.format(date)}` : texte;
 }
+
+// ---------- Mise en forme : les mêmes menus que Mon CV ----------
+
+function afficherReglages() {
+	const valeurs = { ...reglages(cv), langue: cv.langue === "EN" ? "EN" : "FR" };
+	$("[data-reglages]").innerHTML = barreReglages(["modele", "couleur", "police", "taille", "interligne", "langue"], valeurs);
+}
+
+// Changer de modèle remet sa police et sa couleur par défaut, comme dans Mon CV.
+brancherReglages($("[data-reglages]"), (cle, valeur) => {
+	if (cle === "modele") Object.assign(cv, { modele: valeur, police: MODELES[valeur].police, couleur: MODELES[valeur].couleur });
+	else cv[cle] = valeur;
+	afficherReglages();
+	afficherFeuille();
+	planifier();
+});
 
 function planifier() {
 	etatSauvegarde("", "Modifications non enregistrées…");
@@ -209,7 +229,7 @@ function enregistrer() {
 			if (!reponse.ok) throw new Error(await messageErreur(reponse, "Le CV n'a pas pu être enregistré."));
 			// Ce qui a été tapé entre-temps reste prioritaire sur le contenu renvoyé.
 			cv = { ...(await reponse.json()), contenu: cv.contenu };
-			if (!enAttente()) etatSauvegarde("ok", "✓ Enregistré");
+			if (!enAttente()) etatSauvegarde("ok");
 		} catch (probleme) {
 			etatSauvegarde("ko", probleme.message || "Le CV n'a pas pu être enregistré. Réessayez.");
 		}
@@ -662,7 +682,8 @@ async function demarrer() {
 	$("[data-editeur-complet]").href = `creer-cv.html?id=${encodeURIComponent(cv.id)}&candidature=${encodeURIComponent(candidature.id)}`;
 	afficherFeuille();
 	afficherOutils();
-	etatSauvegarde("ok", "✓ Enregistré");
+	afficherReglages();
+	etatSauvegarde("ok", "", new Date(cv.dateModification));
 	document.querySelectorAll("[data-atelier]").forEach(e => { e.hidden = false; });
 	$("main").removeAttribute("aria-busy");
 	// Arrivée depuis le rapport, qui vient de créer la candidature en coulisse : on le dit une fois.

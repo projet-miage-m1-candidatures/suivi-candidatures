@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Inter:wght@400;600;700&family=IBM+Plex+Sans:wght@400;600;700&family=Lato:wght@400;700&family=Open+Sans:wght@400;600;700&family=Roboto:wght@400;500;700&family=EB+Garamond:wght@400;600;700&family=Lora:wght@400;600;700&family=Source+Serif+4:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/commun.css">
 <link rel="stylesheet" href="/analyse.css">
+<link rel="stylesheet" href="/reglages-apercu.css">
 <link rel="stylesheet" href="/cv-modeles.css">
 <style>
 /* Atelier : la copie du CV adaptée à l'offre, modifiable sur la feuille ; le plan d'action à droite. */
@@ -20,9 +21,7 @@
 .tete p{margin:6px 0 0;color:#4a5f86;font-size:15px}
 .tete-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
 .bouton.sombre{border-color:#0f2a5c;background:#0f2a5c;color:#fff}
-.etat-sauvegarde{font-size:13.5px;font-weight:600;color:#4a5f86}
-.etat-sauvegarde.ok{color:#2f7d5b}
-.etat-sauvegarde.ko{color:#a02738}
+.bouton-jaune{border:0;background:#ffc933;font-weight:700;box-shadow:0 8px 22px rgba(15,42,92,.14)}
 .grille{display:grid;grid-template-columns:minmax(0,1fr) var(--colonne-outils);gap:24px;align-items:start}
 @media (max-width:1200px){.grille{grid-template-columns:minmax(0,1fr)}}
 .erreur{margin:0;padding:12px 16px;border-radius:16px;background:#fde3e0;color:#8a2a22;font-size:14.5px}
@@ -155,15 +154,18 @@
 <div class="tete" data-atelier hidden>
 <div><h1>Adapter mon CV</h1><p data-sous-titre></p></div>
 <div class="tete-actions">
-<span class="etat-sauvegarde" role="status" aria-live="polite" data-etat-sauvegarde></span>
 <a class="lien" data-retour href="mes-candidatures.html">← Revenir au dossier</a>
-<a class="bouton sombre" data-pdf>Télécharger le PDF</a>
 </div>
 </div>
 
 <div class="grille" data-atelier hidden>
 
 <div class="bureau">
+<div class="apercu-bloc">
+<div class="apercu-tete"><h2>Aperçu du PDF</h2><span class="statut" role="status" aria-live="polite" data-etat-sauvegarde></span>
+<a class="bouton bouton-jaune" data-pdf>Télécharger le PDF</a></div>
+<div class="reglages" role="group" aria-label="Mise en forme du CV" data-reglages></div>
+</div>
 <div class="barre-vue" data-barre-vue hidden>
 <span class="segments" role="group" aria-label="CV affiché"><button type="button" data-vue="adapte" aria-pressed="true">CV adapté</button><button type="button" data-vue="base" aria-pressed="false">CV de base</button></span>
 <label class="montrer"><input type="checkbox" data-montrer-changements checked> Surligner les changements</label>
