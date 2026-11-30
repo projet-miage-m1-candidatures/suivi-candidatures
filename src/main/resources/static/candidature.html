@@ -368,6 +368,13 @@ function lien(texte, href, classe = "lien") {
 	return a;
 }
 
+// Télécharger est une action secondaire : un lien sous les boutons, pas un bouton de plus.
+function telechargement(texte, href) {
+	const a = lien(texte, href);
+	a.style.alignSelf = "flex-start";
+	return a;
+}
+
 function afficherDocuments() {
 	const c = candidature;
 	$("[data-documents-sous-titre]").textContent = `Ce que vous enverrez à ${c.entreprise}`;
@@ -415,14 +422,13 @@ function afficherDocuments() {
 			elements.push(alerte);
 		}
 		boutons.append(lien("✦ Adapter à l'offre avec l'IA", atelier, "bouton ia petit"),
-			lien("Voir le rapport", rapportUrl, "bouton petit"),
-			lien("Télécharger le CV", `/api/v1/cv/${encodeURIComponent(cvAnalyse.id)}/pdf`, "bouton petit"));
+			lien("Voir le rapport", rapportUrl, "bouton petit"));
+		elements.push(boutons, telechargement("Télécharger le CV", `/api/v1/cv/${encodeURIComponent(cvAnalyse.id)}/pdf`));
 	} else {
 		elements.push(creer("p", "alerte", "Le CV analysé a été supprimé. Le rapport reste consultable."));
 		boutons.append(lien("Voir le rapport", rapportUrl, "bouton sombre petit"));
+		elements.push(boutons);
 	}
-	elements.push(boutons, lien("Analyser un autre CV", adresseAnalyse()));
-	elements.at(-1).style.alignSelf = "flex-start";
 	zone.replaceChildren(...elements);
 }
 
@@ -440,9 +446,9 @@ function afficherLettre() {
 		bloc.append(creer("b", "", lettre.objet || "Ma lettre"),
 			creer("small", "", `${lettre.mots} mots · modifiée le ${formaterDate(lettre.dateModification.slice(0, 10))}`));
 		const boutons = creer("div", "boutons");
-		boutons.append(lien("✦ Adapter à l'offre avec l'IA", adresse, "bouton ia petit"),
-			lien("Télécharger la lettre", `${apiCandidatures}/${encodeURIComponent(candidature.id)}/lettre/pdf`, "bouton petit"));
-		zone.replaceChildren(bloc, boutons);
+		boutons.append(lien("✦ Adapter à l'offre avec l'IA", adresse, "bouton ia petit"));
+		zone.replaceChildren(bloc, boutons,
+			telechargement("Télécharger la lettre", `${apiCandidatures}/${encodeURIComponent(candidature.id)}/lettre/pdf`));
 	} else {
 		bloc.append(creer("b", "", "Pas encore rédigée"),
 			creer("small", "", "L'IA la rédige à partir de votre CV et de l'offre ; vous la relisez et la modifiez sur la feuille."));
