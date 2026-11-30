@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
@@ -164,5 +165,32 @@ class LettreServiceTest {
 		ApiException erreur = assertThrows(ApiException.class, () -> service(INTERDIT).lire(2L));
 
 		assertEquals(HttpStatus.NOT_FOUND, erreur.getStatut());
+	}
+
+	@Test
+	void listeLesLettresAvecLeurCandidature() {
+		Candidature nordlys = mock(Candidature.class);
+		when(nordlys.getId()).thenReturn(1L);
+		when(nordlys.getIntitule()).thenReturn("Développeur Java");
+		when(nordlys.getEntreprise()).thenReturn("Nordlys");
+		when(candidatures.lister(null)).thenReturn(List.of(nordlys));
+		LettreMotivation lettre = new LettreMotivation(1L);
+		lettre.remplacer(new ContenuLettre("Objet", "Mon accroche", "Corps", "Conclusion", "Politesse"));
+		when(lettres.findAllByCandidatureIdInOrderByDateModificationDesc(any())).thenReturn(List.of(lettre));
+
+		List<LettreResume> liste = service(INTERDIT).lister();
+
+		assertEquals(1, liste.size());
+		assertEquals("Nordlys", liste.getFirst().entreprise());
+		assertEquals("Mon accroche", liste.getFirst().accroche());
+		assertEquals(6, liste.getFirst().mots());
+	}
+
+	@Test
+	void sansCandidatureLaListeEstVideSansInterrogerLesLettres() {
+		when(candidatures.lister(null)).thenReturn(List.of());
+
+		assertTrue(service(INTERDIT).lister().isEmpty());
+		verifyNoInteractions(lettres);
 	}
 }

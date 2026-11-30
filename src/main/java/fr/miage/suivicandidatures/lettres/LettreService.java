@@ -2,7 +2,11 @@ package fr.miage.suivicandidatures.lettres;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import fr.miage.suivicandidatures.analyses.AnalysePourLettre;
 import fr.miage.suivicandidatures.analyses.AnalysePourLettre.Source;
@@ -53,6 +57,18 @@ class LettreService {
 	Optional<LettreMotivation> lire(Long candidatureId) {
 		candidatures.trouver(candidatureId); // 404 si la candidature n'est pas au candidat connecté
 		return lettres.findByCandidatureId(candidatureId);
+	}
+
+	/** Toutes les lettres du candidat connecté, la dernière modifiée en premier (deux requêtes, sans IA). */
+	List<LettreResume> lister() {
+		Map<Long, Candidature> parId = candidatures.lister(null).stream()
+				.collect(Collectors.toMap(Candidature::getId, Function.identity()));
+		if (parId.isEmpty()) {
+			return List.of();
+		}
+		return lettres.findAllByCandidatureIdInOrderByDateModificationDesc(parId.keySet()).stream()
+				.map(lettre -> LettreResume.de(lettre, parId.get(lettre.getCandidatureId())))
+				.toList();
 	}
 
 	/** Rédige (ou réécrit entièrement) la lettre à partir de la dernière analyse. */
