@@ -35,7 +35,7 @@ public enum PoliceCv {
 		return famille;
 	}
 
-	String familleCss() {
+	public String familleCss() {
 		return "'" + famille + "', " + secours;
 	}
 

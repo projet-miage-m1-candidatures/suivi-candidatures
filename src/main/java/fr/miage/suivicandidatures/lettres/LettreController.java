@@ -1,6 +1,9 @@
 package fr.miage.suivicandidatures.lettres;
 
 import jakarta.validation.Valid;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,6 +29,16 @@ class LettreController {
 	ResponseEntity<LettreResponse> lire(@PathVariable Long id) {
 		return service.lire(id).map(lettre -> ResponseEntity.ok(LettreResponse.de(lettre)))
 				.orElseGet(() -> ResponseEntity.noContent().build());
+	}
+
+	/** La lettre en PDF, avec la mise en forme choisie (sinon celle du CV) ; 409 tant qu'elle n'est pas rédigée. */
+	@GetMapping("/pdf")
+	ResponseEntity<byte[]> telechargerPdf(@PathVariable Long id) {
+		LettrePdf.Fichier fichier = service.pdf(id);
+		ContentDisposition disposition = ContentDisposition.attachment().filename(fichier.nom()).build();
+		return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
+				.header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+				.body(fichier.contenu());
 	}
 
 	/** L'IA rédige toute la lettre à partir de la dernière analyse (409 s'il n'y en a pas). */

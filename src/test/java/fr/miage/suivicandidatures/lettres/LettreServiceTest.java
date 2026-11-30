@@ -41,7 +41,7 @@ class LettreServiceTest {
 	private final LettreMotivationRepository lettres = mock(LettreMotivationRepository.class);
 	private final AnalysePourLettre analyses = mock(AnalysePourLettre.class);
 	private final JsonMapper json = JsonMapper.builder().build();
-	private final Source source = new Source(42L, "CV Java", "FR", "{\"profil\":\"Java <b>Spring</b>\"}",
+	private final Source source = new Source(42L, 5L, "CV Java", "FR", "{\"profil\":\"Java <b>Spring</b>\"}",
 			"Alternance Java chez Nordlys.", List.of("Java"), List.of("Docker"));
 
 	@BeforeEach
@@ -52,7 +52,7 @@ class LettreServiceTest {
 	}
 
 	private LettreService service(AssistantIa assistant) {
-		return new LettreService(candidatures, lettres, analyses, assistant, json, "openai", "mistral");
+		return new LettreService(candidatures, lettres, analyses, assistant, mock(LettrePdf.class), json, "openai", "mistral");
 	}
 
 	@Test

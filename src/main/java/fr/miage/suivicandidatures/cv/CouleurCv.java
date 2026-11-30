@@ -17,11 +17,11 @@ public enum CouleurCv {
 		this.texte = texte;
 	}
 
-	String titres() {
+	public String titres() {
 		return titres;
 	}
 
-	String texte() {
+	public String texte() {
 		return texte;
 	}
 }

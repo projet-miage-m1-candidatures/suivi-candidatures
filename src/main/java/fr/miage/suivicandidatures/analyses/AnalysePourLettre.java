@@ -34,6 +34,12 @@ public class AnalysePourLettre {
 				.map(this::source);
 	}
 
+	/** L'analyse dont la lettre est partie, si elle existe encore. */
+	public Optional<Source> parId(Long candidat, Long analyseId) {
+		return analyseId == null ? Optional.empty()
+				: analyses.findByIdAndUtilisateurId(analyseId, candidat).map(this::source);
+	}
+
 	static boolean correspond(LigneResume ligne, Long offreId, String intitule, String entreprise) {
 		if (offreId != null) {
 			return offreId.equals(ligne.getOffreId());
@@ -49,7 +55,7 @@ public class AnalysePourLettre {
 	private Source source(AnalyseCv analyse) {
 		RapportAnalyse rapport = analyse.restituer(json);
 		List<Exigence> exigences = rapport.exigences() == null ? List.of() : rapport.exigences();
-		return new Source(rapport.id(), rapport.cv().titre(), rapport.cv().langue(), analyse.cvContenu(),
+		return new Source(rapport.id(), rapport.cv().id(), rapport.cv().titre(), rapport.cv().langue(), analyse.cvContenu(),
 				rapport.offre().texte(), libelles(exigences, Statut.PROUVEE), libelles(exigences, Statut.PARTIELLE));
 	}
 
@@ -58,11 +64,12 @@ public class AnalysePourLettre {
 	}
 
 	/**
+	 * @param cvId           CV analysé (il peut avoir été supprimé depuis)
 	 * @param cvContenu      CV au format JSON, tel qu'il était au moment de l'analyse
 	 * @param prouvees       exigences de l'offre que le CV prouve (expérience, projet, résultat)
 	 * @param seulementCitees exigences que le CV cite sans les prouver
 	 */
-	public record Source(Long analyseId, String cvTitre, String langue, String cvContenu, String offreTexte,
+	public record Source(Long analyseId, Long cvId, String cvTitre, String langue, String cvContenu, String offreTexte,
 			List<String> prouvees, List<String> seulementCitees) {
 	}
 }

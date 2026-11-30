@@ -39,7 +39,7 @@ import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 class CvPdfTests {
 
 	private final CvHtml html = new CvHtml(moteur());
-	private final CvPdf pdf = new CvPdf(html);
+	private final CvPdf pdf = new CvPdf(html, new MoteurPdf());
 
 	CvPdfTests() throws IOException {
 	}
@@ -170,7 +170,7 @@ class CvPdfTests {
 						</head>
 						""");
 			}
-		});
+		}, new MoteurPdf());
 		assertThat(positionTitre(pdfHauteurFixe, normal, titre) - positionTitre(pdfHauteurFixe, serre, titre))
 				.as("remontée due aux espacements seuls, en points PDF").isGreaterThan(20f);
 	}

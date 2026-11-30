@@ -1,5 +1,7 @@
 package fr.miage.suivicandidatures.lettres;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Optional;
 
 import fr.miage.suivicandidatures.analyses.AnalysePourLettre;
@@ -31,16 +33,18 @@ class LettreService {
 	private final LettreMotivationRepository lettres;
 	private final AnalysePourLettre analyses;
 	private final AssistantIa assistant;
+	private final LettrePdf pdf;
 	private final JsonMapper json;
 	private final String nomModele;
 
 	LettreService(CandidatureService candidatures, LettreMotivationRepository lettres, AnalysePourLettre analyses,
-			AssistantIa assistant, JsonMapper json,
+			AssistantIa assistant, LettrePdf pdf, JsonMapper json,
 			@Value("${ia.fournisseur:faux}") String fournisseur, @Value("${ia.modele:}") String modele) {
 		this.candidatures = candidatures;
 		this.lettres = lettres;
 		this.analyses = analyses;
 		this.assistant = assistant;
+		this.pdf = pdf;
 		this.json = json;
 		this.nomModele = "faux".equals(fournisseur) ? "démonstration" : modele;
 	}
@@ -94,6 +98,14 @@ class LettreService {
 				.orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "Rédigez d'abord la lettre."));
 		lettre.mettreEnForme(miseEnForme);
 		return lettres.save(lettre);
+	}
+
+	/** PDF de la lettre, daté du jour (heure de Paris). */
+	LettrePdf.Fichier pdf(Long candidatureId) {
+		Candidature c = candidatures.trouver(candidatureId);
+		LettreMotivation lettre = lettres.findByCandidatureId(candidatureId)
+				.orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "Rédigez d'abord la lettre."));
+		return pdf.generer(c, lettre, LocalDate.now(ZoneId.of("Europe/Paris")));
 	}
 
 	private Source source(Candidature c) {

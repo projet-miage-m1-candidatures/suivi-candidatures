@@ -19,6 +19,7 @@
 .tete h1{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:46px;line-height:1}
 .tete p{margin:6px 0 0;color:#4a5f86;font-size:15px}
 .tete-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.bouton.sombre{border-color:#0f2a5c;background:#0f2a5c;color:#fff}
 .etat-sauvegarde{font-size:13.5px;font-weight:600;color:#4a5f86}
 .etat-sauvegarde.ok{color:#2f7d5b}
 .etat-sauvegarde.ko{color:#a02738}
@@ -75,6 +76,7 @@
 .jauge s{position:absolute;top:-4px;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:#2f9e6b}
 .jauge.hors s{background:#e0a526}
 .petit-texte{margin:0;font-size:13.5px;color:#4a5f86;line-height:1.5}
+.alerte-page{margin:0;padding:10px 12px;border-radius:14px;background:#fdf0d5;color:#5a3d00;font-size:13.5px;line-height:1.5}
 .exigences{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:14px}
 .exigences li{display:flex;gap:8px;align-items:flex-start}
 .exigences i{flex:0 0 20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:700}
@@ -133,6 +135,7 @@
 <div class="tete-actions">
 <span class="etat-sauvegarde" role="status" aria-live="polite" data-etat-sauvegarde></span>
 <a class="lien" data-retour href="mes-candidatures.html">← Revenir au dossier</a>
+<a class="bouton sombre" data-pdf hidden>Télécharger le PDF</a>
 </div>
 </div>
 
@@ -177,6 +180,7 @@
 <div class="mots"><b data-mots>0</b><span>mots · idéal 250 à 350</span></div>
 <div class="jauge" data-jauge aria-hidden="true"><i></i><s data-repere></s></div>
 <p class="petit-texte">Une page, lue en une minute : c'est ce que le recruteur attend.</p>
+<p class="alerte-page" role="status" data-alerte-page hidden>Votre lettre dépasse une page : le PDF en fera deux. Raccourcissez-la.</p>
 </section>
 
 <section class="carte" data-carte-exigences hidden>
@@ -443,13 +447,14 @@ function enregistrer() {
 
 const enAttente = () => minuterie !== null;
 
-$("[data-retour]").addEventListener("click", async evenement => {
+// « Revenir au dossier » et « PDF » : on enregistre d'abord ce qui vient d'être tapé.
+document.querySelectorAll("[data-retour], [data-pdf]").forEach(lien => lien.addEventListener("click", async evenement => {
 	if (!enAttente()) return;
 	evenement.preventDefault();
 	const adresse = evenement.currentTarget.href; // currentTarget n'existe plus après l'attente
 	await enregistrer();
 	location.href = adresse;
-});
+}));
 window.addEventListener("beforeunload", evenement => {
 	if (enAttente()) evenement.preventDefault();
 });
@@ -488,6 +493,7 @@ function afficherIa() {
 	$("[data-source]").hidden = !rapport;
 	if (rapport) $("[data-source]").textContent = `Source : CV « ${rapport.cv.titre} », analysé le ${dateAnalyse} (score ${rapport.score}).`;
 	$("[data-tout-reecrire]").hidden = !rapport || !lettre;
+	$("[data-pdf]").hidden = !lettre;
 }
 
 function erreurIa(texte) {
@@ -563,6 +569,12 @@ new ResizeObserver(() => {
 	feuille.style.zoom = Math.min(1, (zoneFeuille.clientWidth - 56) / feuille.offsetWidth);
 }).observe(zoneFeuille);
 
+// Plus haute qu'une page A4 (rapport 297/210, quel que soit le zoom) : le PDF passera sur une deuxième page.
+// La feuille change de hauteur à la frappe, au chargement des polices et avec la mise en forme.
+new ResizeObserver(() => {
+	$("[data-alerte-page]").hidden = !lettre || feuille.offsetHeight / feuille.offsetWidth <= 297 / 210 + 0.005;
+}).observe(feuille);
+
 async function demarrer() {
 	if (!/^\d+$/.test(id ?? "")) return erreurPage("Aucune candidature indiquée. Ouvrez la lettre depuis le dossier de la candidature.");
 	try {
@@ -579,6 +591,7 @@ async function demarrer() {
 	$("[data-lien-dossier]").href = dossier;
 	$("[data-lien-dossier]").textContent = `${candidature.intitule} · ${candidature.entreprise}`;
 	$("[data-retour]").href = dossier;
+	$("[data-pdf]").href = `${api}/pdf`;
 	document.title = `Lettre · ${candidature.intitule} · Suivi Candidatures`;
 	construireReglages();
 	afficher();

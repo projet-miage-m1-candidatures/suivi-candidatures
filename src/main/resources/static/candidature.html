@@ -430,13 +430,17 @@ function afficherLettre() {
 	if (lettre) {
 		bloc.append(creer("b", "", lettre.objet || "Ma lettre"),
 			creer("small", "", `${lettre.mots} mots · modifiée le ${formaterDate(lettre.dateModification.slice(0, 10))}`));
-		zone.replaceChildren(bloc, lien("Ouvrir ma lettre", adresse, "bouton sombre petit"));
+		const boutons = creer("div", "boutons");
+		boutons.append(lien("Ouvrir ma lettre", adresse, "bouton sombre petit"),
+			lien("PDF", `${apiCandidatures}/${encodeURIComponent(candidature.id)}/lettre/pdf`, "bouton petit"));
+		zone.replaceChildren(bloc, boutons);
 	} else {
 		bloc.append(creer("b", "", "Pas encore rédigée"),
 			creer("small", "", "L'IA la rédige à partir de votre CV et de l'offre ; vous la relisez et la modifiez sur la feuille."));
-		zone.replaceChildren(bloc, lien("Rédiger ma lettre", adresse, "bouton petit"));
+		const rediger = lien("Rédiger ma lettre", adresse, "bouton petit");
+		rediger.style.alignSelf = "flex-start";
+		zone.replaceChildren(bloc, rediger);
 	}
-	zone.lastChild.style.alignSelf = "flex-start";
 }
 
 async function chargerLettre() {
