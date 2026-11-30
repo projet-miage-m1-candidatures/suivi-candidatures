@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/commun.css">
+<link rel="stylesheet" href="/reglages-apercu.css">
 <style>
 body{margin:0;font-family:'Instrument Sans',system-ui,sans-serif;color:#0f2a5c;background:#f1f6fd}
 a{text-decoration:none;color:inherit}
@@ -88,18 +89,6 @@ button{font-family:inherit}
 .apercu-tete .statut{text-align:right}
 .statut[data-etat=ok]:before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#3a9a6a;vertical-align:1px}
 .statut[data-etat=erreur]{color:#a02738}
-.reglages{display:flex;flex-wrap:wrap;gap:8px}
-.reglage{position:relative}
-.pastille{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px 0 14px;border-radius:12px;border:1.5px solid #d3dbe8;background:#fff;color:#0f2a5c;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
-.pastille:hover,.pastille[aria-expanded=true]{border-color:#0f2a5c}
-.pastille svg{flex:none;transition:transform .15s}
-.pastille[aria-expanded=true] svg{transform:rotate(180deg)}
-.menu-reglage{position:absolute;left:0;top:calc(100% + 6px);z-index:15;min-width:230px;max-height:460px;overflow:auto;padding:6px;border-radius:14px;background:#fff;box-shadow:0 12px 32px rgba(15,42,92,.2)}
-.menu-reglage button{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#0f2a5c;font-size:15px;text-align:left;cursor:pointer}
-.menu-reglage button:hover{background:#f1f6fd}
-.menu-reglage [aria-checked=true]{background:#e3edfc;font-weight:700}
-.menu-titre{margin:0;padding:8px 12px 4px;font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#4a5f86}
-.nuancier{flex:none;width:14px;height:14px;border-radius:50%}
 select{appearance:none;-webkit-appearance:none;background-color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231d4fa8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;background-size:12px 8px;padding-right:44px!important;cursor:pointer}
 select:disabled{cursor:default;opacity:.7}
 select:hover:not(:disabled){border-color:#9dbbea}
@@ -393,7 +382,8 @@ import { lireAnalyse } from "./analyse-api.js";
 import { nouveauCv, lireCv, creerCv, enregistrerCv, telechargerPdf, proposerAmeliorations, reformulerProposition, integrerReponse } from "./cv-api.js";
 import { brancherImport, reprendreCvImporte } from "./cv-import.js";
 import { progression } from "./progression.js";
-import { MODELES, POLICES, COULEURS, TAILLES, INTERLIGNES, reglages, PERMIS, ETAPES, ETAPES_FACULTATIVES, NIVEAUX_LANGUE, afficherCv, evaluerCv, bilanEntrees, sectionRemplie, sectionsEssentiellesManquantes, sectionsAvecEntreesIncompletes, trierChronologiquement, normaliserContenu, nomComplet, echapper, periode, formaterDate, adresseWeb } from "./cv-rendu.js";
+import { CHEVRON, barreReglages, basculerMenu, fermerMenus } from "./reglages-apercu.js";
+import { MODELES, reglages, PERMIS, ETAPES, ETAPES_FACULTATIVES, NIVEAUX_LANGUE, afficherCv, evaluerCv, bilanEntrees, sectionRemplie, sectionsEssentiellesManquantes, sectionsAvecEntreesIncompletes, trierChronologiquement, normaliserContenu, nomComplet, echapper, periode, formaterDate, adresseWeb } from "./cv-rendu.js";
 
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const VIDES = {
@@ -1670,41 +1660,9 @@ function afficherEtapes() {
 
 // ----- Barre de réglages de l'aperçu : Modèle, Couleur, Police, Taille, Langue -----
 
-const LANGUES = { FR: { nom: "Français" }, EN: { nom: "Anglais" } };
-const CHEVRON = `<svg aria-hidden="true" viewBox="0 0 12 8" width="11" height="8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1.5l5 5 5-5"/></svg>`;
-const SERIF = ["EB_GARAMOND", "GELASIO", "LORA", "SOURCE_SERIF_4"];
-
-function optionsReglage(cle, r) {
-	const option = (valeur, contenu) => `<button type="button" role="menuitemradio" aria-checked="${valeur === r[cle]}" data-reglage="${cle}" data-valeur="${valeur}">${contenu}</button>`;
-	switch (cle) {
-		case "couleur":
-			return Object.entries(COULEURS).map(([v, x]) => option(v, `<span class="nuancier" style="background:${x.titres}" aria-hidden="true"></span>${x.nom}`)).join("");
-		case "police": {
-			const groupe = (titre, filtre) => `<p class="menu-titre">${titre}</p>` + Object.entries(POLICES).filter(([v]) => filtre(v))
-				.map(([v, x]) => option(v, `<span style="font-family:${x.css}">${x.nom}</span>`)).join("");
-			return groupe("Sans empattement", v => !SERIF.includes(v)) + groupe("Avec empattement", v => SERIF.includes(v));
-		}
-		default: {
-			const liste = { modele: MODELES, taille: TAILLES, interligne: INTERLIGNES, langue: LANGUES }[cle];
-			return Object.entries(liste).map(([v, x]) => option(v, x.nom)).join("");
-		}
-	}
-}
-
 function afficherOutils() {
 	const r = { ...reglages(etat.cv), langue: etat.cv.langue === "EN" ? "EN" : "FR" };
-	const boutons = [["modele", "Modèle"], ["couleur", "Couleur"], ["police", "Police"], ["taille", "Taille de police"], ["interligne", "Interligne"], ["langue", r.langue]];
-	$("[data-reglages]").innerHTML = boutons.map(([cle, libelle]) => `<div class="reglage">
-<button type="button" class="pastille" data-menu="${cle}" aria-haspopup="true" aria-expanded="false">${libelle}${CHEVRON}</button>
-<div class="menu-reglage" role="menu" aria-label="${libelle}" hidden>${optionsReglage(cle, r)}</div></div>`).join("");
-}
-
-function fermerMenus(sauf) {
-	document.querySelectorAll("[data-menu]").forEach(bouton => {
-		if (bouton === sauf) return;
-		bouton.setAttribute("aria-expanded", "false");
-		bouton.nextElementSibling.hidden = true;
-	});
+	$("[data-reglages]").innerHTML = barreReglages(["modele", "couleur", "police", "taille", "interligne", "langue"], r);
 }
 
 // Changer de modèle remet sa police et sa couleur par défaut ; elles restent modifiables ensuite.
@@ -2106,11 +2064,7 @@ document.addEventListener("click", async evenement => {
 	} else if (d.renommer !== undefined) {
 		ouvrirRenommage();
 	} else if (d.menu) {
-		const ouvrir = bouton.getAttribute("aria-expanded") !== "true";
-		fermerMenus(bouton);
-		bouton.setAttribute("aria-expanded", String(ouvrir));
-		bouton.nextElementSibling.hidden = !ouvrir;
-		if (ouvrir) (bouton.nextElementSibling.querySelector("[aria-checked=true]") ?? bouton.nextElementSibling.querySelector("button"))?.focus();
+		basculerMenu(bouton);
 	} else if (d.reglage) {
 		appliquerReglage(d.reglage, d.valeur);
 		$(`[data-menu="${d.reglage}"]`)?.focus();
