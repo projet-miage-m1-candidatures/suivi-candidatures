@@ -70,6 +70,13 @@ final class PromptAnalyseCv {
 			l'offre, data warehouse. »
 			Si le CV ne dit rien sur l'exigence, propose où ajouter l'élément dans le CV et utilise la formule
 			« si vous l'avez fait » ou son équivalent anglais « if you have done this ».
+			Règle du score, à suivre dans chaque conseil et chaque commentaire : un outil ou une compétence n'est
+			prouvé que s'il apparaît dans une expérience (poste, description, réalisations) ou un projet (titre,
+			description). Dans le profil, le titre du CV, la rubrique Compétences, la formation ou les certifications,
+			il reste partiel. Conseille donc toujours de le montrer dans une expérience ou un projet ; ne propose
+			jamais la rubrique Compétences comme seule solution. Exceptions : un diplôme ou un niveau d'études se
+			prouve dans la rubrique Formation, une langue dans la rubrique Langues avec son niveau, un permis dans
+			les coordonnées.
 			Renvoie uniquement un objet JSON avec :
 			- resume : deux phrases cohérentes avec l'évaluation.
 			- commentaires : tableau d'une phrase par exigence, dans l'ordre fourni. Décris ce que le CV permet
