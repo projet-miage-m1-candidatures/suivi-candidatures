@@ -18,15 +18,19 @@ input,select{font-family:inherit}
 dialog::backdrop{background:rgba(15,42,92,.45)}
 .mc-filtre{min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:14px;font-weight:600;cursor:pointer}
 .mc-filtre[aria-pressed="true"]{border-color:#0f2a5c;background:#0f2a5c;color:#fff}
-.mc-liste{list-style:none;margin:0;padding:0;background:#fff;border-radius:28px;box-shadow:0 12px 40px rgba(15,42,92,.07);overflow:visible}
+.mc-liste{list-style:none;margin-block:0;padding:0;background:#fff;border-radius:28px;box-shadow:0 12px 40px rgba(15,42,92,.07);overflow:visible}
 .mc-ligne{border-top:1px solid #e3edfc}
 .mc-ligne:first-child{border-top:0;border-radius:28px 28px 0 0}
 .mc-ligne:last-child{border-radius:0 0 28px 28px}
 .mc-ligne:only-child{border-radius:28px}
 .mc-ligne.a-preparer{background:#fff8e6}
 .mc-ligne.refusee .mc-titre,.mc-ligne.refusee .mc-meta{color:#8a99b5}
-.mc-rang{display:grid;grid-template-columns:minmax(0,1fr) 160px 250px;align-items:center;gap:10px 20px;padding:18px 26px}
-@media (max-width:900px){.mc-rang{grid-template-columns:minmax(0,1fr) auto}.mc-action{grid-column:1 / -1;justify-self:start}}
+.mc-rang{display:grid;grid-template-columns:minmax(0,1fr) 160px 250px 40px;align-items:center;gap:10px 20px;padding:18px 26px}
+.mc-corbeille{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:#8093b3;cursor:pointer}
+.mc-corbeille:hover{background:#fdecee;color:#a02738}
+.mc-confirmer{grid-column:2 / -1;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px 12px;font-size:14px;font-weight:600}
+.mc-danger{min-height:38px;padding:0 16px;border:0;border-radius:999px;background:#a02738;color:#fff;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+@media (max-width:900px){.mc-rang{grid-template-columns:minmax(0,1fr) auto 40px}.mc-action{grid-column:1 / -1;justify-self:start;grid-row:2}.mc-confirmer{grid-column:1 / -1;justify-content:flex-start}}
 .mc-texte{min-width:0}
 .mc-titre{margin:0;font-size:17px;font-weight:700;overflow-wrap:anywhere}
 .mc-meta{font-size:14px;color:#4a5f86;overflow-wrap:anywhere}
@@ -93,7 +97,7 @@ textarea.mc-saisie{min-height:120px;padding:12px 16px;border-radius:20px;resize:
 </aside>
 
 <!-- ===== Page : Mes candidatures ===== -->
-<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:40px 44px 56px;display:flex;flex-direction:column;gap:22px;background:radial-gradient(520px 220px at 94% -4%,#fff 0%,rgba(255,255,255,0) 100%),linear-gradient(180deg,#d6e6fb 0%,#f1f6fd 300px)">
+<main class="page" style="gap:22px">
 
 <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
 <div style="flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:10px">
@@ -111,11 +115,11 @@ textarea.mc-saisie{min-height:120px;padding:12px 16px;border-radius:20px;resize:
 <button type="button" class="mc-filtre" data-filtre="REFUSEE" aria-pressed="false">Refusée</button>
 </div>
 
-<p data-erreur-page role="alert" hidden style="margin:0;padding:12px 16px;border-radius:16px;background:#fde3e0;color:#8a2a22;font-size:14.5px"></p>
-<p data-message-page role="status" aria-live="polite" hidden style="margin:0;padding:12px 16px;border-radius:16px;background:#ddf3ea;color:#14573f;font-size:14.5px"></p>
+<p data-erreur-page role="alert" hidden style="margin-block:0;padding:12px 16px;border-radius:16px;background:#fde3e0;color:#8a2a22;font-size:14.5px"></p>
+<p data-message-page role="status" aria-live="polite" hidden style="margin-block:0;padding:12px 16px;border-radius:16px;background:#ddf3ea;color:#14573f;font-size:14.5px"></p>
 
 <ul data-liste-candidatures class="mc-liste" aria-label="Mes candidatures"></ul>
-<p data-liste-vide hidden style="margin:0;padding:26px;border-radius:28px;border:1.5px dashed #bcd3f5;background:rgba(255,255,255,.6);font-size:15px;color:#4a5f86">Aucune candidature ici pour l'instant. Cliquez sur « + Ajouter une candidature » : collez le lien d'une annonce, choisissez une offre qui vous intéresse, ou remplissez le formulaire.</p>
+<p data-liste-vide hidden style="margin-block:0;padding:26px;border-radius:28px;border:1.5px dashed #bcd3f5;background:rgba(255,255,255,.6);font-size:15px;color:#4a5f86">Aucune candidature ici pour l'instant. Cliquez sur « + Ajouter une candidature » : collez le lien d'une annonce, choisissez une offre qui vous intéresse, ou remplissez le formulaire.</p>
 
 </main>
 

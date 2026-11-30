@@ -1,11 +1,14 @@
-// Page « Mes candidatures » : une ligne par candidature, statut modifiable depuis sa pastille,
-// dossier dépliable (offre, fiche d'entretien, suppression) et fenêtre « Ajouter une candidature ».
+// Page « Mes candidatures » : une ligne par candidature (son dossier : candidature.html?id=),
+// statut modifiable depuis sa pastille, corbeille, fiche d'entretien dépliable et fenêtre « Ajouter une candidature ».
 import { appelerApi } from "./api.js";
 import {
 	afficherMarkdown, apiCandidatures, formaterDate, lienSur, lireDate, messageErreur, statuts,
 } from "./candidatures-outils.js";
 
-const etat = { filtre: "", candidatures: [], ouverte: null, menuOuvert: null };
+const etat = { filtre: "", candidatures: [], ouverte: null, menuOuvert: null, aSupprimer: null };
+
+const lienDossier = c => `candidature.html?id=${encodeURIComponent(c.id)}`;
+const ICONE_CORBEILLE = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>`;
 
 const $ = selecteur => document.querySelector(selecteur);
 const liste = $("[data-liste-candidatures]");
@@ -184,29 +187,42 @@ function actionLigne(c) {
 		bouton.addEventListener("click", () => ouvrirDossier(c.id, { genererFiche: true }));
 		return bouton;
 	}
-	const bouton = creer("button", {
-		type: "button", class: "mc-lien", "aria-expanded": String(etat.ouverte === c.id),
-		texte: etat.ouverte === c.id ? "Fermer le dossier" : "Voir le dossier",
+	return creer("a", { class: "mc-lien", href: lienDossier(c) }, "Voir le dossier");
+}
+
+// Suppression en deux clics : la corbeille, puis « Supprimer » (comme dans « Analyser un CV »).
+function corbeille(c) {
+	const bouton = creer("button", { type: "button", class: "mc-corbeille", title: "Supprimer", "aria-label": `Supprimer la candidature ${c.intitule}` });
+	bouton.innerHTML = ICONE_CORBEILLE;
+	bouton.addEventListener("click", () => {
+		etat.aSupprimer = c.id;
+		afficherListe();
+		liste.querySelector("[data-confirmer-suppression]")?.focus();
 	});
-	bouton.addEventListener("click", () => ouvrirDossier(etat.ouverte === c.id ? null : c.id));
 	return bouton;
+}
+
+function confirmationSuppression(c) {
+	const confirmer = creer("button", { type: "button", class: "mc-danger", "data-confirmer-suppression": "", texte: "Supprimer" });
+	const annuler = creer("button", { type: "button", class: "mc-lien", texte: "Annuler" });
+	confirmer.addEventListener("click", () => supprimerCandidature(c, confirmer, erreurPage));
+	annuler.addEventListener("click", () => { etat.aSupprimer = null; afficherListe(); });
+	return creer("div", { class: "mc-confirmer" }, creer("span", { texte: "Supprimer cette candidature ?" }), confirmer, annuler);
 }
 
 function ligne(c) {
 	const [meta, info] = lignesTexte(c);
 	const classe = "mc-ligne" + (c.statut === "A_PREPARER" ? " a-preparer" : "") + (c.statut === "REFUSEE" ? " refusee" : "");
-	const titre = creer("button", {
-		type: "button", class: "mc-titre mc-lien", style: "text-decoration:none;color:inherit;font-size:17px",
-		"aria-expanded": String(etat.ouverte === c.id),
-	}, c.intitule);
-	titre.addEventListener("click", () => ouvrirDossier(etat.ouverte === c.id ? null : c.id));
+	const titre = creer("a", { class: "mc-titre mc-lien", style: "text-decoration:none;color:inherit;font-size:17px", href: lienDossier(c) }, c.intitule);
+	const fin = etat.aSupprimer === c.id
+		? [confirmationSuppression(c)]
+		: [pastilleStatut(c), creer("div", { class: "mc-action" }, actionLigne(c)), corbeille(c)];
 	const li = creer("li", { class: classe, id: `candidature-${c.id}` },
 		creer("div", { class: "mc-rang" },
 			creer("div", { class: "mc-texte" }, titre,
 				creer("div", { class: "mc-meta", texte: meta }),
 				info ? creer("div", { class: "mc-info", texte: info }) : null),
-			pastilleStatut(c),
-			creer("div", { class: "mc-action" }, actionLigne(c))));
+			...fin));
 	if (etat.ouverte === c.id) li.append(dossier(c));
 	return li;
 }
@@ -332,6 +348,7 @@ async function supprimerCandidature(c, bouton, zoneErreur) {
 		// L'offre n'intéresse plus le candidat : elle quitte aussi ses offres gardées
 		if (c.offreId) await appelerApi("DELETE", `/api/v1/offres/${encodeURIComponent(c.offreId)}/tri`);
 		etat.ouverte = null;
+		etat.aSupprimer = null;
 		history.replaceState(null, "", location.pathname);
 		afficherMessage(messagePage, `« ${c.intitule} » a été supprimée.`);
 		await chargerListe();
@@ -490,12 +507,7 @@ ajout.formulaire.addEventListener("submit", async evenement => {
 		if (reponse.status === 401) return;
 		if (!reponse.ok) throw new Error(await messageErreur(reponse));
 		const creee = await reponse.json();
-		ajout.dialogue.close();
-		etat.filtre = "";
-		styliserFiltres();
-		afficherMessage(messagePage, `« ${creee.intitule} » est ajoutée à préparer.`);
-		await chargerListe();
-		document.getElementById(`candidature-${creee.id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+		window.location.assign(lienDossier(creee));
 	} catch (erreur) {
 		afficherMessage(ajout.erreur, erreur.message);
 	} finally {
