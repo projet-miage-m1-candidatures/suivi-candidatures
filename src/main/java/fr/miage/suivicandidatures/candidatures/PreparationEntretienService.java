@@ -34,6 +34,12 @@ public class PreparationEntretienService {
         this.nomModele = "faux".equals(fournisseur) ? "démonstration" : modele;
     }
 
+    /** La fiche déjà enregistrée, sans appel à l'IA : vide s'il n'y en a pas encore. */
+    public Optional<PreparationEntretien> existante(Long candidatureId) {
+        candidatureService.trouver(candidatureId); // 404 si la candidature n'est pas au candidat connecté
+        return repository.findByCandidatureId(candidatureId);
+    }
+
     /** Retourne la fiche enregistrée, ou la génère (ou la régénère si demandé). */
     public PreparationEntretien obtenir(Long candidatureId, boolean regenerer) {
         Candidature candidature = candidatureService.trouver(candidatureId);

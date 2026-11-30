@@ -72,6 +72,14 @@ class PreparationEntretienServiceTest {
     }
 
     @Test
+    void litLaFicheExistanteSansJamaisGenerer() {
+        AssistantIa interdit = (consignes, demande) -> { throw new AssertionError("l'IA ne doit pas être appelée"); };
+        when(repository.findByCandidatureId(1L)).thenReturn(Optional.empty());
+
+        assertTrue(service(interdit).existante(1L).isEmpty());
+    }
+
+    @Test
     void indiqueLeModeDemonstration() {
         candidature.appliquerStatut(StatutCandidature.ENTRETIEN, null);
         when(repository.findByCandidatureId(1L)).thenReturn(Optional.empty());

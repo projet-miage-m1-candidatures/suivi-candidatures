@@ -57,6 +57,15 @@
 .tuile span{display:block;font-size:12.5px;font-weight:600;color:#4a5f86}
 .tuile b{font-size:15px;overflow-wrap:break-word}
 
+/* Préparer mon entretien */
+.entretien{scroll-margin-top:24px;border:1.5px solid #bfe6d4;background:#f3fbf7}
+.entretien h2.petit{color:#14573f}
+.entretien-date{font-size:14.5px;font-weight:600;color:#14573f}
+.entretien-intro,.entretien-etat{margin:0;font-size:14.5px;color:#33476b}
+.entretien-avertissement{margin:0;padding:10px 14px;border-radius:14px;background:#fff4d6;color:#6b4a00;font-size:13.5px}
+.entretien-fiche{font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+.entretien-source{margin:0;font-size:12.5px;color:#4a5f86}
+
 /* Documents */
 .doc{display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:22px;border:1.5px solid #e3edfc}
 .doc-haut{display:flex;gap:14px;align-items:flex-start}
@@ -180,6 +189,7 @@
 
 <!-- Colonne gauche : l'offre -->
 <div class="colonne">
+<section class="carte entretien" id="entretien" data-entretien hidden></section>
 <section class="carte">
 <div class="carte-tete"><h2 class="petit">L'offre</h2><button type="button" class="lien" data-ouvrir-offre>Lire l'annonce complète</button></div>
 <p class="description" data-description></p>
@@ -215,7 +225,7 @@
 <script type="module">
 import { appelerApi } from "/api.js";
 import { ouvrirOffre as ouvrirFenetreOffre } from "/fenetre-offre.js";
-import { apiCandidatures, formaterDate, lienSur, messageErreur, statuts } from "/candidatures-outils.js";
+import { afficherMarkdown, apiCandidatures, formaterDate, lienSur, messageErreur, statuts } from "/candidatures-outils.js";
 
 // Page « Dossier de candidature » : candidature.html?id=ID.
 const $ = selecteur => document.querySelector(selecteur);
@@ -226,6 +236,7 @@ let offre = null; // détail de l'offre d'origine (contrat, date de publication,
 let analyses = []; // analyses de cette candidature, de la plus récente à la plus ancienne
 let rapport = null; // rapport complet de la plus récente
 let cvAnalyse = null; // CV de la plus récente (null s'il a été supprimé)
+const entretien = { fiche: null, chargee: false, enCours: false, erreur: "" }; // fiche de préparation IA (statut Entretien)
 const NIVEAUX = {
 	PRET: { libelle: "Prêt à envoyer", classe: "pret", couleur: "#2f9e6b" },
 	A_RENFORCER: { libelle: "À renforcer", classe: "renforcer", couleur: "#e0a526" },
@@ -474,8 +485,84 @@ function afficherSuivi() {
 	$("[data-suivi]").replaceChildren(...lignes.flatMap(([libelle, valeur]) => [creer("dt", "", libelle), creer("dd", "", valeur)]));
 }
 
+// ---------- Préparation d'entretien (statut Entretien) ----------
+// La fiche déjà générée s'affiche à l'ouverture (?generer=false : aucun appel à l'IA) ;
+// sinon le candidat la génère d'un clic.
+
+async function chargerFiche() {
+	entretien.chargee = true;
+	try {
+		const reponse = await appelerApi("GET", `${apiCandidatures}/${candidature.id}/preparation-entretien?generer=false`);
+		if (reponse.status === 200) entretien.fiche = await reponse.json();
+	} catch {
+		// Pas de fiche affichée : le bouton « Générer » reste proposé.
+	}
+}
+
+async function genererFiche(nouvelle) {
+	entretien.enCours = true;
+	entretien.erreur = "";
+	afficherEntretien();
+	try {
+		const reponse = await appelerApi("GET", `${apiCandidatures}/${candidature.id}/preparation-entretien${nouvelle ? "?regenerer=true" : ""}`);
+		if (reponse.status === 401) return;
+		if (!reponse.ok) throw new Error(await messageErreur(reponse, "La fiche n'a pas pu être générée."));
+		entretien.fiche = await reponse.json();
+	} catch (probleme) {
+		entretien.erreur = probleme.message || "La fiche n'a pas pu être générée. Réessayez dans un instant.";
+	} finally {
+		entretien.enCours = false;
+		afficherEntretien();
+	}
+}
+
+function afficherEntretien() {
+	const zone = $("[data-entretien]");
+	zone.hidden = candidature.statut !== "ENTRETIEN";
+	if (zone.hidden) return;
+	if (!entretien.chargee) {
+		// Statut passé à « Entretien » sur cette page : on cherche une fiche déjà générée.
+		zone.replaceChildren(creer("p", "entretien-etat", "Chargement de la préparation…"));
+		chargerFiche().then(afficherEntretien);
+		return;
+	}
+
+	const { fiche, enCours, erreur } = entretien;
+	const quand = candidature.dateEntretien ? `Entretien le ${formaterDate(candidature.dateEntretien, "long")}` : "Date de l'entretien à préciser";
+	const tete = creer("div", "carte-tete");
+	tete.append(creer("h2", "petit", "Préparer mon entretien"), creer("span", "entretien-date", quand));
+
+	const bouton = creer("button", fiche ? "bouton petit" : "bouton bouton-bleu petit", fiche ? "Régénérer la fiche" : "Générer ma fiche d'entretien");
+	bouton.type = "button";
+	bouton.disabled = enCours;
+	bouton.addEventListener("click", () => genererFiche(Boolean(fiche)));
+	const etat = creer("p", "entretien-etat", enCours ? "Génération en cours… cela peut prendre jusqu'à une minute." : "");
+	etat.setAttribute("role", "status");
+	const elements = [tete];
+
+	if (fiche) {
+		const contenu = creer("div", "entretien-fiche");
+		afficherMarkdown(fiche.contenuMarkdown, contenu);
+		const generee = new Date(fiche.genereeLe).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" });
+		elements.push(creer("p", "entretien-avertissement", fiche.avertissement), contenu,
+			creer("p", "entretien-source", `Générée le ${generee} · modèle ${fiche.modele}`));
+	} else {
+		elements.push(creer("p", "entretien-intro", "Une fiche rédigée par l'IA à partir de l'offre : l'entreprise en bref, les questions probables et quoi demander au recruteur."));
+	}
+	const actions = creer("div", "boutons");
+	actions.append(bouton, etat);
+	elements.push(actions);
+	if (erreur) {
+		const alerte = creer("p", "erreur", erreur);
+		alerte.setAttribute("role", "alert");
+		elements.push(alerte);
+	}
+	zone.replaceChildren(...elements);
+}
+
 function afficher() {
 	afficherEntete();
+	afficherEntretien();
 	afficherOffre();
 	afficherDocuments();
 	afficherExigences();
@@ -566,8 +653,10 @@ async function demarrer() {
 			const reponseOffre = await appelerApi("GET", `/api/v1/offres/${candidature.offreId}`).catch(() => null);
 			if (reponseOffre?.ok) offre = await reponseOffre.json();
 		}
-		await chargerAnalyses();
+		await Promise.all([chargerAnalyses(), candidature.statut === "ENTRETIEN" ? chargerFiche() : null]);
 		afficher();
+		// Depuis « Préparer mon entretien » (Mes candidatures) : on arrive sur la fiche.
+		if (location.hash === "#entretien" && candidature.statut === "ENTRETIEN") $("#entretien").scrollIntoView({ block: "start" });
 	} catch {
 		erreurPage("Le serveur ne répond pas. Vérifiez que l'application est lancée.");
 	}

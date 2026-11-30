@@ -1,11 +1,11 @@
 // Page « Mes candidatures » : une ligne par candidature (son dossier : candidature.html?id=),
-// statut modifiable depuis sa pastille, corbeille, fiche d'entretien dépliable et fenêtre « Ajouter une candidature ».
+// statut modifiable depuis sa pastille, corbeille et fenêtre « Ajouter une candidature ».
 import { appelerApi } from "./api.js";
 import {
-	afficherMarkdown, apiCandidatures, formaterDate, lienSur, lireDate, messageErreur, statuts,
+	apiCandidatures, formaterDate, lienSur, lireDate, messageErreur, statuts,
 } from "./candidatures-outils.js";
 
-const etat = { filtre: "", candidatures: [], ouverte: null, menuOuvert: null, aSupprimer: null };
+const etat = { filtre: "", candidatures: [], menuOuvert: null, aSupprimer: null };
 
 const lienDossier = c => `candidature.html?id=${encodeURIComponent(c.id)}`;
 const ICONE_CORBEILLE = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>`;
@@ -183,9 +183,7 @@ function actionLigne(c) {
 		}, "Préparer ma candidature →");
 	}
 	if (c.statut === "ENTRETIEN") {
-		const bouton = creer("button", { type: "button", class: "mc-bouton mc-contour", texte: "Préparer mon entretien" });
-		bouton.addEventListener("click", () => ouvrirDossier(c.id, { genererFiche: true }));
-		return bouton;
+		return creer("a", { class: "mc-bouton mc-contour", href: `${lienDossier(c)}#entretien` }, "Préparer mon entretien");
 	}
 	return creer("a", { class: "mc-lien", href: lienDossier(c) }, "Voir le dossier");
 }
@@ -223,7 +221,6 @@ function ligne(c) {
 				creer("div", { class: "mc-meta", texte: meta }),
 				info ? creer("div", { class: "mc-info", texte: info }) : null),
 			...fin));
-	if (etat.ouverte === c.id) li.append(dossier(c));
 	return li;
 }
 
@@ -232,87 +229,6 @@ function afficherListe() {
 	liste.replaceChildren(...etat.candidatures.map(ligne));
 	liste.hidden = etat.candidatures.length === 0;
 	listeVide.hidden = etat.candidatures.length > 0;
-}
-
-// ---------- Dossier (déplié sous la ligne) ----------
-
-function dossier(c) {
-	const zone = creer("div", { class: "mc-dossier", "aria-label": `Dossier : ${c.intitule}` });
-	const lien = lienSur(c.urlOffre);
-	if (lien) zone.append(creer("a", { href: lien, target: "_blank", rel: "noopener noreferrer", class: "mc-lien", style: "align-self:flex-start" }, "Voir l'annonce"));
-	zone.append(creer("p", { style: "margin:0;font-size:14px;color:#35476b;white-space:pre-line;max-height:9.5em;overflow:auto",
-		texte: c.descriptionOffre || "Pas de description enregistrée pour cette offre." }));
-
-	if (c.statut === "ENTRETIEN") zone.append(blocEntretien(c));
-
-	const erreur = creer("p", { role: "alert", hidden: "", style: "margin:0;color:#a02738;font-size:13.5px" });
-	const supprimer = creer("button", { type: "button", class: "mc-bouton", style: "border:1.5px solid #f0b4ac;background:#fff;color:#8a2a22;font-weight:600",
-		texte: "Supprimer, je ne suis plus intéressé(e)" });
-	const confirmer = creer("button", { type: "button", class: "mc-bouton", hidden: "", style: "border:0;background:#a02738;color:#fff", texte: "Confirmer la suppression" });
-	const annuler = creer("button", { type: "button", class: "mc-lien", hidden: "", style: "color:#4a5f86;font-weight:600", texte: "Annuler" });
-	const montrer = visible => { supprimer.hidden = visible; confirmer.hidden = !visible; annuler.hidden = !visible; };
-	supprimer.addEventListener("click", () => { montrer(true); confirmer.focus(); });
-	annuler.addEventListener("click", () => montrer(false));
-	confirmer.addEventListener("click", () => supprimerCandidature(c, confirmer, erreur));
-	zone.append(creer("div", { style: "display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:12px;border-top:1px solid #dbe6f6" },
-		supprimer, confirmer, annuler, erreur));
-	return zone;
-}
-
-function blocEntretien(c) {
-	const bloc = creer("div", { "data-entretien": "", style: "display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;background:#fff" });
-	const etatTexte = creer("p", { role: "status", "aria-live": "polite", style: "margin:0;font-size:13.5px;color:#14573f" });
-	const erreur = creer("p", { role: "alert", hidden: "", style: "margin:0;color:#a02738;font-size:13.5px" });
-	const fiche = creer("div", { hidden: "", style: "display:flex;flex-direction:column;gap:10px" });
-	const generer = creer("button", { type: "button", class: "mc-bouton", style: "border:0;background:#14573f;color:#fff", texte: "Générer ma fiche d'entretien" });
-	const regenerer = creer("button", { type: "button", class: "mc-bouton mc-contour", hidden: "", texte: "Régénérer" });
-
-	async function preparer(nouvelle) {
-		generer.disabled = regenerer.disabled = true;
-		afficherMessage(erreur, "");
-		etatTexte.textContent = "Génération en cours… cela peut prendre jusqu'à une minute.";
-		try {
-			const reponse = await appelerApi("GET", `${apiCandidatures}/${c.id}/preparation-entretien${nouvelle ? "?regenerer=true" : ""}`);
-			if (reponse.status === 401) return;
-			if (!reponse.ok) throw new Error(await messageErreur(reponse));
-			const preparation = await reponse.json();
-			const contenu = creer("div", { style: "font-size:15px;line-height:1.6;overflow-wrap:anywhere" });
-			afficherMarkdown(preparation.contenuMarkdown, contenu);
-			const quand = new Date(preparation.genereeLe).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" });
-			fiche.replaceChildren(
-				creer("p", { style: "margin:0;padding:10px 14px;border-radius:14px;background:#fff4d6;color:#6b4a00;font-size:13.5px", texte: preparation.avertissement }),
-				contenu,
-				creer("p", { style: "margin:0;font-size:12.5px;color:#4a5f86", texte: `Générée le ${quand} · modèle ${preparation.modele}` }));
-			fiche.hidden = false;
-			generer.hidden = true;
-			regenerer.hidden = false;
-			etatTexte.textContent = "";
-		} catch (e) {
-			etatTexte.textContent = "";
-			afficherMessage(erreur, e.message);
-		} finally {
-			generer.disabled = regenerer.disabled = false;
-		}
-	}
-	generer.addEventListener("click", () => preparer(false));
-	regenerer.addEventListener("click", () => preparer(true));
-	bloc.preparer = preparer;
-	bloc.append(creer("strong", { style: "font-size:15px;color:#14573f", texte: "Préparation d'entretien par l'IA" }),
-		creer("div", { style: "display:flex;flex-wrap:wrap;gap:10px" }, generer, regenerer), etatTexte, erreur, fiche);
-	return bloc;
-}
-
-function ouvrirDossier(id, { genererFiche = false } = {}) {
-	etat.ouverte = id;
-	history.replaceState(null, "", id ? `#candidature-${id}` : location.pathname);
-	afficherListe();
-	if (!id) return;
-	const li = document.getElementById(`candidature-${id}`);
-	li?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-	if (genererFiche) {
-		const bloc = li?.querySelector("[data-entretien]");
-		bloc?.preparer?.(false);
-	}
 }
 
 // ---------- Actions ----------
@@ -330,7 +246,6 @@ async function changerStatut(c, corps) {
 			etat.filtre = "";
 			styliserFiltres();
 		}
-		if (misAJour.statut === "ENTRETIEN") etat.ouverte = misAJour.id;
 		afficherMessage(messagePage, `« ${misAJour.intitule} » : ${statuts[misAJour.statut].libelle.toLowerCase()}.`);
 		await chargerListe();
 	} catch (erreur) {
@@ -347,9 +262,7 @@ async function supprimerCandidature(c, bouton, zoneErreur) {
 		if (!reponse.ok && reponse.status !== 404) throw new Error(await messageErreur(reponse));
 		// L'offre n'intéresse plus le candidat : elle quitte aussi ses offres gardées
 		if (c.offreId) await appelerApi("DELETE", `/api/v1/offres/${encodeURIComponent(c.offreId)}/tri`);
-		etat.ouverte = null;
 		etat.aSupprimer = null;
-		history.replaceState(null, "", location.pathname);
 		afficherMessage(messagePage, `« ${c.intitule} » a été supprimée.`);
 		await chargerListe();
 	} catch (erreur) {
@@ -528,10 +441,7 @@ for (const bouton of boutonsFiltre) {
 
 async function demarrer() {
 	styliserFiltres();
-	const idDansAdresse = Number(location.hash.match(/^#candidature-(\d+)$/)?.[1]);
-	if (idDansAdresse) etat.ouverte = idDansAdresse;
 	await chargerListe();
-	if (idDansAdresse) document.getElementById(`candidature-${idDansAdresse}`)?.scrollIntoView({ block: "center" });
 }
 demarrer();
 
