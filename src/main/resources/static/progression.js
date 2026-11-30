@@ -26,9 +26,9 @@ export function progression(zone, { libelle, etapes }) {
 	const arreter = () => clearInterval(minuteur);
 
 	return {
-		demarrer() {
+		// « debut » : reprendre une attente déjà commencée (zone redessinée) sans repartir de 0 %.
+		demarrer(debut = performance.now()) {
 			arreter();
-			const debut = performance.now();
 			afficher(0);
 			minuteur = setInterval(() => {
 				const secondes = (performance.now() - debut) / 1000;

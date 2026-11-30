@@ -193,9 +193,6 @@ main.page{gap:16px;padding-top:22px}
 .bouton:disabled{opacity:.45;cursor:default}
 .bouton-ia{min-height:32px;padding:0 10px;border-radius:999px;border:1px solid #f0d49a;background:#fffaf0;color:#5a3d00;font-size:12.5px;font-weight:600;cursor:pointer}
 .bouton-ia:disabled{opacity:.5;cursor:default}
-.attente-ia span{width:35%;animation:relecture 1.4s ease-in-out infinite alternate}
-@keyframes relecture{from{margin-left:0}to{margin-left:65%}}
-@media (prefers-reduced-motion:reduce){.attente-ia span{width:100%;animation:none;opacity:.5}}
 /* Aperçu en mode IA : proposition à revoir (pointillés) ou acceptée (vert). Jamais dans le PDF. */
 /* Deux façons d'améliorer : le bloc de Vérification et le menu de la pastille */
 .choix-ia{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;background:#fff;border:1.5px solid #f0d49a}
@@ -1014,7 +1011,7 @@ function panneauIa() {
 	if (ia.chargement) {
 		return `<div class="ia-tete"><span class="surtitre">✦ Améliorer avec l'IA</span><h2>Relecture en cours…</h2></div>
 <p class="aide" style="margin:0">L'IA relit chaque section de votre CV. Cela peut prendre 15 secondes.</p>
-<div class="barre attente-ia" role="progressbar" aria-label="Relecture en cours"><span></span></div>
+<div data-progression-relecture></div>
 <p class="aide" style="margin:0">Rien ne sera modifié sans votre accord : vous accepterez ou refuserez chaque proposition.</p>
 <button type="button" class="bouton" style="align-self:flex-start" data-quitter-ia>Annuler</button>`;
 	}
@@ -1304,7 +1301,7 @@ function ouvrirRelecture(propositions, conseils = []) {
 
 async function demarrerIa() {
 	if (etat.ia || etat.unClic || !(await sauvegarderMaintenant())) return; // l'IA relit le CV enregistré
-	const demande = { chargement: true };
+	const demande = { chargement: true, debut: performance.now() };
 	etat.ia = demande;
 	fermerMenus();
 	afficherPanneau();
@@ -1325,6 +1322,15 @@ async function demarrerIa() {
 
 // ----- Améliorer en un clic -----
 // La comparaison applique les reformulations prêtes à l'emploi. Les variantes à chiffrer restent disponibles pour la copie.
+
+// Relecture section par section : même avancement de 0 à 100 % que les autres attentes de l'IA.
+const ETAPES_RELECTURE = [
+	{ texte: "Lecture de votre CV", seuil: 0 },
+	{ texte: "Relecture section par section", seuil: 10 },
+	{ texte: "Vérification des faits et des chiffres", seuil: 40 },
+	{ texte: "Préparation des propositions", seuil: 70 },
+];
+let suiviRelecture = null;
 
 const ETAPES_UN_CLIC = [
 	{ texte: "Lecture de votre CV", seuil: 0 },
@@ -1613,6 +1619,13 @@ async function integrer(conseil) {
 
 function afficherPanneau({ focus } = {}) {
 	$("[data-panneau]").innerHTML = etat.ia ? panneauIa() : PANNEAUX[etat.etape]();
+	// La barre de la relecture repart de son pourcentage si le panneau est redessiné pendant l'attente.
+	suiviRelecture?.arreter();
+	suiviRelecture = null;
+	if (etat.ia?.chargement) {
+		suiviRelecture = progression($("[data-progression-relecture]"), { libelle: "Avancement de la relecture", etapes: ETAPES_RELECTURE });
+		suiviRelecture.demarrer(etat.ia.debut);
+	}
 	afficherEtapes();
 	$(".panneau > .navigation").hidden = Boolean(etat.ia); // le mode IA a sa propre navigation
 	$("[data-blocs-verification]").innerHTML = !etat.ia && etat.etape === ETAPES.length - 1 ? blocsVerification() : "";
