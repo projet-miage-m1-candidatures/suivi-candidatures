@@ -38,6 +38,10 @@
 .statut:disabled{padding-right:20px;background-image:none;cursor:default;opacity:1}
 .date-entretien{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px;border-radius:16px;background:#ddf3ea;font-size:14.5px;font-weight:600}
 .date-entretien span{font-weight:400;color:#4a5f86}
+/* « Refusée » est définitif : on le confirme sous le statut, pas avec une boîte du navigateur. */
+.confirmer-refus{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 16px;border-radius:16px;background:#fdecee;color:#8f1f2e;font-size:14.5px}
+.confirmer-refus p{margin:0}
+.confirmer-refus .bouton{border-color:#a02738;background:#a02738;color:#fff}
 .date-entretien input{min-height:40px;padding:0 12px;border-radius:12px;border:1.5px solid #bcd3f5;font-size:14.5px}
 
 /* Étapes */
@@ -69,9 +73,6 @@
 /* Documents */
 .doc{display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:22px;border:1.5px solid #e3edfc}
 .doc-haut{display:flex;gap:14px;align-items:flex-start}
-.miniature{flex:0 0 52px;height:66px;box-sizing:border-box;padding:10px 8px;border-radius:8px;background:#fff;box-shadow:0 4px 14px rgba(15,42,92,.12);display:flex;flex-direction:column;gap:5px}
-.miniature span{height:4px;border-radius:2px;background:#d6e2f3}
-.miniature span:first-child{width:60%;background:#2a64cc}
 .doc-texte{flex:1;min-width:0}
 .doc-texte b{display:block;font-size:16px}
 .doc-texte small{font-size:13.5px;color:#4a5f86}
@@ -192,6 +193,11 @@
 <button type="submit" class="bouton bouton-bleu petit">Valider</button>
 <button type="button" class="lien" data-annuler-entretien>Annuler</button>
 </form>
+<div class="confirmer-refus" role="group" aria-label="Confirmer le refus" data-confirmer-refus hidden>
+<p><strong>Marquer cette candidature comme refusée ?</strong> Ce statut est définitif.</p>
+<button type="button" class="bouton petit" data-oui-refus>Oui, refusée</button>
+<button type="button" class="lien" data-annuler-refus>Annuler</button>
+</div>
 <p class="erreur" role="alert" data-erreur-statut hidden></p>
 <div class="etapes">
 <ol data-etapes></ol>
@@ -365,12 +371,6 @@ function afficherDocuments() {
 	const c = candidature;
 	$("[data-documents-sous-titre]").textContent = `Ce que vous enverrez à ${c.entreprise}`;
 	const zone = $("[data-doc-cv]");
-	const miniature = () => {
-		const m = creer("span", "miniature");
-		m.setAttribute("aria-hidden", "true");
-		m.append(...Array.from({ length: 4 }, () => creer("span")));
-		return m;
-	};
 	const texte = (titre, detail) => {
 		const bloc = creer("div", "doc-texte");
 		bloc.append(creer("div", "surtitre", "CV"), creer("b", "", titre), creer("small", "", detail));
@@ -380,7 +380,7 @@ function afficherDocuments() {
 	const boutons = creer("div", "boutons");
 
 	if (!analyses.length) {
-		haut.append(miniature(), texte("Analysez votre CV face à l'offre", "Le rapport dit ce qui est prouvé et ce qui manque ; son score s'affichera ici."));
+		haut.append(texte("Analysez votre CV face à l'offre", "Le rapport dit ce qui est prouvé et ce qui manque ; son score s'affichera ici."));
 		boutons.append(lien("Analyser mon CV", adresseAnalyse(), "bouton bouton-principal"));
 		zone.replaceChildren(haut, boutons);
 		return;
@@ -395,7 +395,7 @@ function afficherDocuments() {
 	anneau.setAttribute("role", "img");
 	anneau.setAttribute("aria-label", `Score ${derniere.score} sur 100`);
 	anneau.append(creer("b", "", String(derniere.score)));
-	haut.append(miniature(), texte(derniere.cvTitre, `${langue}analysé le ${formaterDate(derniere.dateCreation.slice(0, 10))}`), anneau);
+	haut.append(texte(derniere.cvTitre, `${langue}analysé le ${formaterDate(derniere.dateCreation.slice(0, 10))}`), anneau);
 
 	const etat = creer("p", "progres");
 	etat.append(creer("span", `pastille ${niveau.classe}`, niveau.libelle));
@@ -663,11 +663,13 @@ async function changerStatut(corps, declencheur) {
 		if (!reponse.ok) throw new Error(await messageErreur(reponse, "Le statut n'a pas pu être changé."));
 		candidature = await reponse.json();
 		$("[data-form-entretien]").hidden = true;
+		$("[data-confirmer-refus]").hidden = true;
 		afficher();
 	} catch (probleme) {
 		erreur.textContent = probleme.message || "Le statut n'a pas pu être changé. Réessayez dans un instant.";
 		erreur.hidden = false;
 		$("[data-statut]").value = candidature.statut;
+		$("[data-confirmer-refus]").hidden = true;
 	} finally {
 		if (declencheur) declencheur.disabled = false;
 	}
@@ -676,11 +678,12 @@ async function changerStatut(corps, declencheur) {
 // Changer le statut : « Entretien » demande d'abord la date (facultative), « Refusée » est définitive.
 $("[data-statut]").addEventListener("change", evenement => {
 	const cible = evenement.target.value;
+	$("[data-form-entretien]").hidden = cible !== "ENTRETIEN";
+	$("[data-confirmer-refus]").hidden = cible !== "REFUSEE";
 	if (cible === "ENTRETIEN") {
-		$("[data-form-entretien]").hidden = false;
 		$("[data-date-entretien]").focus();
-	} else if (cible === "REFUSEE" && !confirm("Marquer cette candidature comme refusée ? Ce statut est définitif.")) {
-		evenement.target.value = candidature.statut;
+	} else if (cible === "REFUSEE") {
+		$("[data-oui-refus]").focus();
 	} else {
 		changerStatut({ statut: cible }, evenement.target);
 	}
@@ -693,6 +696,12 @@ $("[data-form-entretien]").addEventListener("submit", evenement => {
 $("[data-annuler-entretien]").addEventListener("click", () => {
 	$("[data-form-entretien]").hidden = true;
 	$("[data-statut]").value = candidature.statut;
+});
+$("[data-oui-refus]").addEventListener("click", evenement => changerStatut({ statut: "REFUSEE" }, evenement.currentTarget));
+$("[data-annuler-refus]").addEventListener("click", () => {
+	$("[data-confirmer-refus]").hidden = true;
+	$("[data-statut]").value = candidature.statut;
+	$("[data-statut]").focus();
 });
 
 // Analyses de cette candidature : même offre, ou même intitulé et même entreprise pour une offre saisie à la main.
