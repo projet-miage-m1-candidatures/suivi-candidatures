@@ -171,6 +171,10 @@ main.page{gap:16px;padding-top:22px}
 .proposition .lieu{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;color:#4a5f86}
 .proposition .lieu b{flex:none;color:#a35b00}
 .proposition .lieu i{font-style:normal;color:#0f2a5c}
+.proposition .avec-reponse{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#fff3cc;color:#7a4a00;font-size:11.5px;font-style:normal}
+.proposition.recente{animation:carte-recente 2.4s ease-out}
+@keyframes carte-recente{0%,40%{border-color:#f2b705;box-shadow:0 0 0 4px rgba(242,183,5,.35)}100%{border-color:#dbe6f7;box-shadow:none}}
+@media (prefers-reduced-motion:reduce){.proposition.recente{animation:none;border-color:#f2b705}}
 .proposition[data-choix=acceptee] .lieu b{color:#14573f}
 .proposition[data-choix=refusee] .lieu b,.proposition[data-choix=perimee] .lieu b{color:#6b7a96}
 .proposition p{margin:0}
@@ -328,8 +332,8 @@ mark.ia-acceptee{background:#d6f0e1;color:inherit}
 <nav class="fil" aria-label="Fil d'Ariane"><a href="mes-cv.html">Mes CV</a><span aria-hidden="true">›</span><span data-fil>Nouveau CV</span></nav>
 
 <div class="retour-rapport" data-retour-rapport hidden>
-<p>Vous corrigez ce CV après une analyse. Quand vos changements sont faits, relancez l'analyse pour voir votre nouveau score.</p>
-<div><button type="button" class="bouton" data-vers-rapport>← Retour au rapport</button><button type="button" class="bouton bouton-jaune" data-vers-rapport="relancer">Relancer l'analyse →</button></div>
+<p>Vous corrigez ce CV après une analyse. Quand vos changements sont faits, revenez au rapport : l'analyse sera relancée automatiquement pour afficher votre nouveau score.</p>
+<div><button type="button" class="bouton bouton-jaune" data-vers-rapport>← Retour au rapport</button></div>
 </div>
 
 <div class="page-tete">
@@ -391,6 +395,7 @@ mark.ia-acceptee{background:#d6f0e1;color:inherit}
 
 </div>
 <script type="module">
+import { lireAnalyse, retenirCopie } from "./analyse-api.js";
 import { nouveauCv, lireCv, creerCv, enregistrerCv, telechargerPdf, proposerAmeliorations, reformulerProposition, integrerReponse } from "./cv-api.js";
 import { brancherImport, reprendreCvImporte } from "./cv-import.js";
 import { MODELES, POLICES, COULEURS, TAILLES, INTERLIGNES, reglages, PERMIS, ETAPES, ETAPES_FACULTATIVES, NIVEAUX_LANGUE, afficherCv, evaluerCv, bilanEntrees, sectionRemplie, sectionsEssentiellesManquantes, sectionsAvecEntreesIncompletes, trierChronologiquement, normaliserContenu, nomComplet, echapper, periode, formaterDate, adresseWeb } from "./cv-rendu.js";
@@ -950,8 +955,9 @@ ${p.enCours ? `<p class="raison" role="status">L'IA prépare une nouvelle versio
 		actions = `<button type="button" class="lien" data-annuler-ia="${i}">Annuler mon choix</button>`;
 	}
 	const apres = p.statut === "acceptee" ? echapper(p.texte) : p.statut === "attente" ? texteATrous(p, i) : echapper(p.apres).replace(NOMBRE, `<span class="trou">[nombre]</span>`);
-	return `<article class="proposition" data-choix="${p.statut}"${p.enCours ? ' aria-busy="true"' : ""}>
-<div class="lieu"><span>${echapper(lieuProposition(p.chemin))}${nomDuChamp(p.chemin) ? ` <i>› ${nomDuChamp(p.chemin)}</i>` : ""}</span><b>${STATUTS_IA[p.statut]}</b></div>
+	const avecReponse = p.avecReponse && p.statut === "attente" ? `<em class="avec-reponse">Avec votre réponse</em>` : "";
+	return `<article class="proposition" data-proposition="${i}" data-choix="${p.statut}"${p.enCours ? ' aria-busy="true"' : ""}>
+<div class="lieu"><span>${echapper(lieuProposition(p.chemin))}${nomDuChamp(p.chemin) ? ` <i>› ${nomDuChamp(p.chemin)}</i>` : ""}${avecReponse}</span><b>${STATUTS_IA[p.statut]}</b></div>
 <div class="version avant${rempli(p.avant) ? "" : " vide"}"><small>Avant</small><p>${rempli(p.avant) ? echapper(p.avant) : origineTexte(p)}</p></div>
 <div class="version apres"><small>Après</small><p>${apres}</p></div>
 ${rempli(p.raison) ? `<span class="raison">${echapper(p.raison)}</span>` : ""}
@@ -1257,21 +1263,27 @@ const RIEN_A_AMELIORER = "L'IA n'a rien trouvé à améliorer : votre CV est dé
 // Un seul appel pour les deux façons d'améliorer. On ne garde que ce qui correspond encore au CV affiché,
 // dans l'ordre des sections.
 async function demanderPropositions(enUnClic = false) {
-	const { propositions = [], conseils = [] } = await proposerAmeliorations(etat.cv.id, enUnClic);
+	const { propositions = [], conseils = [] } = await proposerAmeliorations(etat.cv.id, enUnClic, analyseAdaptee);
 	return {
 		propositions: propositions
 			.filter(p => CHEMINS_IA.test(p?.chemin ?? "") && texteActuel(p.chemin) === (p.avant ?? "") && rempli(p.apres) && p.apres !== p.avant)
 			.map(p => ({ chemin: p.chemin, avant: p.avant ?? "", apres: p.apres, apresSansChiffre: p.apresSansChiffre,
 				raison: p.raison ?? "", section: SECTION_IA[p.chemin.split(".")[0]] }))
 			.sort((a, b) => a.section - b.section),
+		// Une question rattachée à un champ s'affiche dans la section de ce champ, là où la réponse sera écrite ;
+		// sinon, dans la section indiquée par l'IA.
 		conseils: conseils
-			.filter(c => SECTIONS_CONSEIL.includes(c?.section) && rempli(c.message))
-			.map(c => ({
-				section: SECTIONS_CONSEIL.indexOf(c.section),
-				message: c.message.trim(),
-				chemin: CHEMINS_IA.test(c.chemin ?? "") || CHEMIN_NIVEAU.test(c.chemin ?? "") ? c.chemin : null,
-				reponse: "",
-			})),
+			.filter(c => rempli(c?.message))
+			.map(c => {
+				const chemin = CHEMINS_IA.test(c.chemin ?? "") || CHEMIN_NIVEAU.test(c.chemin ?? "") ? c.chemin : null;
+				return {
+					section: chemin ? SECTION_IA[chemin.split(".")[0]] : SECTIONS_CONSEIL.indexOf(c.section),
+					message: c.message.trim(),
+					chemin,
+					reponse: "",
+				};
+			})
+			.filter(c => c.section >= 0),
 	};
 }
 
@@ -1453,8 +1465,10 @@ function ouvrirFenetreCopie(origine, titre) {
 	}
 	fenetre.innerHTML = `<button type="button" class="fermer-import" aria-label="Fermer" data-fermer-copie>×</button>
 <h2 id="titre-fenetre-copie">Votre CV amélioré est prêt</h2>
-<p class="intro-import">Vous êtes maintenant sur la copie « ${echapper(titre)} ». Votre CV d'origine « ${echapper(origine)} » est conservé tel quel.</p>
-<div class="actions-import"><a class="bouton-import" style="display:inline-flex;align-items:center;text-decoration:none" href="mes-cv.html">Voir mes CV</a>
+<p class="intro-import">Vous êtes maintenant sur la copie « ${echapper(titre)} ». Votre CV d'origine « ${echapper(origine)} » est conservé tel quel.${rapportId ? " Complétez-la, puis relancez l'analyse pour voir votre nouveau score." : ""}</p>
+<div class="actions-import">${rapportId
+		? `<a class="bouton-import" style="display:inline-flex;align-items:center;text-decoration:none" href="${echapper(adresseRapport(true))}">Relancer l'analyse</a>`
+		: `<a class="bouton-import" style="display:inline-flex;align-items:center;text-decoration:none" href="mes-cv.html">Voir mes CV</a>`}
 <button type="button" class="bouton-import principal" data-fermer-copie>J'ai compris</button></div>`;
 	fenetre.showModal();
 	fenetre.querySelector(".principal").focus();
@@ -1471,7 +1485,19 @@ async function garderVersion({ completer = false } = {}) {
 	try {
 		const { id } = await creerCv(copie);
 		etat.cv = { ...copie, id };
-		history.replaceState(null, "", `?id=${id}`);
+		const adresse = new URLSearchParams({ id });
+		if (rapportId) {
+			adresse.set("rapport", rapportId);
+			retenirCopie(rapportId, id); // le rapport retrouvera la copie même si l'on y revient par le menu
+		}
+		history.replaceState(null, "", `?${adresse}`);
+		const lienRapport = $("[data-fil-rapport]");
+		if (lienRapport) lienRapport.href = adresseRapport();
+		// Venu d'un rapport : on y retourne et on relance l'analyse sur la copie, pour voir tout de suite le nouveau score.
+		if (rapportId && !completer) {
+			window.location.assign(adresseRapport(true));
+			return;
+		}
 		// Ce qui reste à compléter dans la copie : les suggestions avec un chiffre et les conseils de l'IA.
 		etat.suiteIa = u.chiffres.length || u.conseils.length ? { propositions: u.chiffres, conseils: u.conseils } : null;
 		etat.unClic = null;
@@ -1513,7 +1539,7 @@ function afficherUnClic() {
 <button type="button" class="lien" style="align-self:center" data-quitter-un-clic>Annuler</button>
 <button type="button" class="bouton" data-autre-version${occupe}>↻ Générer une autre version</button>
 <button type="button" class="bouton bouton-jaune" data-garder-version${occupe}>${u.enregistrement ? "Création de la copie…" : "Garder cette version"}</button>`;
-	$("[data-note-un-clic]").textContent = `« Garder cette version » crée une copie « ${titreCopie()} ». Votre CV « ${titre} » ne change pas.`;
+	$("[data-note-un-clic]").textContent = `« Garder cette version » crée une copie « ${titreCopie()} »${rapportId ? " et relance l'analyse avec elle" : ""}. Votre CV « ${titre} » ne change pas.`;
 	$("[data-sous-titre-origine]").textContent = `Votre CV « ${titre} », tel qu'il est enregistré`;
 	// Pendant une nouvelle génération, la version précédente reste affichée, estompée.
 	const affichee = u.chargement ? u.precedente : u;
@@ -1611,12 +1637,16 @@ async function integrer(conseil) {
 			return;
 		}
 		proposition = ia.propositions.find(p => p.chemin === conseil.chemin && p.statut === "attente");
-		if (proposition) Object.assign(proposition, { apres: resultat.apres, raison: resultat.raison ?? "", chiffres: [] });
+		const existait = Boolean(proposition);
+		if (proposition) Object.assign(proposition, { apres: resultat.apres, raison: resultat.raison ?? "", chiffres: [], avecReponse: true });
 		else {
-			proposition = { chemin: conseil.chemin, avant, apres: resultat.apres, raison: resultat.raison ?? "", section: conseil.section, statut: "attente", chiffres: [], depuisReponse: true };
+			proposition = { chemin: conseil.chemin, avant, apres: resultat.apres, raison: resultat.raison ?? "", section: conseil.section, statut: "attente", chiffres: [], depuisReponse: true, avecReponse: true };
 			ia.propositions.push(proposition);
 		}
 		conseil.integre = true;
+		// La carte peut être loin sous les questions : on dit où est passée la réponse (voir aussi le défilement plus bas).
+		const lieu = [lieuProposition(conseil.chemin), nomDuChamp(conseil.chemin)].filter(Boolean).join(" › ");
+		notifier(`${existait ? "Votre réponse a été ajoutée à la proposition" : "Votre réponse est devenue une proposition"} « ${lieu} ». Acceptez-la pour l'appliquer au CV.`);
 	} catch (erreur) {
 		notifier(erreur.message || "L'IA n'a pas pu intégrer votre réponse. Réessayez.");
 	} finally {
@@ -1625,6 +1655,11 @@ async function integrer(conseil) {
 			const i = proposition ? etat.ia.propositions.indexOf(proposition) : -1;
 			afficherPanneau({ focus: i >= 0 ? `[data-accepter-ia="${i}"]:not([disabled]), [data-chiffre^="${i}."]` : undefined });
 			afficherApercu();
+			const carte = i >= 0 ? $(`[data-panneau] [data-proposition="${i}"]`) : null;
+			if (carte) {
+				carte.classList.add("recente");
+				carte.scrollIntoView({ behavior: "smooth", block: "center" });
+			}
 		}
 	}
 }
@@ -1817,7 +1852,8 @@ function ajusterAttente() {
 function afficherEnTete() {
 	const titre = etat.cv.titre?.trim() || "Nouveau CV";
 	$("[data-titre-page]").textContent = titre;
-	$("[data-fil]").textContent = titre;
+	const fil = $("[data-fil]"); // absent quand la page est ouverte depuis un rapport (fil « Analyser un CV › … »)
+	if (fil) fil.textContent = titre;
 	document.title = `${titre} · Suivi Candidatures`;
 }
 
@@ -2281,6 +2317,19 @@ document.fonts?.ready.then(ajusterEchelle);
 
 const parametres = new URLSearchParams(window.location.search);
 const id = parametres.get("id");
+const rapportDemande = parametres.get("rapport");
+const rapportId = /^\d+$/.test(rapportDemande ?? "") ? rapportDemande : null;
+
+function adresseRapport(relancer = false) {
+	const retour = new URLSearchParams({ id: rapportId, cvRelance: etat.cv.id });
+	if (relancer) retour.set("relancer", "1");
+	return `rapport-analyse.html?${retour}`;
+}
+
+// Venu de « Adapter mon CV avec l'IA » dans un rapport : l'IA reçoit l'offre de ce rapport (« ?rapport=ID&ia=etape|clic »).
+const modeAdaptation = ["etape", "clic"].includes(parametres.get("ia")) ? parametres.get("ia") : null;
+const analyseAdaptee = modeAdaptation ? rapportId : null;
+let cvDuRapport = null; // CV sur lequel porte le rapport, pour savoir s'il faut relancer l'analyse au retour
 // « ?etape=verification » ou « ?etape=3 » (lien « À compléter » de Mes CV) ouvre directement cette étape.
 const etapeDemandee = parametres.get("etape");
 if (etapeDemandee === "verification") etat.etape = ETAPES.length - 1;
@@ -2321,15 +2370,38 @@ if (etat.cv.id) {
 }
 
 // Venu d'un rapport d'analyse (« ?rapport=ID ») : on enregistre, puis on y retourne, éventuellement pour relancer l'analyse.
-const rapportId = parametres.get("rapport");
-if (/^\d+$/.test(rapportId ?? "") && etat.cv.id) {
+if (rapportId && etat.cv.id) {
 	$("[data-retour-rapport]").hidden = false;
 	$("[data-retour-rapport]").addEventListener("click", async evenement => {
-		const bouton = evenement.target.closest("[data-vers-rapport]");
-		if (!bouton || !(await enregistrer())) return;
-		const relancer = bouton.dataset.versRapport === "relancer" ? "&relancer=1" : "";
-		window.location.assign(`rapport-analyse.html?id=${encodeURIComponent(rapportId)}${relancer}`);
+		if (!evenement.target.closest("[data-vers-rapport]") || !(await enregistrer())) return;
+		// On relance si le CV a changé pendant la visite, ou si ce n'est plus le CV analysé (copie « En un clic »).
+		const modifie = sauvegarde.revision > 0 || (cvDuRapport !== null && String(etat.cv.id) !== String(cvDuRapport));
+		window.location.assign(adresseRapport(modifie));
 	});
+}
+// Ouvert depuis un rapport : on reste visuellement dans « Analyser un CV » (menu de gauche et fil d'Ariane).
+if (rapportId && etat.cv.id) {
+	const lienMesCv = $('.menu-lateral a[href="mes-cv.html"]');
+	const lienAnalyser = $('.menu-lateral a[href="analyser-cv.html"]');
+	const styleActif = lienMesCv.getAttribute("style");
+	lienMesCv.setAttribute("style", lienAnalyser.getAttribute("style"));
+	lienAnalyser.setAttribute("style", styleActif);
+	lienMesCv.removeAttribute("aria-current");
+	lienAnalyser.setAttribute("aria-current", "page");
+	$("nav.fil").innerHTML = `<a href="analyser-cv.html">Analyser un CV</a><span aria-hidden="true">›</span>`
+		+ `<a href="${echapper(adresseRapport())}" data-fil-rapport>Rapport d'analyse</a><span aria-hidden="true">›</span>`
+		+ `<span>${modeAdaptation ? "Adapter mon CV" : "Modifier mon CV"}</span>`;
+	lireAnalyse(rapportId).then(rapport => {
+		cvDuRapport = rapport.cv.id;
+		$("[data-fil-rapport]").textContent = [rapport.offre.intitule, rapport.offre.entreprise].filter(Boolean).join(" · ");
+	}).catch(() => { /* rapport supprimé : le lien garde son libellé générique */ });
+}
+// Lancement du mode demandé, une seule fois : « ia » est retiré de l'adresse pour qu'un rechargement ne relance rien.
+if (analyseAdaptee && etat.cv.id) {
+	parametres.delete("ia");
+	history.replaceState(null, "", `${window.location.pathname}?${parametres}`);
+	if (modeAdaptation === "clic") demarrerUnClic();
+	else demarrerIa();
 }
 </script>
 </body>

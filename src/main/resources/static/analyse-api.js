@@ -41,6 +41,27 @@ export async function listerOffresGardees() {
 	return requete("GET", `${API_OFFRES}?choix=GARDEE`);
 }
 
+// Copie créée par « Garder cette version » depuis un rapport : le navigateur la retient, pour que le rapport la retrouve
+// même si l'on y revient par le menu ou par le bouton « précédent ». Stockage local : absent en navigation privée.
+const cleCopie = rapportId => `copie-du-rapport-${rapportId}`;
+
+export function retenirCopie(rapportId, cvId) {
+	try { localStorage.setItem(cleCopie(rapportId), String(cvId)); } catch { /* stockage indisponible : on s'en passe */ }
+}
+
+export function copieRetenue(rapportId) {
+	try {
+		const cvId = Number(localStorage.getItem(cleCopie(rapportId)));
+		return Number.isSafeInteger(cvId) && cvId > 0 ? cvId : null;
+	} catch {
+		return null;
+	}
+}
+
+export function oublierCopie(rapportId) {
+	try { localStorage.removeItem(cleCopie(rapportId)); } catch { /* rien à oublier */ }
+}
+
 // Même CV (dans sa version actuelle) et même copie de l'offre que le rapport. Les champs vides ne sont pas envoyés.
 export function demandeDeRelance(rapport) {
 	const offre = {};

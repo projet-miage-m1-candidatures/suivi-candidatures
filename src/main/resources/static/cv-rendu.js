@@ -314,15 +314,33 @@ export function sectionsAvecEntreesIncompletes(contenuBrut) {
 		.map(cle => SECTIONS_ENTREES[cle].etape);
 }
 
-// Sections essentielles encore vides (numéros d'étape) : c'est ce qui décide de « CV complet ».
+// Sections essentielles à compléter (numéros d'étape) : c'est ce qui décide de « CV complet ».
 export function sectionsEssentiellesManquantes(contenuBrut) {
 	return ETAPES.slice(0, -1).map((_, etape) => etape)
 		.filter(etape => !ETAPES_FACULTATIVES.has(etape) && !sectionRemplie(contenuBrut, etape));
 }
 
+const SEGMENT_EMAIL = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+$/i;
+const DOMAINE_EMAIL = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i;
+
+function emailValide(email) {
+	const [partieLocale, domaine = "", ...restes] = String(email ?? "").trim().split("@");
+	return restes.length === 0 && DOMAINE_EMAIL.test(domaine)
+		&& partieLocale.split(".").every(segment => SEGMENT_EMAIL.test(segment));
+}
+
+function champsProfilManquants({ prenom, nom, titre, email }) {
+	return [
+		!rempli(prenom) && "le prénom",
+		!rempli(nom) && "le nom",
+		!rempli(titre) && "le poste visé",
+		!emailValide(email) && "une adresse e-mail valide",
+	].filter(Boolean);
+}
+
 export function sectionRemplie(contenuBrut, etape) {
 	const c = normaliserContenu(contenuBrut);
-	if (etape === 0) return rempli(c.identite.prenom) && rempli(c.identite.nom);
+	if (etape === 0) return champsProfilManquants(c.identite).length === 0;
 	const cle = Object.keys(SECTIONS_ENTREES).find(cle => SECTIONS_ENTREES[cle].etape === etape);
 	if (!cle) return evaluerCv(contenuBrut).aCompleter.length === 0;
 	const { visibles, incompletes } = bilanEntrees(c, cle);
@@ -345,7 +363,7 @@ function sansVerbeAction(texte) {
 // Cohérence : toute section vide (cercle vide dans la barre d'étapes) a au moins un conseil (testé dans cv-rendu.test.mjs).
 export function evaluerCv(contenuBrut) {
 	const c = normaliserContenu(contenuBrut);
-	const id = c.identite;
+	const champsProfil = champsProfilManquants(c.identite);
 	const experiences = c.experiences.filter(e => rempli(e.poste));
 	const textes = experiences.flatMap(e => [e.description, ...e.realisations]).filter(rempli);
 	const nbCompetences = c.competences.reduce((n, g) => n + g.elements.length, 0);
@@ -355,7 +373,7 @@ export function evaluerCv(contenuBrut) {
 	const languesSansNiveau = c.langues.filter(l => rempli(l.langue) && !NIVEAUX_LANGUE.includes((l.niveau ?? "").trim())).map(l => l.langue.trim());
 
 	const regles = [
-		[rempli(id.prenom) && rempli(id.nom) && rempli(id.titre) && rempli(id.email), "Complétez votre profil : prénom, nom, poste visé et e-mail.", 0, "identite"],
+		[champsProfil.length === 0, `Complétez votre profil : ${champsProfil.join(", ")}.`, 0, "identite"],
 		[rempli(c.profil), "Ajoutez un résumé de deux ou trois lignes en haut du CV.", 0, "profil"], // l'IA peut le proposer
 		[c.disponibilite.immediate || rempli(c.disponibilite.date), "Indiquez votre disponibilité.", 0, "disponibilite"],
 		[nbCompetences >= 3, "Ajoutez au moins trois compétences techniques au total, tous thèmes confondus. Par exemple : « Langages : SQL, Python, Java ».", 1],

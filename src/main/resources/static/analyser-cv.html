@@ -10,7 +10,6 @@
 <link rel="stylesheet" href="/commun.css">
 <link rel="stylesheet" href="/cv-modeles.css">
 <link rel="stylesheet" href="/analyse.css">
-<link rel="stylesheet" href="/cv-import.css">
 <style>
 /* ----- La liste des analyses ----- */
 .filtres{display:flex;flex-wrap:wrap;gap:10px}
@@ -50,16 +49,7 @@
 .vide-analyses p{margin:0;max-width:460px;color:#4a5f86}
 
 /* ----- La fenêtre « Nouvelle analyse » ----- */
-.fenetre-analyse{width:min(880px,calc(100% - 32px));max-height:min(88vh,900px);box-sizing:border-box;padding:0;border:0;border-radius:26px;background:#fff;color:#0f2a5c;box-shadow:0 24px 60px rgba(15,42,92,.3)}
-.fenetre-analyse[open]{display:flex;flex-direction:column}
-.fenetre-analyse::backdrop{background:rgba(15,42,92,.45)}
 .vue{display:flex;flex-direction:column;min-height:0;flex:1}
-.vue-tete{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:24px 28px 0}
-.vue-tete h2{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:34px;line-height:1.05}
-.fermer{display:flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border:0;border-radius:50%;background:#f1f6fd;color:#0f2a5c;font-size:20px;cursor:pointer}
-.fermer:hover{background:#e3edfc}
-.vue-corps{display:flex;flex-direction:column;gap:22px;min-height:0;overflow:auto;padding:20px 28px}
-.vue-pied{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:16px 28px 22px;border-top:1px solid #e3edfc}
 .vue-pied .actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-left:auto}
 .bloc{display:flex;flex-direction:column;gap:12px}
 .bloc h3{display:flex;align-items:center;gap:10px;margin:0;font-size:16px}
@@ -87,6 +77,15 @@
 .action-cv:hover{border-color:#2a64cc;background:#f8fbff}
 .action-cv strong{display:block;font-size:14.5px;color:#1d4fa8}
 .action-cv small{font-size:12.5px;color:#4a5f86}
+/* Import dans la fenêtre : la case « Importer un CV » devient une barre de progression, sans seconde fenêtre */
+.action-cv.survol{border-color:#2a64cc;background:#eef4fd}
+.action-cv.import-en-cours{cursor:default;border-style:solid;border-color:#bcd3f5;background:#fff}
+.import-texte{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
+.import-texte strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.barre-import{display:block;height:6px;margin-top:2px;border-radius:999px;background:#e3edfc;overflow:hidden}
+.barre-import span{display:block;height:100%;border-radius:inherit;background:#2a64cc;transition:width .2s}
+@media (max-width:700px){.action-cv.import-en-cours .pictogramme{display:none}}
+.note-import-cv{margin:10px 0 0;font-size:12.5px;color:#4a5f86}
 .pictogramme{display:flex;align-items:center;justify-content:center;flex:none;width:38px;height:38px;border-radius:12px;background:#e3edfc;color:#1d4fa8}
 
 /* Listes de choix dans la fenêtre : autres CV et offres gardées */
@@ -130,7 +129,6 @@ textarea.champ{min-height:200px;padding:12px 16px;line-height:1.5;resize:vertica
 .complete-tete{padding:14px 28px 16px;border-bottom:1px solid #e3edfc}
 .complete-tete h2{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:32px;line-height:1.1;overflow-wrap:anywhere}
 .complete-tete p{margin:4px 0 0}
-.offre-complete{display:block;white-space:pre-wrap;font-size:14.5px;line-height:1.6;color:#33476b}
 
 /* Vue « Modifier » */
 .champs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
@@ -212,6 +210,8 @@ textarea.champ{min-height:200px;padding:12px 16px;line-height:1.5;resize:vertica
 <section class="bloc" aria-labelledby="titre-bloc-cv">
 <h3 id="titre-bloc-cv"><span class="numero" data-numero-cv>1</span>Le CV</h3>
 <div data-cvs><p class="aide">Chargement de vos CV…</p></div>
+<input type="file" accept=".pdf,.docx,.txt,.png,.jpg,.jpeg" data-champ-import hidden>
+<p class="erreur" role="alert" data-erreur-import hidden></p>
 </section>
 <section class="bloc" aria-labelledby="titre-bloc-offre">
 <h3 id="titre-bloc-offre"><span class="numero" data-numero-offre>2</span>L'offre</h3>
@@ -298,7 +298,7 @@ textarea.champ{min-height:200px;padding:12px 16px;line-height:1.5;resize:vertica
 <script type="module">
 import { listerCv } from "./cv-api.js";
 import { adresseWeb, afficherCv, echapper } from "./cv-rendu.js";
-import { brancherImport } from "./cv-import.js";
+import { erreurFichier, importerFichier } from "./cv-import.js";
 import { creerAnalyse, listerAnalyses, supprimerAnalyse, importerOffre, lireOffre, listerOffresGardees, NIVEAUX } from "./analyse-api.js";
 
 const $ = selecteur => document.querySelector(selecteur);
@@ -320,6 +320,7 @@ const etat = {
 	cvId: null,
 	offre: null, // { offreId?, intitule, entreprise, lieu, url, texte, contrat, date }
 	enCours: false,
+	import: null, // { nom, pourcent } pendant l'import d'un CV
 	aSupprimer: null,
 };
 const ICONE_CORBEILLE = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>`;
@@ -447,13 +448,112 @@ function afficherCvs() {
 <span class="miniature" aria-hidden="true"><span class="miniature-page"><article></article></span></span>
 <span class="cv-infos"><strong title="${echapper(cv.titre)}">${echapper(cv.titre)}</strong><small>${detailCv(cv)}</small></span></button>`).join("")}
 <div class="actions-cv">
-<button type="button" class="action-cv" data-importer><span class="pictogramme" aria-hidden="true">${ICONE_IMPORT}</span><span><strong>Importer un CV</strong><small>PDF, DOCX, TXT ou image</small></span></button>
+${caseImport()}
 ${autres > 0 ? `<button type="button" class="action-cv" data-autres-cv><span class="pictogramme" aria-hidden="true">${ICONE_LISTE}</span><span><strong>Choisir un autre CV</strong><small>${autres === 1 ? "1 autre CV" : `${autres} autres CV`}</small></span></button>` : ""}
-</div></div>`;
+</div></div>
+<p class="note-import-cv">Un CV importé est lu par une intelligence artificielle (OpenAI). Le fichier n'est pas conservé.</p>`;
 	affiches.forEach(cv => afficherCv(zone.querySelector(`[data-cv="${cv.id}"] article`), cv));
 	ajusterMiniatures();
 	actualiser();
 }
+
+// ----- Importer un CV sans quitter la fenêtre -----
+
+const ETAPES_IMPORT = ["Lecture du fichier", "Analyse par l'IA", "Création du CV"];
+const texteImport = pourcent => `${ETAPES_IMPORT[pourcent >= 100 ? 2 : pourcent >= 12 ? 1 : 0]}… ${pourcent} %`;
+const trierCvs = cvs => [...cvs].sort((a, b) => new Date(b.dateModification) - new Date(a.dateModification));
+
+function caseImport() {
+	if (!etat.import) {
+		return `<button type="button" class="action-cv" data-importer><span class="pictogramme" aria-hidden="true">${ICONE_IMPORT}</span><span><strong>Importer un CV</strong><small>PDF, DOCX, TXT ou image</small></span></button>`;
+	}
+	const { nom, pourcent } = etat.import;
+	return `<div class="action-cv import-en-cours"><span class="pictogramme" aria-hidden="true">${ICONE_IMPORT}</span>
+<span class="import-texte"><strong title="${echapper(nom)}">${echapper(nom)}</strong><small data-etape-import>${texteImport(pourcent)}</small>
+<span class="barre-import" role="progressbar" aria-label="Import du CV" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pourcent}"><span data-barre-import style="width:${pourcent}%"></span></span></span></div>`;
+}
+
+// Met à jour la case sans tout redessiner (la fenêtre peut aussi être fermée pendant l'import).
+function avancerImport(pourcent) {
+	etat.import.pourcent = pourcent;
+	const barre = $("[data-barre-import]");
+	if (!barre) return;
+	barre.style.width = `${pourcent}%`;
+	barre.parentElement.setAttribute("aria-valuenow", String(pourcent));
+	$("[data-etape-import]").textContent = texteImport(pourcent);
+}
+
+function erreurImport(message) {
+	$("[data-erreur-import]").textContent = message;
+	$("[data-erreur-import]").hidden = !message;
+}
+
+// Le CV importé apparaît en miniature, déjà choisi : on reste sur la page pour lancer l'analyse.
+async function importerDansLaFenetre(fichier) {
+	if (!fichier || etat.import || etat.enCours) return;
+	const erreur = erreurFichier(fichier);
+	erreurImport(erreur);
+	if (erreur) return;
+	etat.import = { nom: fichier.name, pourcent: 0 };
+	afficherCvs();
+	// La durée réelle est inconnue : la barre avance vite puis ralentit, et n'atteint 100 % qu'à la réponse.
+	const debut = performance.now();
+	const minuteur = setInterval(() => avancerImport(Math.min(95, Math.round(95 * (1 - Math.exp(-(performance.now() - debut) / 9000))))), 200);
+	try {
+		const cree = await importerFichier(fichier);
+		clearInterval(minuteur);
+		if (!cree) {
+			// Prénom ou nom introuvable : le CV ne peut pas être enregistré, l'éditeur les demande.
+			window.location.assign("creer-cv.html?importe=a-completer");
+			return;
+		}
+		avancerImport(100);
+		etat.cvs = trierCvs(await listerCv().catch(() => [cree, ...etat.cvs]));
+		etat.cvId = cree.id;
+	} catch (probleme) {
+		clearInterval(minuteur);
+		erreurImport(probleme.message || "L'import a échoué. Réessayez.");
+	}
+	etat.import = null;
+	afficherCvs();
+}
+
+$("[data-champ-import]").addEventListener("change", evenement => {
+	importerDansLaFenetre(evenement.target.files[0]);
+	evenement.target.value = "";
+});
+
+// Glisser-déposer : n'importe où sur la page (la fenêtre s'ouvre alors) ou sur la fenêtre.
+let survols = 0;
+const contientFichier = evenement => [...(evenement.dataTransfer?.types ?? [])].includes("Files");
+const finSurvol = () => {
+	survols = 0;
+	$("[data-depot]").hidden = true;
+	$("[data-importer]")?.classList.remove("survol");
+};
+document.addEventListener("dragenter", evenement => {
+	if (!contientFichier(evenement) || etat.enCours) return;
+	survols += 1;
+	if (fenetre.open) $("[data-importer]")?.classList.add("survol");
+	else $("[data-depot]").hidden = false;
+});
+document.addEventListener("dragleave", evenement => {
+	if (!contientFichier(evenement)) return;
+	survols = Math.max(0, survols - 1);
+	if (survols === 0) finSurvol();
+});
+document.addEventListener("dragover", evenement => {
+	if (contientFichier(evenement)) evenement.preventDefault();
+});
+document.addEventListener("drop", evenement => {
+	if (!contientFichier(evenement)) return;
+	evenement.preventDefault();
+	finSurvol();
+	if (etat.enCours || etat.import) return;
+	if (fenetre.open) afficherVue("nouvelle");
+	else ouvrir();
+	importerDansLaFenetre(evenement.dataTransfer.files[0]);
+});
 
 // Chaque miniature est une page A4 (794 px) réduite, posée comme une feuille au centre de son cadre.
 function ajusterMiniatures() {
@@ -477,6 +577,7 @@ function choisirCv(id) {
 $("[data-cvs]").addEventListener("click", evenement => {
 	const miniature = evenement.target.closest("[data-cv]");
 	if (miniature) choisirCv(Number(miniature.dataset.cv));
+	if (evenement.target.closest("[data-importer]")) $("[data-champ-import]").click();
 	if (evenement.target.closest("[data-autres-cv]")) {
 		$("[data-liste-cv]").innerHTML = etat.cvs.map(cv => `<li><button type="button" data-choisir-cv="${cv.id}" aria-current="${cv.id === etat.cvId}">
 <span class="miniature petite" data-marge="0" aria-hidden="true"><span class="miniature-page"><article></article></span></span><span><strong>${echapper(cv.titre)}</strong><span class="detail">${detailCv(cv)}</span></span>
@@ -692,6 +793,7 @@ function demandeOffre() {
 }
 
 function ceQuiManque() {
+	if (etat.import) return "Import du CV en cours…";
 	if (!etat.cvId) return "Choisissez un CV.";
 	if (!etat.offre) return "Ajoutez l'offre visée.";
 	const vides = manquants(etat.offre);
@@ -770,14 +872,13 @@ async function demarrer() {
 		$("[data-erreur-page]").hidden = false;
 		return [];
 	})]);
-	etat.cvs = [...cvs].sort((a, b) => new Date(b.dateModification) - new Date(a.dateModification));
+	etat.cvs = trierCvs(cvs);
 	etat.cvId = etat.cvs[0]?.id ?? null;
 	etat.analyses = analyses;
 	afficherListe();
 	if (fenetre.open) afficherCvs();
 }
 
-brancherImport({ depot: $("[data-depot]") });
 demarrer()
 	.catch(probleme => {
 		$("[data-erreur-page]").textContent = probleme.message;

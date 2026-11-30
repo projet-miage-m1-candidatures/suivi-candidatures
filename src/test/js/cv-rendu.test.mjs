@@ -33,6 +33,30 @@ test("un CV complet n'a aucun conseil et toutes ses sections sont remplies", () 
 	for (let etape = 0; etape < SECTIONS; etape += 1) assert.ok(sectionRemplie(contenu, etape), ETAPES[etape]);
 });
 
+test("un poste visé vide laisse le profil à compléter", () => {
+	const contenu = complet();
+	contenu.identite.titre = "   ";
+	assert.equal(sectionRemplie(contenu, 0), false);
+	assert.deepEqual(sectionsEssentiellesManquantes(contenu), [0]);
+	assert.deepEqual(evaluerCv(contenu).aCompleter, [
+		{ texte: "Complétez votre profil : le poste visé.", etape: 0, champ: "identite" },
+	]);
+});
+
+test("le profil attend un e-mail valide pour être compté comme rempli", () => {
+	const contenu = complet();
+	for (const email of ["", "alex", "alex@exemple", "alex@-exemple.fr", "alex moreau@exemple.fr", "alex..moreau@exemple.fr"]) {
+		contenu.identite.email = email;
+		assert.equal(sectionRemplie(contenu, 0), false, email);
+		assert.deepEqual(sectionsEssentiellesManquantes(contenu), [0], email);
+		assert.match(evaluerCv(contenu).aCompleter[0].texte, /adresse e-mail valide/);
+	}
+	contenu.identite.email = "  alex.moreau+cv@Contact.Exemple.fr  ";
+	assert.equal(sectionRemplie(contenu, 0), true);
+	assert.deepEqual(sectionsEssentiellesManquantes(contenu), []);
+	assert.deepEqual(evaluerCv(contenu).aCompleter, []);
+});
+
 test("chaque section vidée donne un conseil vers son étape", () => {
 	const vider = {
 		competences: c => { c.competences = []; },

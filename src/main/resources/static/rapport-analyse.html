@@ -9,6 +9,9 @@
 <link rel="stylesheet" href="/commun.css">
 <link rel="stylesheet" href="/analyse.css">
 <style>
+/* Polices : Instrument Serif pour le titre de page, les titres de carte et les grands chiffres ; Instrument Sans pour le reste (analyse.css donne déjà le Serif à .carte h2 et .vue-tete h2) */
+.entete h1,.sc-tete h2,.sc-titre,.sc-carte-tete h3{font-family:'Instrument Serif',Georgia,serif;font-weight:400;line-height:1.1}
+
 .fil{display:flex;flex-wrap:wrap;gap:8px;font-size:13.5px;color:#4a5f86}
 .fil a{color:#4a5f86}
 
@@ -17,24 +20,33 @@
 .entete-haut{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:24px}
 .entete-texte{display:flex;flex-direction:column;gap:8px;flex:1 1 480px;min-width:0}
 .entete-texte .meta{font-size:13.5px;color:#4a5f86}
-.entete h1{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:44px;line-height:1.05;overflow-wrap:anywhere}
+.entete h1{margin:0;font-size:44px;line-height:1.05;overflow-wrap:anywhere}
 .entete-offre{font-size:15px;color:#4a5f86}
 .entete-offre a{font-weight:600}
+.entete-offre .lien{font:inherit;font-weight:600}
 .resume{margin:8px 0 0;max-width:660px;font-size:16.5px;line-height:1.6}
 .jauge{display:flex;flex-direction:column;align-items:center;gap:10px;flex:none}
 .jauge-cercle{position:relative;width:132px;height:132px}
 .jauge-cercle svg{display:block;transform:rotate(-90deg)}
 .jauge-valeur{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.jauge-valeur strong{font-family:'Instrument Serif',Georgia,serif;font-size:48px;font-weight:400;line-height:1}
+.jauge-valeur strong,.ad-part b,.ad-points b{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+.jauge-valeur strong{font-size:48px;line-height:1}
 .jauge-valeur span{font-size:13px;color:#4a5f86}
 .bilan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
 .bilan div{display:flex;flex-direction:column;gap:10px;padding:18px 20px;border-radius:18px}
-.bilan h2{margin:0;font-family:inherit;font-size:15px;font-weight:700}
+.bilan h2{margin:0;font-family:inherit;font-weight:700;font-size:15px;line-height:1.4}
 .bilan ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14.5px}
 .forts{background:#eef8f2;border:1.5px solid #cbe9d7}.forts h2{color:#14573f}
 .manques{background:#fdf2f0;border:1.5px solid #f3d3cd}.manques h2{color:#8f2d1f}
 .entete-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:20px;border-top:1px solid #e3edfc}
 .entete-actions .espace{flex:1}
+
+/* Offre complète */
+body:has(.fenetre-offre[open]){overflow:hidden}
+.fenetre-offre .vue-tete{align-items:flex-start;padding-bottom:16px;border-bottom:1px solid #e3edfc}
+.fenetre-offre h2{overflow-wrap:anywhere}
+.fenetre-offre .offre-meta{margin:6px 0 0;font-size:13.5px;color:#4a5f86;overflow-wrap:anywhere}
+.fenetre-offre .offre-complete{overscroll-behavior:contain;overflow-wrap:anywhere;scrollbar-color:#bcd3f5 transparent;scrollbar-width:thin}
 
 /* Onglets */
 .onglets{display:flex;flex-wrap:wrap;gap:6px;padding:6px;border-radius:28px;background:#fff;box-shadow:0 6px 20px rgba(15,42,92,.06)}
@@ -42,8 +54,18 @@
 .onglets a[aria-current="page"]{background:#0f2a5c;color:#fff}
 .onglets a span{padding:0 7px;border-radius:999px;background:#e3edfc;color:#1d4fa8;font-size:12.5px;font-weight:700}
 .onglets a[aria-current="page"] span{background:rgba(255,255,255,.2);color:#fff}
+/* « Adapter mon CV avec l'IA » : même bouton jaune et même menu que « Améliorer avec l'IA » dans Mon CV */
+.adapter-ia{position:relative;margin-left:auto}
+.adapter-ia>button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:#fff8e0;color:#5a3d00;font-family:inherit;font-size:14.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.adapter-ia>button:hover{background:#ffefb8}
+.adapter-ia>button:disabled{opacity:.5;cursor:default}
+.adapter-ia>button svg{transition:transform .15s}
+.adapter-ia>button[aria-expanded=true] svg{transform:rotate(180deg)}
+.menu-adapter{position:absolute;right:0;top:calc(100% + 6px);z-index:15;min-width:290px;padding:6px;border-radius:14px;background:#fff;box-shadow:0 12px 32px rgba(15,42,92,.2)}
+.menu-adapter button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#0f2a5c;font-family:inherit;font-size:14.5px;font-weight:700;text-align:left;cursor:pointer}
+.menu-adapter button:hover{background:#f1f6fd}
+.menu-adapter button span{font-size:12.5px;font-weight:500;color:#4a5f86}
 [data-panneau]{display:flex;flex-direction:column;gap:24px}
-.onglets{position:sticky;top:12px;z-index:5}
 .panneau{padding:0;gap:0;overflow:hidden}
 .panneau-tete{display:flex;flex-direction:column;gap:14px;padding:26px 28px 20px}
 .panneau-tete .ligne{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
@@ -55,7 +77,7 @@
 .progression-tete{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:-8px;font-size:14px;font-weight:600;color:#0f2a5c}
 .progression-tete strong{font-size:18px;font-variant-numeric:tabular-nums}
 .actions{list-style:none;margin:0;padding:0}
-.actions li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:6px 16px;padding:20px 28px;border-top:1px solid #e3edfc}
+.actions li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px 16px;padding:20px 28px;border-top:1px solid #e3edfc}
 .actions li.faite{background:#f8fbff}
 .actions li.faite strong{color:#4a5f86;text-decoration:line-through}
 .actions input{width:22px;height:22px;margin:2px 0 0;accent-color:#3a9a6a}
@@ -64,41 +86,83 @@
 .actions strong{font-size:16px}
 .actions p{margin:0;font-size:14.5px;color:#33476b}
 .exigence-visee{align-self:flex-start;padding:2px 10px;border-radius:8px;background:#eef2ff;color:#3341a8;font-size:13px;font-weight:600}
-.actions .cote{display:flex;flex-direction:column;align-items:flex-end;gap:8px;text-align:right}
-.gain{font-size:14px;font-weight:700;color:#14573f;white-space:nowrap}
-.actions .cote a{font-size:13.5px;font-weight:700;white-space:nowrap}
-@media (max-width:640px){.actions li{grid-template-columns:28px minmax(0,1fr)}.actions .cote{grid-column:2;align-items:flex-start;text-align:left}}
 .priorite-HAUTE{background:#fdecee;color:#a02738}.priorite-MOYENNE{background:#fdf0d5;color:#6b4100}.priorite-BASSE{background:#e3edfc;color:#33476b}
 .pied{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:22px 28px;border-top:1px solid #e3edfc;background:#f1f6fd}
 .pied div{display:flex;flex-direction:column;gap:2px}
 .pied span{font-size:14.5px;color:#4a5f86}
 
-/* Face à l'offre */
-.filtres{display:flex;flex-wrap:wrap;gap:8px}
-.filtres button{min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:14px;font-weight:600;cursor:pointer}
-.filtres button[aria-pressed="true"]{border-color:#0f2a5c;background:#0f2a5c;color:#fff}
 .mots-cles{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13.5px}
 .mot{padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600}
 .mot.present{background:#d9f2e8;color:#14573f}
 .mot.absent{background:#fdecee;color:#a02738}
-.exigences{list-style:none;margin:0;padding:0}
-.exigences li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:4px 14px;padding:18px 28px;border-top:1px solid #e3edfc}
-.statut{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%}
-.statut-PROUVEE{background:#d9f2e8;color:#14573f}.statut-PARTIELLE{background:#fdf0d5;color:#6b4100}.statut-MANQUANTE{background:#fdecee;color:#a02738}.statut-LISTEE{background:#e3edfc;color:#1d4fa8}
-.exigences .corps{display:flex;flex-direction:column;gap:6px;min-width:0}
-.exigences .titre{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
-.exigences strong{font-size:15.5px}
-.exigences small{font-size:13px;color:#4a5f86}
-.exigences p{margin:0;font-size:14.5px;color:#33476b}
-blockquote{margin:0;padding:10px 14px;border-left:3px solid #9dbbea;border-radius:0 10px 10px 0;background:#f8fbff;font-size:14.5px}
-blockquote cite{display:block;margin-top:4px;font-size:12.5px;font-style:normal;color:#4a5f86}
+
+/* Analyse détaillée */
+.ad-global{flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px 24px;padding:22px 28px}
+.ad-parts{display:flex;flex-wrap:wrap;gap:10px}
+.ad-part{display:flex;flex-direction:column;align-items:flex-end;padding:10px 16px;border-radius:16px;background:#f1f6fd;font-size:13px;color:#4a5f86}
+.ad-part b{font-size:22px;color:#0f2a5c}
+.ad-part.total.pret{background:#e5f5ec;color:#14573f}.ad-part.total.renforcer{background:#fdf3dc;color:#6b4100}.ad-part.total.retravailler{background:#fdecee;color:#a02738}.ad-part.total b{color:inherit}
+.ad-partie{padding:0;gap:0;overflow:hidden;container-type:inline-size}
+.ad-tete{display:flex;flex-direction:column;gap:14px;padding:24px 28px 20px}
+.ad-ligne{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px 20px}
+.ad-points{text-align:right;white-space:nowrap;font-size:14px;color:#4a5f86}
+.ad-points b{display:block;font-size:26px;line-height:1.1;color:#0f2a5c}
+.ad-bilan{font-size:15px;font-weight:600}
+.ad-barre{display:flex;gap:4px;height:10px}
+.ad-barre span{border-radius:4px}
+.ad-v{background:#2f9e6b}.ad-o{background:#e0a526}.ad-r{background:#e46a7b}
+.ad-filtres{display:flex;flex-wrap:wrap;gap:8px}
+.ad-filtres button{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;border-radius:999px;border:1.5px solid #dbe6f7;background:#fff;color:#0f2a5c;font-size:14px;font-weight:600;cursor:pointer}
+.ad-filtres button[aria-pressed="true"]{border-color:#0f2a5c;background:#0f2a5c;color:#fff}
+.ad-filtres i{width:8px;height:8px;border-radius:50%}
+.ad-filtres em{font-style:normal;color:#8093b3}
+.ad-filtres [aria-pressed="true"] em{color:#bcd3f5}
+.note-copie{margin:10px 0 0;padding:8px 12px;border-radius:10px;background:#eef4ff;color:#1d4fa8;font-size:13.5px;line-height:1.45}.note-copie.dans-plan{margin:2px 28px 6px}
+.ad-groupe{padding:16px 28px 6px;border-top:1px solid #eef3fb;font-size:12.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#8093b3}
+.ad-item{display:grid;grid-template-columns:minmax(0,35fr) minmax(0,65fr);align-items:start;gap:8px 24px;padding:20px 28px;border-top:1px solid #eef3fb;overflow-wrap:anywhere}
+.ad-critere{display:grid;grid-template-columns:30px minmax(0,1fr);gap:16px}
+.ad-corps{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ad-corps h3{margin:0;font-size:16.5px;line-height:1.35}
+.ad-meta{font-size:14px;color:#4a5f86}
+.ad-meta .ad-point{color:#bcc8dc}
+.ad-meta .ad-obl-t{color:#1d4fa8;font-weight:600}
+.ad-meta .ad-sou-t{color:#6d4ad6;font-weight:600}
+.ad-mots-absents{display:flex;flex-wrap:wrap;gap:4px 8px}
+.ad-commentaire{margin:0;font-size:15px;line-height:1.6;color:#33476b}
+@container (max-width:640px){.ad-item{grid-template-columns:minmax(0,1fr)}}
+/* Le statut est une icône : coche (prouvée), cercle en pointillés (partielle), croix (manquante) */
+.ad-icone{display:flex;align-items:center;justify-content:center;width:30px;height:30px;box-sizing:border-box;border-radius:50%}
+.ad-icone svg{width:16px;height:16px}
+.ad-i-PROUVEE{background:#e5f5ec;color:#1f8a5a}
+.ad-i-PARTIELLE{background:#fdf6e6;color:#c9850a}
+.ad-i-MANQUANTE{background:#fdecee;color:#c2364a}
+.ad-i-CONSEIL{background:#eef3fb;color:#6b7fa3}
+.ad-tag{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.ad-st-PROUVEE{background:#e5f5ec;color:#14573f}.ad-st-PARTIELLE{background:#fdf3dc;color:#6b4100}.ad-st-MANQUANTE{background:#fdecee;color:#a02738}.ad-st-CONSEIL{background:#eef3fb;color:#4a5f86}
+.ad-st-PROUVEE:before,.ad-st-PARTIELLE:before,.ad-st-MANQUANTE:before,.ad-st-CONSEIL:before{content:"";width:7px;height:7px;border-radius:50%}
+.ad-st-PROUVEE:before{background:#2f9e6b}.ad-st-PARTIELLE:before{background:#e0a526}.ad-st-MANQUANTE:before{background:#e46a7b}.ad-st-CONSEIL:before{background:#9fb1cc}
+.ad-mot,.ad-conseil .ad-tag{background:#fff6dc;color:#6b4100;border:1px solid #f3dc9a}
+.ad-mot{white-space:normal}
+.ad-conseil{grid-template-columns:minmax(0,1fr);padding-block:14px}
+.ad-conseil-entete{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;column-gap:12px;font-size:15px}
+.ad-conseil .ad-tag{justify-self:start}
+.ad-conseil .ad-commentaire{color:#0f2a5c}
+@container (width > 800px){
+	.ad-conseil{
+		--largeur-colonnes:calc(100% - 24px);
+		--decalage-conseil:36px;
+		grid-template-columns:minmax(0,calc(var(--largeur-colonnes) * .35 - var(--decalage-conseil))) minmax(0,calc(var(--largeur-colonnes) * .65));
+	}
+	.ad-conseil-entete{grid-template-columns:minmax(0,calc((100% - 12px + var(--decalage-conseil)) * .4)) minmax(0,1fr)}
+}
+.ad-vide-liste{margin:0;padding:18px 28px 24px;border-top:1px solid #eef3fb;font-size:15px;color:#14573f;font-weight:600}
 
 /* Lecture ATS */
 .chiffres{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px}
 .chiffres div{display:flex;flex-direction:column;gap:2px;padding:16px;border-radius:16px;background:#f1f6fd}
 .chiffres strong{font-family:'Instrument Serif',Georgia,serif;font-size:30px;font-weight:400;line-height:1.1}
 .chiffres span{font-size:13.5px;color:#4a5f86}
-.sous-titre{margin:8px 0 0;font-size:17px;font-weight:700}
+.sous-titre{margin:8px 0 0;font-size:17px}
 .liste-simple{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .liste-simple li{display:flex;gap:12px;align-items:flex-start;font-size:14.5px}
 .liste-simple li>div{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
@@ -107,39 +171,65 @@ blockquote cite{display:block;margin-top:4px;font-size:12.5px;font-style:normal;
 .icone-regle.oui{background:#d9f2e8;color:#14573f}.icone-regle.non{background:#fdecee;color:#a02738}
 .fiche{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
 .fiche section{display:flex;flex-direction:column;gap:8px;padding:16px 18px;border-radius:16px;border:1.5px solid #e3edfc}
-.fiche h4{margin:0;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4a5f86}
+.fiche h4{margin:0;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:#4a5f86}
 .fiche dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-size:14.5px}
 .fiche dt{color:#4a5f86}.fiche dd{margin:0;overflow-wrap:anywhere}
 .fiche ul{margin:0;padding-left:18px;font-size:14.5px}
 .manquant{color:#a02738;font-weight:600}
 
-/* Réécritures */
-.reecritures{display:flex;flex-direction:column;gap:16px}
-.reecriture{display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:20px;border:1.5px solid #e3edfc}
-.reecriture-tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
-.reecriture-tete strong{font-size:15px}
-.avant-apres{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
-.avant-apres div{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:14px;font-size:14.5px}
-.avant-apres span{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-.avant{background:#f6f7fa;color:#4a5f86}
-.apres{background:#eef8f2}.apres span{color:#14573f}
-mark{padding:0 4px;border-radius:6px;background:#ffe9a8;color:#5a3d00;font-weight:700}
-.reecriture p{margin:0;font-size:14px;color:#33476b}
-.questions{display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:20px;background:#fffaf0;border:1.5px solid #f0d49a}
-.questions h3{margin:0;font-size:17px}
-.questions ul{margin:0;padding-left:18px;font-size:14.5px}
-
 /* Détail du score */
-.criteres{list-style:none;margin:0;padding:0}
-.criteres li{display:flex;flex-direction:column;gap:8px;padding:18px 28px;border-top:1px solid #e3edfc}
-.criteres .ligne-critere{display:grid;grid-template-columns:minmax(0,1fr) 140px auto;align-items:center;gap:8px 18px}
-@media (max-width:640px){.criteres .ligne-critere{grid-template-columns:minmax(0,1fr) auto}.criteres .barre{grid-column:1/-1;grid-row:2}}
-.criteres strong{font-size:15.5px}
-.criteres small{display:block;font-size:13px;color:#4a5f86}
-.points{font-size:15px;font-weight:700;white-space:nowrap}
-.criteres details summary{cursor:pointer;font-size:13.5px;font-weight:600;color:#1d4fa8}
-.criteres details ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:#33476b}
-.reperes{display:flex;flex-wrap:wrap;gap:10px 18px;padding:18px 28px;border-top:1px solid #e3edfc;background:#f1f6fd;font-size:14px}
+.sc-tete h2{margin:0;font-size:30px}
+.sc-tete p{margin:6px 0 0;max-width:820px;font-size:15.5px;color:#4a5f86}
+.sc-bilan{gap:16px;padding:26px 30px}
+.sc-ligne{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 16px}
+.sc-titre{margin:0;font-size:30px}
+.sc-total{font-family:'Instrument Serif',Georgia,serif;font-size:44px;line-height:1}
+.sc-total small{font-family:'Instrument Sans',sans-serif;font-size:15px;color:#4a5f86}
+.sc-pile{display:flex;gap:3px;height:14px;border-radius:999px;overflow:hidden;background:#e8eef8}
+.sc-pile span{display:block;height:100%}
+.sc-legende{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;color:#33476b}
+.sc-legende span{display:inline-flex;align-items:center;gap:8px}
+.sc-legende i{width:10px;height:10px;border-radius:3px}
+.sc-legende b{color:#0f2a5c}
+.sc-c1{background:#0f2a5c}.sc-c2{background:#2a64cc}.sc-c3{background:#5b8fe6}.sc-c4{background:#2f9e6b}.sc-c5{background:#8fd0b0}.sc-c6{background:#e0a526}
+.sc-reperes{display:flex;flex-wrap:wrap;gap:8px 18px;padding-top:14px;border-top:1px solid #eef3fb;font-size:13.5px;color:#4a5f86}
+.sc-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+@media (max-width:900px){.sc-grille{grid-template-columns:minmax(0,1fr)}}
+.sc-carte{gap:16px;padding:26px 28px 24px;border-radius:24px}
+.sc-carte-tete{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.sc-carte-tete h3{margin:0;font-size:26px}
+.sc-carte-tete span{display:block;margin-top:2px;font-size:13px;color:#4a5f86}
+.sc-note{line-height:1;text-align:right;white-space:nowrap}
+.sc-note b{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:46px}
+.sc-note small{font-size:15px;color:#4a5f86}
+.sc-segments{display:flex;gap:4px;height:10px}
+.sc-segments span{flex:1;min-width:0;border-radius:4px;background:#e8eef8}
+.sc-PROUVEE{background:#2f9e6b!important}.sc-PARTIELLE{background:#e0a526!important}.sc-LISTEE{background:#8fb3ec!important}.sc-MANQUANTE{background:#f1b9c1!important}.sc-VIDE{background:#e8eef8!important;border:1px solid #d6e2f3}
+.sc-reglette{position:relative;margin-top:14px}
+.sc-objectif{position:absolute;top:-6px;bottom:-6px;width:2px;border-radius:2px;background:#0f2a5c}
+.sc-objectif:after{content:"objectif";position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:11.5px;font-weight:600;color:#4a5f86}
+.sc-legende-c{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;color:#33476b}
+.sc-legende-c span{display:inline-flex;align-items:center;gap:7px}
+.sc-legende-c i{width:8px;height:8px;border-radius:50%;background:#e8eef8}
+.sc-legende-c b{color:#0f2a5c}
+.sc-detail{margin:0;font-size:13.5px;color:#4a5f86}
+.sc-detail b{font-weight:600;color:#a02738}
+.sc-conseil{margin:0;padding:10px 14px;border-radius:12px;background:#fff8e6;font-size:13.5px;color:#5a3d00}
+.sc-pied{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-top:14px;border-top:1px solid #eef3fb}
+.sc-pied details{flex:1;min-width:0}
+.sc-pied summary{list-style:none;cursor:pointer;font-size:14px;font-weight:700;color:#1d4fa8;text-decoration:underline;text-underline-offset:3px}
+.sc-pied summary::-webkit-details-marker{display:none}
+.sc-pied details[open] summary{margin-bottom:12px}
+details[open] .sc-voir,details:not([open]) .sc-cacher{display:none}
+.sc-contribution{white-space:nowrap;font-size:14px;color:#4a5f86}
+.sc-contribution b{font-size:15px;color:#0f2a5c}
+.sc-calcul{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px 14px;max-width:440px;font-size:14px;color:#33476b;font-variant-numeric:tabular-nums}
+.sc-calcul .d{text-align:right;color:#4a5f86}
+.sc-calcul .r{text-align:right;font-weight:700;color:#0f2a5c}
+.sc-calcul .tot{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;padding-top:8px;border-top:1px dashed #d6e2f3;font-weight:600;color:#0f2a5c}
+.sc-calcul .part{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;color:#4a5f86}
+.sc-calcul ul{grid-column:1/-1;margin:0;padding-left:18px}
+.sc-note-bas{padding:16px 20px;border-radius:18px;border:1.5px dashed #bcd3f5;background:rgba(255,255,255,.6);font-size:14px;color:#33476b}
 </style>
 <script type="module" src="/authentification.js"></script>
 </head>
@@ -182,6 +272,15 @@ mark{padding:0 4px;border-radius:6px;background:#ffe9a8;color:#5a3d00;font-weigh
 <p class="aide" data-chargement style="margin:0;color:#4a5f86">Chargement du rapport…</p>
 </main>
 
+<dialog class="fenetre-analyse fenetre-offre" aria-labelledby="titre-offre-complete" data-fenetre-offre>
+<div class="vue-tete">
+<div><h2 id="titre-offre-complete"></h2><p class="offre-meta" data-offre-meta hidden></p></div>
+<form method="dialog"><button type="submit" class="fermer" aria-label="Fermer" autofocus>✕</button></form>
+</div>
+<div class="vue-corps offre-complete" tabindex="0" role="region" aria-label="Texte de l’annonce" data-offre-texte></div>
+<div class="vue-pied" data-offre-source hidden><a class="lien" target="_blank" rel="noopener noreferrer">Ouvrir l’annonce d’origine ↗</a></div>
+</dialog>
+
 <div class="fenetre-fond" data-fenetre hidden>
 <div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="titre-fenetre">
 <h2 id="titre-fenetre">Nouvelle analyse en cours</h2>
@@ -200,26 +299,29 @@ mark{padding:0 4px;border-radius:6px;background:#ffe9a8;color:#5a3d00;font-weigh
 
 </div>
 <script type="module">
-import { adresseWeb, echapper, ETAPES } from "./cv-rendu.js";
-import { lireAnalyse, supprimerAnalyse, creerAnalyse, demandeDeRelance, NIVEAUX } from "./analyse-api.js";
+import { adresseWeb, echapper, ETAPES, evaluerCv } from "./cv-rendu.js";
+import { lireCv } from "./cv-api.js";
+import { lireAnalyse, supprimerAnalyse, creerAnalyse, demandeDeRelance, NIVEAUX, copieRetenue, oublierCopie } from "./analyse-api.js";
 
 const $ = selecteur => document.querySelector(selecteur);
 const page = $("[data-page]");
+const parametres = new URLSearchParams(window.location.search);
+const cvDemande = Number(parametres.get("cvRelance"));
+// Sans « ?cvRelance », on reprend la copie retenue par le navigateur pour ce rapport (voir demarrer).
+let cvRelance = Number.isSafeInteger(cvDemande) && cvDemande > 0 ? cvDemande : null;
 const formatDate = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
 const formatNombre = new Intl.NumberFormat("fr-FR");
 const pluriel = (n, mot, motPluriel = `${mot}s`) => `${formatNombre.format(n)} ${n > 1 ? motPluriel : mot}`;
 
 const ONGLETS = [
 	{ code: "ensemble", libelle: "Vue d'ensemble" },
-	{ code: "offre", libelle: "Face à l'offre" },
+	{ code: "analyse", libelle: "Analyse détaillée" },
 	{ code: "ats", libelle: "Lecture ATS" },
-	{ code: "reecritures", libelle: "Réécritures" },
 	{ code: "score", libelle: "Détail du score" },
 ];
 const STATUTS = {
 	PROUVEE: { libelle: "Prouvée", pluriel: "Prouvées", icone: `<path d="M3.5 8.5l3 3 6-7"/>` },
 	PARTIELLE: { libelle: "Partielle", pluriel: "Partielles", icone: `<path d="M4 8h8"/>` },
-	LISTEE: { libelle: "Seulement listée", pluriel: "Listées", icone: `<circle cx="8" cy="8" r="1.6" fill="currentColor"/>` },
 	MANQUANTE: { libelle: "Manquante", pluriel: "Manquantes", icone: `<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>` },
 };
 const CATEGORIES = { COMPETENCE: "Compétence", OUTIL: "Outil", EXPERIENCE: "Expérience", FORMATION: "Formation", LANGUE: "Langue", SAVOIR_ETRE: "Savoir-être", METHODE: "Méthode", AUTRE: "Autre" };
@@ -228,6 +330,8 @@ const icone = trace => `<svg aria-hidden="true" viewBox="0 0 16 16" width="14" h
 
 let rapport;
 let filtreExigences = "TOUTES";
+let contenuCv = null; // le CV sur lequel on travaille (la copie si on en revient une), pour les conseils de qualité (mêmes règles que Mon CV)
+let titreCopie = null; // titre de la copie quand les conseils portent sur elle, sinon null
 let minuteur;
 
 function notifier(message) {
@@ -254,14 +358,6 @@ function lienEtape(etape) {
 	return rapport.cv.id ? `creer-cv.html?id=${encodeURIComponent(rapport.cv.id)}&etape=${etape}&rapport=${encodeURIComponent(rapport.id)}` : null;
 }
 
-function lienAction(action) {
-	if (action.lien === "REECRITURE") return `<a href="#reecritures">Voir la réécriture →</a>`;
-	const href = lienEtape(action.lien === "AJOUTER_PROJET" ? 3 : action.etape);
-	if (!href) return "";
-	const libelle = action.lien === "AJOUTER_PROJET" ? "Ajouter un projet" : `Modifier : ${ETAPES[action.etape] ?? "mon CV"}`;
-	return `<a href="${href}">${echapper(libelle)} →</a>`;
-}
-
 // ----- En-tête -----
 
 function jauge(score, classe) {
@@ -275,10 +371,29 @@ function jauge(score, classe) {
 }
 
 function lienOffre(offre) {
+	if (offre.texte?.trim()) return `<button type="button" class="lien" aria-haspopup="dialog" data-voir-offre>voir l'offre</button>`;
 	if (offre.offreId) return `<a href="offre.html?id=${encodeURIComponent(offre.offreId)}">voir l'offre</a>`;
 	const url = /^https?:\/\//i.test(offre.url?.trim() ?? "") ? adresseWeb(offre.url) : "";
 	if (url) return `<a href="${echapper(url)}" target="_blank" rel="noopener noreferrer">voir l'annonce</a>`;
 	return "";
+}
+
+function ouvrirOffre() {
+	const { offre } = rapport;
+	const meta = $("[data-offre-meta]");
+	const texte = $("[data-offre-texte]");
+	const source = $("[data-offre-source]");
+	const url = adresseWeb(offre.url);
+
+	$("#titre-offre-complete").textContent = offre.intitule;
+	meta.textContent = [offre.entreprise, offre.lieu].filter(Boolean).join(" · ");
+	meta.hidden = !meta.textContent;
+	texte.textContent = offre.texte;
+	source.hidden = !url;
+	if (url) source.querySelector("a").href = url;
+
+	$("[data-fenetre-offre]").showModal();
+	texte.scrollTop = 0;
 }
 
 function entete() {
@@ -303,8 +418,7 @@ ${details.length ? `<span class="entete-offre">${details.join(" · ")}</span>` :
 <div class="manques"><h2>Ce qui manque</h2>${liste(rapport.manques)}</div>
 </div>
 <div class="entete-actions">
-${cv.id ? `<a class="bouton" href="creer-cv.html?id=${encodeURIComponent(cv.id)}&rapport=${encodeURIComponent(rapport.id)}">Modifier mon CV</a>` : ""}
-<button type="button" class="bouton" data-relancer${cv.id ? "" : ` disabled title="Le CV analysé a été supprimé."`}>Relancer l'analyse</button>
+${boutonRelance("bouton")}
 <span class="espace"></span>
 <button type="button" class="lien lien-danger" data-supprimer>Supprimer le rapport</button>
 </div>
@@ -315,14 +429,12 @@ ${cv.id ? `<a class="bouton" href="creer-cv.html?id=${encodeURIComponent(cv.id)}
 
 function compteOnglet(code) {
 	return {
-		offre: rapport.exigences.length,
 		ats: rapport.ats.problemes.length,
-		reecritures: rapport.reecritures.length,
 	}[code];
 }
 
 function ongletCourant() {
-	const code = window.location.hash.slice(1);
+	const code = { offre: "analyse" }[window.location.hash.slice(1)] ?? window.location.hash.slice(1);
 	return ONGLETS.some(onglet => onglet.code === code) ? code : "ensemble";
 }
 
@@ -330,74 +442,227 @@ function onglets(courant) {
 	return `<nav class="onglets" aria-label="Parties du rapport">${ONGLETS.map(({ code, libelle }) => {
 		const compte = compteOnglet(code);
 		return `<a href="#${code}"${code === courant ? ` aria-current="page"` : ""}>${libelle}${compte === undefined ? "" : ` <span>${compte}</span>`}</a>`;
-	}).join("")}</nav>`;
+	}).join("")}${boutonAdapter()}</nav>`;
+}
+
+// Ouvre Mon CV en mode IA, avec l'offre de ce rapport : « ia=etape » (étape par étape) ou « ia=clic » (en un clic).
+const CHEVRON = `<svg aria-hidden="true" viewBox="0 0 12 8" width="11" height="8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1.5l5 5 5-5"/></svg>`;
+function boutonAdapter() {
+	const sansCv = !cvAdapte();
+	return `<div class="adapter-ia"><button type="button" data-menu-adapter aria-haspopup="true" aria-expanded="false"${sansCv ? ` disabled title="Le CV analysé a été supprimé."` : ""}>✦ Adapter mon CV avec l'IA${CHEVRON}</button>
+<div class="menu-adapter" role="menu" aria-label="Adapter mon CV avec l'IA" hidden>
+<button type="button" role="menuitem" data-adapter="etape">Adapter étape par étape<span>Vous acceptez ou refusez chaque proposition.</span></button>
+<button type="button" role="menuitem" data-adapter="clic">Adapter en un clic<span>Comparez avant et après, puis gardez une copie.</span></button></div></div>`;
+}
+
+function fermerMenuAdapter() {
+	const bouton = $("[data-menu-adapter]");
+	if (!bouton) return;
+	bouton.setAttribute("aria-expanded", "false");
+	$(".menu-adapter").hidden = true;
 }
 
 function panneau(courant) {
-	return { ensemble: () => entete() + plan(), offre: faceOffre, ats: lectureAts, reecritures: reecritures, score: detailScore }[courant]();
+	return { ensemble: () => entete() + plan(), analyse: analyseDetaillee, ats: lectureAts, score: detailScore }[courant]();
 }
 
 // ----- Plan d'action -----
 
+// Tout ce qu'il reste à corriger, en deux groupes : face à l'offre, puis la qualité du CV.
+function elementsDuPlan() {
+	const exigence = id => rapport.exigences.find(e => e.id === id);
+	// 1. Les actions rédigées par l'analyse (au plus 6, de la plus rentable à la moins rentable).
+	const offre = rapport.actions.map(action => {
+		const visee = exigence(action.exigenceId);
+		return { id: action.id, titre: action.titre, detail: action.detail, priorite: action.priorite, exigence: visee?.libelle };
+	});
+	// 2. L'intitulé du poste, s'il ne reprend pas encore les mots de l'offre. Priorité moyenne : il pèse 10 points
+	// et les recruteurs filtrent d'abord sur lui.
+	const intitule = rapport.detailScore.find(c => c.code === "INTITULE");
+	if (intitule && intitule.poids > 0 && intitule.note < 100) {
+		offre.push({ id: "intitule", titre: "Reprendre l'intitulé de l'offre", priorite: "MOYENNE", detail: "Les recruteurs filtrent d'abord sur l'intitulé : reprenez les mots de l'offre dans le titre de votre CV, s'il vous correspond." });
+	}
+	// 3. Les autres exigences non prouvées, avec le commentaire de l'Analyse détaillée (savoir-être exclus : hors score).
+	const ciblees = new Set(rapport.actions.map(action => action.exigenceId));
+	const rang = { HAUTE: 0, MOYENNE: 1, BASSE: 2 };
+	rapport.exigences
+		.filter(e => e.statut !== "PROUVEE" && e.categorie !== "SAVOIR_ETRE" && !ciblees.has(e.id))
+		.map(e => ({ id: `exigence:${e.id}`, titre: e.libelle, detail: e.commentaire, priorite: prioriteExigence(e) }))
+		.sort((a, b) => rang[a.priorite] - rang[b.priorite])
+		.forEach(element => offre.push(element));
+	return { offre, qualite: conseilsQualite().map(c => ({ id: `qualite:${c.texte}`, titre: c.rubrique, detail: c.texte })) };
+}
+
+// Même règle que le serveur (VerificationAnalyse.priorite).
+function prioriteExigence(e) {
+	if (e.importance === "OBLIGATOIRE") return e.statut === "MANQUANTE" ? "HAUTE" : "MOYENNE";
+	return e.statut === "MANQUANTE" ? "MOYENNE" : "BASSE";
+}
+
 function plan() {
 	const faites = actionsFaites();
-	const actions = rapport.actions;
-	const nbFaites = actions.filter(action => faites.has(action.id)).length;
-	const gainRestant = actions.filter(action => !faites.has(action.id)).reduce((total, action) => total + action.gain, 0);
-	const pourcentage = actions.length ? Math.round(nbFaites / actions.length * 100) : 0;
-	const exigence = id => rapport.exigences.find(e => e.id === id);
-	const corps = actions.length ? `<ol class="actions">${actions.map(action => {
-		const faite = faites.has(action.id);
-		const visee = exigence(action.exigenceId);
+	const { offre, qualite } = elementsDuPlan();
+	const tous = [...offre, ...qualite];
+	const nbFaites = tous.filter(element => faites.has(element.id)).length;
+	const pourcentage = tous.length ? Math.round(nbFaites / tous.length * 100) : 0;
+	const ligne = element => {
+		const faite = faites.has(element.id);
 		return `<li class="${faite ? "faite" : ""}">
-<input type="checkbox" data-action-faite="${echapper(action.id)}" aria-label="Correction faite : ${echapper(action.titre)}"${faite ? " checked" : ""}>
+<input type="checkbox" data-action-faite="${echapper(element.id)}" aria-label="Correction faite : ${echapper(element.titre)}"${faite ? " checked" : ""}>
 <div class="corps">
-<div class="titre"><strong>${echapper(action.titre)}</strong><span class="pastille priorite-${action.priorite}">${PRIORITES[action.priorite] ?? ""}</span></div>
-<p>${echapper(action.detail)}</p>
-${visee ? `<span class="exigence-visee">Exigence : ${echapper(visee.libelle)}</span>` : ""}
+<div class="titre"><strong>${echapper(element.titre)}</strong>${element.priorite ? `<span class="pastille priorite-${element.priorite}">${PRIORITES[element.priorite] ?? ""}</span>` : ""}</div>
+${element.detail ? `<p>${echapper(element.detail)}</p>` : ""}
+${element.exigence ? `<span class="exigence-visee">Exigence : ${echapper(element.exigence)}</span>` : ""}
 </div>
-<div class="cote"><span class="gain">+${action.gain} ${action.gain > 1 ? "pts" : "pt"}</span>${faite ? "" : lienAction(action)}</div>
 </li>`;
-	}).join("")}</ol>` : `<p class="vide-onglet">Aucune correction prioritaire : votre CV couvre déjà les exigences de l'offre.</p>`;
+	};
+	const groupe = (nom, elements, note = "") => elements.length ? `<div class="ad-groupe">${nom}</div>${note}<ol class="actions">${elements.map(ligne).join("")}</ol>` : "";
+	const corps = tous.length ? groupe("Face à l'offre", offre) + groupe("Qualité du CV", qualite, noteCopie("dans-plan"))
+		: `<p class="vide-onglet">Rien à corriger : votre CV couvre les exigences de l'offre et suit tous les conseils de Mon CV.</p>`;
 	return `<section class="carte panneau" aria-labelledby="titre-panneau">
 <div class="panneau-tete">
-<div class="ligne"><div><h2 id="titre-panneau">Votre plan d'action</h2><p class="carte-sous-titre">Les corrections qui font le plus monter votre score, de la plus utile à la moins utile.</p></div>
-${actions.length ? `<strong style="font-size:14.5px">${nbFaites}/${actions.length} ${nbFaites > 1 ? "faites" : "faite"}${gainRestant ? ` · <span style="color:#14573f">jusqu'à +${gainRestant} points</span>` : ""}</strong>` : ""}</div>
-${actions.length ? `<div class="barre verte" aria-hidden="true"><span style="width:${pourcentage}%"></span></div>` : ""}
+<div class="ligne"><div><h2 id="titre-panneau">Votre plan d'action</h2><p class="carte-sous-titre">Tout ce qu'il reste à corriger : d'abord face à l'offre, puis la qualité du CV.</p></div>
+${tous.length ? `<strong style="font-size:14.5px;white-space:nowrap">${nbFaites} sur ${tous.length} ${nbFaites > 1 ? "effectuées" : "effectuée"}</strong>` : ""}</div>
+${tous.length ? `<div class="barre verte" aria-hidden="true"><span style="width:${pourcentage}%"></span></div>` : ""}
 </div>
 ${corps}
 <div class="pied"><div><strong>Vos corrections sont faites ?</strong><span>Relancez l'analyse sur votre CV modifié pour mesurer ce que vous avez gagné.</span></div>
-<button type="button" class="bouton bouton-bleu" data-relancer${rapport.cv.id ? "" : " disabled"}>Relancer l'analyse</button></div>
+${boutonRelance("bouton bouton-bleu")}</div>
 </section>`;
 }
 
-// ----- Face à l'offre -----
+// ----- Analyse détaillée -----
 
-function faceOffre() {
-	const compte = statut => rapport.exigences.filter(e => statut === "TOUTES" || e.statut === statut).length;
-	const filtres = [["TOUTES", "Toutes"], ["MANQUANTE", "Manquantes"], ["LISTEE", "Listées"], ["PARTIELLE", "Partielles"], ["PROUVEE", "Prouvées"]]
-		.map(([code, libelle]) => `<button type="button" data-filtre="${code}" aria-pressed="${code === filtreExigences}">${libelle} (${compte(code)})</button>`).join("");
-	const visibles = rapport.exigences.filter(e => filtreExigences === "TOUTES" || e.statut === filtreExigences);
+// Le score, rangé en deux familles : l'adéquation à l'offre et la qualité du CV.
+const FAMILLES = { adequation: ["EXIGENCES", "MOTS_CLES", "INTITULE", "ATOUTS"], qualite: ["ATS", "RESULTATS"] };
+function sousTotal(famille) {
+	const criteres = rapport.detailScore.filter(c => FAMILLES[famille].includes(c.code));
+	return criteres.length ? { points: criteres.reduce((n, c) => n + c.points, 0), poids: criteres.reduce((n, c) => n + c.poids, 0) } : null;
+}
+
+function groupeExigence(e) {
+	if (e.categorie === "SAVOIR_ETRE") return "Savoir-être · hors score";
+	if (e.categorie === "FORMATION" || e.categorie === "LANGUE") return "Formation et langues";
+	if (e.categorie === "EXPERIENCE") return "Expérience et missions";
+	return "Compétences et outils";
+}
+const ORDRE_GROUPES = ["Formation et langues", "Compétences et outils", "Expérience et missions", "Savoir-être · hors score"];
+
+function etiquettes(statut, categorie, importance, absents) {
+	const morceaux = [];
+	if (categorie) morceaux.push(`<span>${echapper(categorie)}</span>`);
+	if (importance) morceaux.push(importance === "OBLIGATOIRE" ? `<span class="ad-obl-t">Obligatoire</span>` : `<span class="ad-sou-t">Souhaitée</span>`);
+	const texte = morceaux.join(` <span class="ad-point" aria-hidden="true">·</span> `);
+	const mots = statut === "MANQUANTE" ? "" : absents.map(mot => `<span class="ad-tag ad-mot">Mot-clé exact absent · ${echapper(mot)}</span>`).join("");
+	return `${texte ? `<div class="ad-meta">${texte}</div>` : ""}${mots ? `<div class="ad-mots-absents">${mots}</div>` : ""}`;
+}
+
+const ICONES_STATUT = {
+	PROUVEE: `<path d="M3.5 8.5l3 3 6-7"/>`,
+	PARTIELLE: `<circle cx="8" cy="8" r="5.2" stroke-dasharray="2.4 2.2"/>`,
+	MANQUANTE: `<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>`,
+	CONSEIL: `<circle cx="8" cy="8" r="1.8" fill="currentColor"/>`,
+};
+
+function itemExigenceListe(statut, titre, meta, commentaire) {
+	const libelle = statut === "CONSEIL" ? "Conseil, hors score" : STATUTS[statut].libelle;
+	return `<article class="ad-item">
+<div class="ad-critere">
+<span class="ad-icone ad-i-${statut}" role="img" aria-label="${libelle}" title="${libelle}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES_STATUT[statut]}</svg></span>
+<div class="ad-corps"><h3>${echapper(titre)}</h3>${meta}</div>
+</div>
+${commentaire ? `<p class="ad-commentaire">${echapper(commentaire)}</p>` : ""}
+</article>`;
+}
+
+
+function itemExigence(e) {
+	const horsScore = e.categorie === "SAVOIR_ETRE";
+	const absents = e.termesAbsents ?? e.motsClesAbsents ?? [];
+	const action = rapport.actions.find(a => a.exigenceId === e.id);
+	// Le commentaire de l'analyse, puis le conseil du plan d'action quand il en existe un.
+	const commentaire = [e.commentaire, action?.detail].filter(Boolean).filter((t, i, liste) => liste.indexOf(t) === i).join(" ");
+	const statut = horsScore ? "CONSEIL" : e.statut;
+	return itemExigenceListe(statut, e.libelle, etiquettes(statut, CATEGORIES[e.categorie], e.importance, absents), commentaire);
+}
+
+// L'intitulé du poste vient du critère « Intitulé » du score : mots de l'offre repris ou absents du titre du CV.
+function itemIntitule() {
+	const critere = rapport.detailScore.find(c => c.code === "INTITULE");
+	if (!critere) return "";
+	const statut = critere.note >= 100 ? "PROUVEE" : critere.note > 0 ? "PARTIELLE" : "MANQUANTE";
+	const absents = (critere.details ?? []).filter(d => d.endsWith(" (absent)")).map(d => d.slice(0, -" (absent)".length));
+	const commentaire = statut === "PROUVEE" ? "Le titre de votre CV reprend l'intitulé de l'offre."
+		: "Les recruteurs filtrent d'abord sur l'intitulé : reprenez les mots de l'offre dans le titre de votre CV, s'il vous correspond.";
+	return itemExigenceListe(statut, `Intitulé du poste : ${rapport.offre.intitule}`, etiquettes(statut, "Intitulé", null, absents), commentaire);
+}
+
+function partieAdequation() {
+	const comptees = rapport.exigences.filter(e => e.categorie !== "SAVOIR_ETRE");
+	const nombre = statut => comptees.filter(e => e.statut === statut).length;
+	const prouvees = nombre("PROUVEE"), partielles = nombre("PARTIELLE"), manquantes = nombre("MANQUANTE");
+	const filtres = [["TOUTES", "Toutes", "", comptees.length], ["MANQUANTE", "Manquantes", "ad-r", manquantes], ["PARTIELLE", "Partielles", "ad-o", partielles], ["PROUVEE", "Prouvées", "ad-v", prouvees]]
+		.map(([code, libelle, couleur, n]) => `<button type="button" data-filtre="${code}" aria-pressed="${code === filtreExigences}">${couleur ? `<i class="${couleur}"></i>` : ""}${libelle} <em>${n}</em></button>`).join("");
 	const motsCles = rapport.motsCles.length ? `<div class="mots-cles"><strong style="margin-right:4px">Mots-clés de l'offre :</strong>${rapport.motsCles
 		.map(mot => `<span class="mot ${mot.present ? "present" : "absent"}">${echapper(mot.terme)}<span class="sr-only">${mot.present ? " (présent)" : " (absent)"}</span></span>`).join("")}</div>` : "";
-	return `<section class="carte panneau" aria-labelledby="titre-panneau">
-<div class="panneau-tete">
-<div><h2 id="titre-panneau">Votre CV face à l'offre</h2><p class="carte-sous-titre">Chaque exigence de l'annonce, avec la phrase de votre CV qui la prouve.</p></div>
-<div class="filtres" role="group" aria-label="Filtrer les exigences">${filtres}</div>
+	const visibles = rapport.exigences.filter(e => filtreExigences === "TOUTES" || (e.categorie !== "SAVOIR_ETRE" && e.statut === filtreExigences));
+	const groupes = ORDRE_GROUPES.map(nom => {
+		const items = visibles.filter(e => groupeExigence(e) === nom);
+		return items.length ? `<div class="ad-groupe">${nom}</div>${items.map(itemExigence).join("")}` : "";
+	}).join("");
+	const total = sousTotal("adequation");
+	const intitule = filtreExigences === "TOUTES" ? itemIntitule() : "";
+	return `<section class="carte ad-partie" aria-labelledby="titre-adequation">
+<div class="ad-tete">
+<div class="ad-ligne"><div><h2 id="titre-adequation">1. Adéquation à l'offre</h2><p class="carte-sous-titre">Chaque exigence de l'annonce, son statut et le commentaire de l'analyse.</p></div>${total ? `<div class="ad-points"><b>${total.points} / ${total.poids}</b>points</div>` : ""}</div>
+<div class="ad-bilan">${pluriel(prouvees, "exigence prouvée", "exigences prouvées")} sur ${comptees.length}</div>
+<div class="ad-barre" aria-hidden="true"><span class="ad-v" style="flex:${prouvees}"></span><span class="ad-o" style="flex:${partielles}"></span><span class="ad-r" style="flex:${manquantes}"></span></div>
+<div class="ad-filtres" role="group" aria-label="Filtrer les exigences">${filtres}</div>
 ${motsCles}
 </div>
-${visibles.length ? `<ul class="exigences">${visibles.map(e => {
-		const statut = STATUTS[e.statut];
-		const absents = e.motsClesAbsents?.length ? `<div class="mots-cles">${e.motsClesAbsents.map(mot => `<span class="mot absent">Absent : ${echapper(mot)}</span>`).join("")}</div>` : "";
-		return `<li><span class="statut statut-${e.statut}" title="${statut.libelle}">${icone(statut.icone)}</span>
-<div class="corps">
-<div class="titre"><strong>${echapper(e.libelle)}</strong><small>${statut.libelle} · ${CATEGORIES[e.categorie] ?? ""} · ${e.importance === "OBLIGATOIRE" ? "obligatoire" : "souhaitée"}</small></div>
-${e.commentaire ? `<p>${echapper(e.commentaire)}</p>` : ""}
-${e.citation ? `<blockquote>« ${echapper(e.citation)} »${e.source ? `<cite>Dans votre CV : ${echapper(e.source)}</cite>` : ""}</blockquote>` : ""}
-${absents}
-</div></li>`;
-	}).join("")}</ul>` : `<p class="vide-onglet">Aucune exigence dans cette catégorie.</p>`}
+${intitule ? `<div class="ad-groupe">Intitulé du poste</div>${intitule}` : ""}
+${groupes || `<p class="vide-onglet" style="padding-top:18px;border-top:1px solid #eef3fb">Aucune exigence dans cette catégorie.</p>`}
 </section>`;
+}
+
+// Les conseils « À compléter » de Mon CV (mêmes règles), avec le nom de leur rubrique. Vide tant que le CV n'est pas chargé.
+function conseilsQualite() {
+	if (!contenuCv) return [];
+	const nomsRubriques = { profil: "Résumé", disponibilite: "Disponibilité", Expériences: "Expérience" };
+	return evaluerCv(contenuCv).aCompleter.map(({ texte, champ, etape }) => {
+		const nomEtape = ETAPES[etape];
+		return { texte, rubrique: nomsRubriques[champ] ?? nomsRubriques[nomEtape] ?? nomEtape };
+	});
+}
+
+// Quand les conseils portent sur la copie : le score, lui, décrit encore le CV analysé jusqu'à la relance.
+function noteCopie(classe = "") {
+	return titreCopie ? `<p class="note-copie ${classe}">Conseils calculés sur votre copie « ${echapper(titreCopie)} ». Le score sera mis à jour après la relance.</p>` : "";
+}
+
+function partieQualite() {
+	if (!contenuCv) return "";
+	const conseils = conseilsQualite();
+	const liste = conseils.length
+		? conseils.map(({ texte, rubrique }) => {
+			return `<div class="ad-item ad-conseil">
+<div class="ad-conseil-entete"><span class="ad-tag">À compléter</span><strong>${echapper(rubrique)}</strong></div>
+<p class="ad-commentaire">${echapper(texte)}</p>
+</div>`;
+		}).join("")
+		: `<p class="ad-vide-liste">Votre CV suit tous les conseils de Mon CV.</p>`;
+	return `<section class="carte ad-partie" aria-labelledby="titre-qualite">
+<div class="ad-tete"><div><h2 id="titre-qualite">2. Qualité du CV</h2><p class="carte-sous-titre">Ces informations aident le recruteur à comprendre votre parcours, à repérer vos compétences et à savoir quand vous pouvez commencer.</p>${noteCopie()}</div></div>
+${liste}
+</section>`;
+}
+
+function analyseDetaillee() {
+	const adequation = sousTotal("adequation"), qualite = sousTotal("qualite");
+	const parts = adequation && qualite ? `<div class="ad-parts"><div class="ad-part">Adéquation<b>${adequation.points} / ${adequation.poids}</b></div><div class="ad-part">Qualité du CV<b>${qualite.points} / ${qualite.poids}</b></div><div class="ad-part total ${(NIVEAUX[rapport.niveau] ?? NIVEAUX.A_RETRAVAILLER).classe}">Score global<b>${rapport.score} / 100</b></div></div>` : "";
+	return `<section class="carte ad-global" aria-labelledby="titre-panneau"><div><h2 id="titre-panneau">Analyse détaillée</h2><p class="carte-sous-titre">D'abord ce que demande l'offre et ce que votre CV en montre, puis la qualité du CV lui-même.</p></div>${parts}</section>
+${partieAdequation()}
+${partieQualite()}`;
 }
 
 // ----- Lecture ATS -----
@@ -437,41 +702,59 @@ ${ats.competences.length ? `<div class="mots-cles">${ats.competences.map(c => `<
 </section>`;
 }
 
-// ----- Réécritures -----
-
-const avecMarqueurs = texte => echapper(texte).replaceAll("[nombre]", "<mark>[nombre]</mark>");
-
-function reecritures() {
-	const exigence = id => rapport.exigences.find(e => e.id === id);
-	const blocs = rapport.reecritures.map((r, i) => `<article class="reecriture">
-<div class="reecriture-tete"><strong>${echapper(r.section)}</strong>${r.exigences?.length ? `<div class="mots-cles">${r.exigences.map(t => `<span class="mot present">${echapper(t)}</span>`).join("")}</div>` : ""}</div>
-<div class="avant-apres"><div class="avant"><span>Avant</span>${echapper(r.avant)}</div><div class="apres"><span>Après</span>${avecMarqueurs(r.apres)}</div></div>
-${r.apres.includes("[nombre]") ? `<p><mark>[nombre]</mark> : remplacez par votre vrai chiffre, ou supprimez-le si vous ne le connaissez pas.</p>` : ""}
-<p>${echapper(r.raison)}</p>
-<div><button type="button" class="bouton" data-copier="${i}">Copier la nouvelle version</button></div>
-</article>`).join("");
-	const questions = rapport.questions.map(q => `<div class="questions"><h3>${echapper(q.exigence ?? exigence(q.exigenceId)?.libelle ?? "")}</h3>
-<p style="margin:0;font-size:14px;color:#5a3d00">Votre CV n'en parle pas. Si c'est vrai pour vous, répondez à ces questions dans votre CV plutôt que d'inventer :</p>
-<ul>${q.questions.map(texte => `<li>${echapper(texte)}</li>`).join("")}</ul></div>`).join("");
-	return `<section class="carte panneau" aria-labelledby="titre-panneau">
-<div class="panneau-tete"><div><h2 id="titre-panneau">Réécritures proposées</h2><p class="carte-sous-titre">Des phrases de votre CV reprises avec les termes de l'offre. Copiez celles qui sont vraies, puis collez-les dans votre CV.</p></div></div>
-<div class="panneau-corps reecritures">${blocs || `<p style="margin:0;font-size:15px;color:#4a5f86">Aucune réécriture proposée.</p>`}${questions}</div>
-</section>`;
-}
-
 // ----- Détail du score -----
 
 function detailScore() {
-	return `<section class="carte panneau" aria-labelledby="titre-panneau">
-<div class="panneau-tete"><div><h2 id="titre-panneau">D'où vient votre score de ${rapport.score}</h2><p class="carte-sous-titre">Six critères, chacun noté sur 100 puis pondéré. Le calcul est fait par l'application, pas par l'IA : il est toujours le même pour les mêmes réponses.</p></div></div>
-<ul class="criteres">${rapport.detailScore.map(c => `<li>
-<div class="ligne-critere"><div><strong>${echapper(c.libelle)}</strong><small>Poids ${c.poids} % · note ${c.note} / 100</small></div>
-<div class="barre" aria-hidden="true"><span style="width:${c.note}%"></span></div>
-<span class="points">${c.points} / ${c.poids} pts</span></div>
-${c.calcul?.length ? `<details><summary>Voir le calcul</summary><ul>${c.calcul.map(l => `<li>${echapper(l)}</li>`).join("")}</ul></details>` : ""}
-</li>`).join("")}</ul>
-<div class="reperes"><strong>Repères</strong><span><span class="pastille pret">75 et plus</span> prêt à envoyer</span><span><span class="pastille renforcer">50 à 74</span> à renforcer</span><span><span class="pastille retravailler">moins de 50</span> à retravailler</span></div>
-</section>`;
+	const criteres = rapport.detailScore.filter(c => c.poids > 0);
+	const pluriel = n => n > 1 ? "points" : "point";
+	// Les libellés du serveur sont au pluriel : « 1 partielle », « 1 absent » (mais « 1 repris »).
+	const accorder = (libelle, n) => n > 1 ? libelle : libelle.split(" ").map(mot => mot.length > 3 && mot.endsWith("s") && !mot.endsWith("is") ? mot.slice(0, -1) : mot).join(" ");
+	const pile = criteres.map((c, i) => `<span class="sc-c${i + 1}" style="width:${c.points}%"></span>`).join("");
+	const legende = criteres.map((c, i) => `<span><i class="sc-c${i + 1}"></i>${echapper(c.libelle)} <b>${c.points}</b> / ${c.poids}</span>`).join("");
+	const cartes = criteres.map(c => {
+		const segments = c.segments?.length
+			? c.segments.map(statut => `<span class="sc-${echapper(statut)}"></span>`).join("")
+			: `<span class="sc-PROUVEE" style="flex:${c.note}"></span>${c.note < 100 ? `<span class="sc-MANQUANTE" style="flex:${100 - c.note}"></span>` : ""}`;
+		const barre = c.objectif
+			? `<div class="sc-reglette" aria-hidden="true"><div class="sc-segments">${segments}</div><span class="sc-objectif" style="left:calc(${c.objectif}% - 1px)"></span></div>`
+			: `<div class="sc-segments" aria-hidden="true">${segments}</div>`;
+		const legendeCarte = c.legende?.length ? `<div class="sc-legende-c">${c.legende.map(l => `<span><i class="sc-${echapper(l.statut)}"></i><b>${l.nombre}</b> ${echapper(accorder(l.libelle.toLowerCase(), l.nombre))}</span>`).join("")}</div>` : "";
+		let detail = "";
+		if (c.code === "MOTS_CLES" && c.details?.length) {
+			detail = `<p class="sc-detail">Absents tels quels : ${c.details.map(t => `<b>${echapper(t)}</b>`).join(", ")}</p>`;
+		} else if (c.code === "ATS") {
+			detail = `<p class="sc-detail">${c.details?.length ? `${c.details.map(echapper).join(" · ")}. ` : "Aucun problème de lecture. "}Le détail est dans l'onglet « Lecture ATS ».</p>`;
+		} else if (c.code === "INTITULE" && c.details?.length) {
+			const mots = suffixe => c.details.filter(d => d.endsWith(suffixe)).map(d => `« ${echapper(d.slice(0, -suffixe.length))} »`);
+			const repris = mots(" (repris)"), absents = mots(" (absent)");
+			detail = `<p class="sc-detail">${repris.length ? `Repris : ${repris.join(", ")}` : ""}${repris.length && absents.length ? " · " : ""}${absents.length ? `absents : ${absents.join(", ")}` : ""}</p>`
+				+ (c.note < 100 ? `<p class="sc-conseil">Les recruteurs filtrent d'abord sur l'intitulé : reprenez ses mots dans le titre de votre CV, s'il vous correspond.</p>` : "");
+		}
+		const lignes = c.lignesCalcul?.length
+			? c.lignesCalcul.map(l => `<span>${echapper(l.libelle)}</span><span class="d">${echapper(l.nombre)}</span><span class="d">${echapper(l.coefficient)}</span><span class="r">${echapper(l.valeur)}</span>`).join("")
+				+ `<div class="tot"><span>${echapper(c.total ?? "")}</span><span>${c.note} / 100</span></div>`
+			: `<ul>${(c.calcul ?? []).map(l => `<li>${echapper(l)}</li>`).join("")}</ul>`;
+		return `<article class="carte sc-carte">
+<div class="sc-carte-tete"><div><h3>${echapper(c.libelle)}</h3><span>compte pour ${c.poids} % du score</span></div><div class="sc-note"><b>${c.note}</b><small> / 100</small></div></div>
+${barre}
+${legendeCarte}
+${detail}
+<div class="sc-pied"><details><summary><span class="sc-voir">Afficher le calcul</span><span class="sc-cacher">Masquer le calcul</span></summary>
+<div class="sc-calcul">${lignes}<div class="part"><span>Part dans le score : ${c.note} % × ${c.poids}</span><span>${c.points} ${pluriel(c.points)}</span></div></div></details>
+<span class="sc-contribution"><b>${c.points}</b> ${pluriel(c.points)} sur ${c.poids}</span></div>
+</article>`;
+	}).join("");
+	const date = rapport.dateCalcul ? ` Calcul du ${formatDate.format(new Date(rapport.dateCalcul))}.` : "";
+	return `<section class="sc-tete" aria-labelledby="titre-panneau"><h2 id="titre-panneau">Détail du score</h2>
+<p>Chaque critère est calculé par l'application, à partir de ce qui est écrit dans votre CV. L'IA lit l'offre une seule fois ; elle ne fixe pas la note. Même CV et même offre : toujours le même score.${date}</p></section>
+<section class="carte sc-bilan" aria-label="Composition du score">
+<div class="sc-ligne"><h3 class="sc-titre">Ce qui compose vos ${rapport.score} points</h3><span class="sc-total">${rapport.score} <small>sur 100</small></span></div>
+<div class="sc-pile" aria-hidden="true">${pile}</div>
+<div class="sc-legende">${legende}</div>
+<div class="sc-reperes"><span><span class="pastille pret">75 et plus</span> prêt à envoyer</span><span><span class="pastille renforcer">50 à 74</span> à renforcer</span><span><span class="pastille retravailler">moins de 50</span> à retravailler</span></div>
+</section>
+<div class="sc-grille">${cartes}</div>
+<p class="sc-note-bas"><b>Pourquoi le score ne bouge plus au hasard :</b> la liste des exigences de l'offre est créée une seule fois puis réutilisée à chaque analyse de la même offre. Chaque niveau (prouvée, partielle, listée, manquante) est déterminé par la recherche des termes dans votre CV. Ajouter une compétence demandée ne peut que faire monter la note.</p>`;
 }
 
 // ----- Affichage et événements -----
@@ -491,6 +774,13 @@ function afficherPanneau() {
 }
 
 window.addEventListener("hashchange", () => { if (rapport) afficherPanneau(); });
+document.addEventListener("click", evenement => { if (!evenement.target.closest(".adapter-ia")) fermerMenuAdapter(); });
+document.addEventListener("keydown", evenement => {
+	if (evenement.key === "Escape" && $(".menu-adapter") && !$(".menu-adapter").hidden) {
+		fermerMenuAdapter();
+		$("[data-menu-adapter]").focus();
+	}
+});
 
 page.addEventListener("change", evenement => {
 	const caseAction = evenement.target.closest("[data-action-faite]");
@@ -504,22 +794,29 @@ page.addEventListener("change", evenement => {
 });
 
 page.addEventListener("click", async evenement => {
+	const menuAdapter = evenement.target.closest("[data-menu-adapter]");
+	if (menuAdapter) {
+		const ouvrir = menuAdapter.getAttribute("aria-expanded") !== "true";
+		menuAdapter.setAttribute("aria-expanded", String(ouvrir));
+		$(".menu-adapter").hidden = !ouvrir;
+		if (ouvrir) $(".menu-adapter button").focus();
+		return;
+	}
+	const adapter = evenement.target.closest("[data-adapter]");
+	if (adapter) {
+		window.location.assign(`creer-cv.html?id=${encodeURIComponent(cvAdapte())}&rapport=${encodeURIComponent(rapport.id)}&ia=${adapter.dataset.adapter}`);
+		return;
+	}
+	fermerMenuAdapter();
+	if (evenement.target.closest("[data-voir-offre]")) {
+		ouvrirOffre();
+		return;
+	}
 	const filtre = evenement.target.closest("[data-filtre]");
 	if (filtre) {
 		filtreExigences = filtre.dataset.filtre;
 		afficherPanneau();
 		$(`[data-filtre="${filtreExigences}"]`).focus();
-		return;
-	}
-	const copie = evenement.target.closest("[data-copier]");
-	if (copie) {
-		const texte = rapport.reecritures[Number(copie.dataset.copier)].apres;
-		try {
-			await navigator.clipboard.writeText(texte);
-			notifier("Nouvelle version copiée.");
-		} catch {
-			notifier("La copie n'a pas fonctionné : sélectionnez le texte à la main.");
-		}
 		return;
 	}
 	if (evenement.target.closest("[data-relancer]")) {
@@ -562,11 +859,23 @@ function suivreRelance() {
 	return { terminer: () => { clearInterval(minuteur); afficher(100); }, arreter: () => clearInterval(minuteur) };
 }
 
+// Revenu d'une copie (« ?cvRelance=ID ») : c'est la copie qu'on adapte, pas le CV d'origine.
+function cvAdapte() {
+	return cvRelance ?? rapport.cv.id;
+}
+
+function boutonRelance(classe) {
+	const cvId = cvRelance ?? rapport.cv.id;
+	const libelle = cvId !== rapport.cv.id ? "Relancer l'analyse avec la copie" : "Relancer l'analyse";
+	return `<button type="button" class="${classe}" data-relancer${cvId ? "" : ` disabled title="Le CV analysé a été supprimé."`}>${libelle}</button>`;
+}
+
 async function relancer() {
 	$("[data-fenetre]").hidden = false;
 	const suivi = suivreRelance();
 	try {
-		const nouveau = await creerAnalyse(demandeDeRelance(rapport));
+		const demande = demandeDeRelance(rapport);
+		const nouveau = await creerAnalyse({ ...demande, cvId: cvRelance ?? demande.cvId });
 		suivi.terminer();
 		window.location.assign(`rapport-analyse.html?id=${encodeURIComponent(nouveau.id)}`);
 	} catch (probleme) {
@@ -576,15 +885,33 @@ async function relancer() {
 	}
 }
 
+function chargerCvAdapte() {
+	if (!cvAdapte()) return;
+	lireCv(cvAdapte()).then(cv => {
+		contenuCv = cv.contenu;
+		titreCopie = cvAdapte() !== rapport.cv.id ? cv.titre : null;
+		if (["analyse", "ensemble"].includes(ongletCourant())) afficherPanneau();
+	}).catch(probleme => {
+		// Copie supprimée entre-temps : le rapport revient au CV analysé. Sinon, il reste consultable sans le CV.
+		if (probleme.statut !== 404 || cvRelance === null || cvRelance === rapport.cv.id) return;
+		oublierCopie(rapport.id);
+		cvRelance = null;
+		afficher();
+		chargerCvAdapte();
+	});
+}
+
 async function demarrer() {
-	const id = new URLSearchParams(window.location.search).get("id");
+	const id = parametres.get("id");
 	try {
 		if (!id) throw Object.assign(new Error(), { statut: 404 });
 		rapport = await lireAnalyse(id);
+		// Revenu par le menu ou par « précédent » après « Garder cette version » : le navigateur a retenu la copie.
+		if (cvRelance === null && copieRetenue(rapport.id) !== rapport.cv.id) cvRelance = copieRetenue(rapport.id);
 		afficher();
+		chargerCvAdapte();
 		// Retour de l'éditeur avec « Relancer l'analyse » : on relance tout de suite, une seule fois.
-		const parametres = new URLSearchParams(window.location.search);
-		if (parametres.get("relancer") === "1" && rapport.cv.id) {
+		if (parametres.get("relancer") === "1" && (cvRelance ?? rapport.cv.id)) {
 			parametres.delete("relancer");
 			history.replaceState(null, "", `${window.location.pathname}?${parametres}`);
 			await relancer();

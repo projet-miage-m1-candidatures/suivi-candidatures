@@ -1,5 +1,6 @@
 // Import d'un CV existant, dans une fenêtre dédiée : choisir le fichier, le voir, puis lancer l'analyse par l'IA.
-// Partagé par « Mes CV » et « Créer un CV ». L'import crée toujours un NOUVEAU CV, enregistré comme brouillon :
+// Partagé par « Mes CV » et « Créer un CV » (« Analyser un CV » n'utilise que importerFichier, sans la fenêtre).
+// L'import crée toujours un NOUVEAU CV, enregistré comme brouillon :
 // un CV existant n'est jamais remplacé.
 import { nouveauCv, creerCv, importerCv } from "./cv-api.js";
 
@@ -14,7 +15,7 @@ const ICONE_COCHE = `<svg aria-hidden="true" viewBox="0 0 16 16" width="12" heig
 
 const ETAPES_ANALYSE = ["Lecture du fichier", "Analyse par l'intelligence artificielle", "Création du brouillon"];
 
-function erreurFichier(fichier) {
+export function erreurFichier(fichier) {
 	if (!FORMATS.test(fichier.name)) return "Ce format n'est pas accepté. Choisissez un PDF, un Word (DOCX), un fichier texte (TXT) ou une image (PNG, JPG).";
 	if (fichier.size > TAILLE_MAX) return "Le fichier dépasse 10 Mo.";
 	if (fichier.size === 0) return "Le fichier est vide.";
@@ -32,6 +33,21 @@ function echapper(texte) {
 function titreImporte(contenu, fichier) {
 	const titre = contenu.identite?.titre?.trim() || fichier.name.replace(/\.[^.]+$/, "").trim() || "CV importé";
 	return titre.slice(0, 120);
+}
+
+// Lit le fichier avec l'IA, puis l'enregistre comme nouveau CV (brouillon). Renvoie le CV créé, ou null si le
+// prénom ou le nom est introuvable : le CV attend alors dans « Créer un CV » (?importe=a-completer).
+export async function importerFichier(fichier) {
+	const resultat = await importerCv(fichier);
+	const cv = { ...nouveauCv(), titre: titreImporte(resultat.contenu, fichier), langue: resultat.langue === "EN" ? "EN" : "FR", contenu: resultat.contenu };
+	try {
+		return await creerCv(cv);
+	} catch (refus) {
+		const identiteManquante = !cv.contenu?.identite?.prenom?.trim() || !cv.contenu?.identite?.nom?.trim();
+		if (refus.statut !== 400 || !identiteManquante) throw refus;
+		sessionStorage.setItem(CLE_A_COMPLETER, JSON.stringify(cv));
+		return null;
+	}
 }
 
 // Récupère (une seule fois) un CV importé qui attend son prénom ou son nom.
@@ -200,22 +216,12 @@ ${apercu ? `<div class="apercu-fichier">${apercu}</div>` : ""}`;
 		vue("analyse");
 		const afficher = lancerProgression();
 		try {
-			const resultat = await importerCv(fichier);
-			const cv = { ...nouveauCv(), titre: titreImporte(resultat.contenu, fichier), langue: resultat.langue === "EN" ? "EN" : "FR", contenu: resultat.contenu };
-			try {
-				const cree = await creerCv(cv);
-				clearInterval(etat.minuteur);
-				afficher(100);
-				window.location.assign(`creer-cv.html?id=${encodeURIComponent(cree.id)}&etape=verification&importe=1`);
-			} catch (refus) {
-				const identiteManquante = !cv.contenu?.identite?.prenom?.trim() || !cv.contenu?.identite?.nom?.trim();
-				if (refus.statut !== 400 || !identiteManquante) throw refus;
-				// Prénom ou nom introuvable dans le fichier : le candidat les ajoute, puis le CV s'enregistre.
-				sessionStorage.setItem(CLE_A_COMPLETER, JSON.stringify(cv));
-				clearInterval(etat.minuteur);
-				afficher(100);
-				window.location.assign("creer-cv.html?importe=a-completer");
-			}
+			const cree = await importerFichier(fichier);
+			clearInterval(etat.minuteur);
+			afficher(100);
+			// Sans CV créé (prénom ou nom introuvable), le candidat les ajoute, puis le CV s'enregistre.
+			window.location.assign(cree ? `creer-cv.html?id=${encodeURIComponent(cree.id)}&etape=verification&importe=1`
+				: "creer-cv.html?importe=a-completer");
 		} catch (echec) {
 			clearInterval(etat.minuteur);
 			etat.enCours = false;
