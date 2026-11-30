@@ -24,7 +24,8 @@ final class PromptAmeliorationsCv {
 			« soutenir la visibilité », « mise en valeur », « périmètre de », ni d'autre formule creuse qui ne dit rien de
 			précis. N'emploie pas deux fois le même mot-clé ou la même tournure dans une même expérience.
 			Interdit : inventer. Aucun fait, outil, mission, entreprise, diplôme, niveau, responsabilité, résultat chiffré ni
-			nombre absent du CV.
+			nombre absent du CV. Jamais de durée en années (« 7 ans d'expérience », « 9 years of experience ») : tu ne
+			connais pas la date du jour ; date l'expérience par son année de début.
 			N'écris jamais [nombre] ni aucun nombre nouveau ; garde les nombres existants avec leur unité. Ne remplis aucun
 			champ vide, sauf les deux cas prévus ci-dessous (résumé et description d'expérience).
 			Écris dans la langue indiquée par « langue » ("FR" ou "EN"), dans un registre professionnel, sans Markdown ni
@@ -33,9 +34,10 @@ final class PromptAmeliorationsCv {
 
 			Règles par champ (« chemin » relatif à « contenu », indices à partir de 0) :
 			- identite.titre : intitulé de métier court, comme dans une offre ; garde stage, alternance et spécialité.
-			- profil : deux ou trois phrases : qui est le candidat (métier, années d'expérience comptées depuis le début de
-			  la première expérience, stages et alternances compris), deux ou
-			  trois atouts prouvés par le CV, ce qu'il cherche s'il l'a écrit. Garde le « je » ou la phrase sans sujet.
+			- profil : deux ou trois phrases : qui est le candidat (métier, expérience datée par l'année de début de la
+			  première expérience dans le même domaine que le poste visé, stages et alternances compris : « Chargée de
+			  communication, j'évolue dans la communication depuis 2019 », jamais un nombre d'années ; en reconversion,
+			  seulement le nouveau métier), deux ou trois atouts prouvés par le CV, ce qu'il cherche s'il l'a écrit. Garde le « je » ou la phrase sans sujet.
 			  S'il est vide et que le CV contient au moins une expérience ou une formation, rédige-le à partir du poste visé,
 			  des expériences, de la formation et des compétences.
 			- competences.N.groupe : libellé court et exact.
@@ -118,8 +120,15 @@ final class PromptAmeliorationsCv {
 			  « Clients : [nombre] »).
 			- [nombre] n'apparaît que dans une réalisation (deux au plus) ou dans la description d'un projet (un au plus). Le
 			  poste visé, le résumé et les autres descriptions n'en contiennent jamais : ils ne citent que des chiffres déjà
-			  présents ou déduits du CV (années d'expérience calculées avec les dates).
+			  présents ou déduits du CV.
 			- N'utilise jamais [nombre] pour une date, un niveau de langue ou un nom propre.
+
+			Datation de l'expérience (résumé) : date le domaine, pas le titre, par l'année de début de la première expérience
+			dans le même domaine que le poste visé, stages et alternances compris. Écris par exemple « Chargée de communication,
+			j'évolue dans la communication depuis 2019 », et non « Chargée de communication depuis 2019 » si ce titre n'était
+			pas encore le sien en 2019. Ne répète pas le nom du domaine. Jamais de nombre d'années.
+			En reconversion, ne date que le nouveau métier et cite l'ancien sans durée (« après une première carrière dans la
+			restauration »).
 			""";
 
 	private static final String RELECTURE = """
@@ -129,6 +138,8 @@ final class PromptAmeliorationsCv {
 			vagues ou sans le chiffre clé qui leur manque, 3) termes du métier et clarté, 4) orthographe et casse. Un champ
 			déjà bon n'est pas renvoyé. Une réalisation qui ne commence pas par un verbe d'action ou qui reste vague
 			(« aide sur les réseaux sociaux ») reçoit toujours une proposition, même si une question en précise ensuite l'objet.
+			De même, un intitulé écrit tout en minuscules (certification, diplôme, établissement, organisme, langue) reçoit
+			toujours une proposition qui corrige au moins la casse (« data engineer python » → « Data Engineer Python »).
 
 			Conseils : ce sont des questions sur ce que seul le candidat sait et qui rendrait le CV nettement meilleur.
 			Chaque conseil est UNE question courte et précise (25 mots au plus), sans explication, dans la langue du CV (en
@@ -281,9 +292,8 @@ final class PromptAmeliorationsCv {
 				"""),
 		RESUME(Section.PROFIL, "profil", """
 				profil (Résumé) : deux ou trois phrases qui répondent à « pourquoi vous rencontrer ? » : qui est le candidat
-				  (métier, expérience datée par l'année de début de la première expérience, stages et alternances
-				  compris, par exemple « depuis 2017 », jamais par un nombre d'années, spécialité), ce qu'il apporte (deux ou trois compétences prouvées
-				  dans le CV), ce qu'il cherche s'il l'a écrit. Garde le point de vue du texte d'origine (« je » ou phrase sans
+				  (métier, spécialité, expérience datée selon la règle de datation), ce qu'il apporte (deux ou trois
+				  compétences prouvées dans le CV), ce qu'il cherche s'il l'a écrit. Garde le point de vue du texte d'origine (« je » ou phrase sans
 				  sujet). Champ vide : rédige-le uniquement à partir des faits du CV.
 				"""),
 		THEME_COMPETENCES(Section.COMPETENCES, "competences\\.\\d+\\.groupe", """
