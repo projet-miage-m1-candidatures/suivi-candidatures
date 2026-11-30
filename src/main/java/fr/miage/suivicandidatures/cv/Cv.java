@@ -68,6 +68,14 @@ public class Cv {
 	@Column(name = "date_amelioration_ia")
 	private Instant dateAmeliorationIa;
 
+	/** Candidature pour laquelle ce CV est une copie adaptée ; null pour un CV ordinaire. */
+	@Column(name = "candidature_id", updatable = false)
+	private Long candidatureId;
+
+	/** CV de base dont la copie adaptée est issue ; null s'il a été supprimé. */
+	@Column(name = "cv_origine_id", updatable = false)
+	private Long cvOrigineId;
+
 	protected Cv() {
 	}
 
@@ -80,6 +88,14 @@ public class Cv {
 		this.dateCreation = maintenant;
 		this.dateAmeliorationIa = dateAmeliorationIa;
 		modifier(demande, maintenant);
+	}
+
+	/** Copie adaptée à une candidature, faite à partir d'un CV de base. */
+	static Cv adaptePour(Long candidatureId, Cv origine, DemandeCv copie, Instant maintenant) {
+		Cv cv = new Cv(origine.utilisateurId, copie, maintenant, origine.dateAmeliorationIa);
+		cv.candidatureId = candidatureId;
+		cv.cvOrigineId = origine.id;
+		return cv;
 	}
 
 	void modifier(DemandeCv demande, Instant maintenant) {
@@ -143,5 +159,13 @@ public class Cv {
 
 	Instant getDateAmeliorationIa() {
 		return dateAmeliorationIa;
+	}
+
+	Long getCandidatureId() {
+		return candidatureId;
+	}
+
+	Long getCvOrigineId() {
+		return cvOrigineId;
 	}
 }

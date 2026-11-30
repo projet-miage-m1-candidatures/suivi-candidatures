@@ -164,24 +164,29 @@ export function nomComplet(identite) {
 	return [identite.prenom, identite.nom].map(v => (v ?? "").trim()).filter(Boolean).join(" ");
 }
 
-function rendreContenu(cv, marques) {
+function rendreContenu(cv, marques, editable = false) {
 	const c = normaliserContenu(cv.contenu);
 	const id = c.identite;
 	const langue = cv.langue === "EN" ? "EN" : "FR";
 	const t = TEXTES[langue];
 	const section = (titre, corps) => corps ? `<section class="cv-section"><h2><span>${titre}</span></h2><div class="cv-corps">${corps}</div></section>` : "";
+	// Modifiable (atelier) : chaque texte devient un champ repéré par son chemin dans le contenu.
 	const champ = (chemin, valeur) => {
 		const texte = echapper(valeur);
 		const classe = marques?.get(chemin);
+		if (editable) {
+			return `<span class="cv-champ${classe ? ` ${echapper(classe)}` : ""}" data-chemin="${chemin}" contenteditable="plaintext-only" spellcheck="true">${texte}</span>`;
+		}
 		return classe ? `<mark class="${echapper(classe)}">${texte}</mark>` : texte;
 	};
-	const textesRenseignes = (liste, chemin) => liste.flatMap((texte, index) => rempli(texte) ? [champ(`${chemin}.${index}`, texte)] : []);
+	// Une ligne vide reste affichée dans l'atelier : c'est là qu'on écrit une nouvelle puce.
+	const textesRenseignes = (liste, chemin) => liste.flatMap((texte, index) => rempli(texte) || editable ? [champ(`${chemin}.${index}`, texte)] : []);
 	const puces = (liste, chemin) => {
 		const lignes = textesRenseignes(liste.map(texte => String(texte).trim()), chemin);
 		return lignes.length ? `<ul>${lignes.map(l => `<li>${l}</li>`).join("")}</ul>` : "";
 	};
 	const date = texte => texte ? `<span class="cv-date">${echapper(texte)}</span>` : "";
-	const lien = (texte, url) => url ? `<a href="${echapper(url)}" target="_blank" rel="noopener">${texte}</a>` : texte;
+	const lien = (texte, url) => url && !editable ? `<a href="${echapper(url)}" target="_blank" rel="noopener">${texte}</a>` : texte;
 	const description = (chemin, texte) => rempli(texte) ? `<p class="cv-description">${champ(`${chemin}.description`, texte)}</p>` : "";
 
 	const contact = [
@@ -200,7 +205,7 @@ function rendreContenu(cv, marques) {
 	// Les chemins conservent l'indice du formulaire même si l'aperçu masque ou réordonne des entrées.
 	const experiences = trierChronologiquement(bilanEntrees(c, "experiences").visibles).map(e => {
 		const chemin = `experiences.${c.experiences.indexOf(e)}`;
-		return `<div class="cv-item"><p>${date(periode(e, langue, true))}<strong>${echapper(e.poste)}</strong>${rempli(e.entreprise) ? " · " + echapper(e.entreprise) : ""}${rempli(e.lieu) ? `<span class="cv-sous"> · ${echapper(e.lieu)}</span>` : ""}</p>${description(chemin, e.description)}${puces(e.realisations, `${chemin}.realisations`)}</div>`;
+		return `<div class="cv-item"><p>${date(periode(e, langue, true))}<strong>${champ(`${chemin}.poste`, e.poste)}</strong>${rempli(e.entreprise) ? " · " + champ(`${chemin}.entreprise`, e.entreprise) : ""}${rempli(e.lieu) ? `<span class="cv-sous"> · ${champ(`${chemin}.lieu`, e.lieu)}</span>` : ""}</p>${description(chemin, e.description)}${puces(e.realisations, `${chemin}.realisations`)}</div>`;
 	}).join("");
 	const formations = trierChronologiquement(bilanEntrees(c, "formations").visibles).map(f => {
 		const chemin = `formations.${c.formations.indexOf(f)}`;
@@ -263,7 +268,7 @@ export function reglages(cv) {
 }
 
 // Remplit un élément <article> avec le CV, dans son modèle, sa couleur, sa police, sa taille et son interligne.
-export function afficherCv(article, cv, marques) {
+export function afficherCv(article, cv, marques, { editable = false } = {}) {
 	const r = reglages(cv);
 	const taille = r.taille === "NORMALE" ? "" : ` taille-${r.taille.toLowerCase()}`;
 	const interligne = r.interligne === "NORMAL" ? "" : ` interligne-${r.interligne.toLowerCase()}`;
@@ -272,7 +277,7 @@ export function afficherCv(article, cv, marques) {
 	article.style.setProperty("--cv-titres", COULEURS[r.couleur].titres);
 	article.style.setProperty("--cv-texte", COULEURS[r.couleur].texte);
 	article.lang = cv.langue === "EN" ? "en" : "fr";
-	article.innerHTML = rendreContenu({ ...cv, modele: r.modele }, marques);
+	article.innerHTML = rendreContenu({ ...cv, modele: r.modele }, marques, editable);
 }
 
 // Étapes du formulaire, dans l'ordre des sections du CV (indices utilisés par evaluerCv et sectionRemplie).

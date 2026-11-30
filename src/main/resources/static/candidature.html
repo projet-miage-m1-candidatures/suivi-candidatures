@@ -400,6 +400,8 @@ function afficherDocuments() {
 	const elements = [haut, etat];
 
 	const rapportUrl = `rapport-analyse.html?id=${encodeURIComponent(derniere.id)}`;
+	// L'atelier modifie une copie du CV propre à cette candidature : le CV de base ne change pas.
+	const atelier = `atelier-cv.html?candidature=${encodeURIComponent(c.id)}`;
 	if (cvAnalyse) {
 		// CV retouché après l'analyse : le score affiché n'est plus à jour.
 		if (cvAnalyse.dateModification && new Date(cvAnalyse.dateModification) > new Date(derniere.dateCreation)) {
@@ -408,8 +410,8 @@ function afficherDocuments() {
 				lien("Relancer l'analyse", `${rapportUrl}&relancer=1`, "bouton petit"));
 			elements.push(alerte);
 		}
-		boutons.append(lien("Voir le rapport", rapportUrl, "bouton sombre petit"),
-			lien("Modifier", `creer-cv.html?id=${encodeURIComponent(cvAnalyse.id)}&candidature=${encodeURIComponent(c.id)}`, "bouton petit"),
+		boutons.append(lien("Adapter à l'offre", atelier, "bouton sombre petit"),
+			lien("Voir le rapport", rapportUrl, "bouton petit"),
 			lien("PDF", `/api/v1/cv/${encodeURIComponent(cvAnalyse.id)}/pdf`, "bouton petit"));
 	} else {
 		elements.push(creer("p", "alerte", "Le CV analysé a été supprimé. Le rapport reste consultable."));

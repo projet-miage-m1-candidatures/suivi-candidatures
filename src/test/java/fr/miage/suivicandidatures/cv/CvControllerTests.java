@@ -1059,7 +1059,7 @@ class CvControllerTests {
 		long id = cv.path("id").asLong();
 		assertThat(id).isPositive();
 		assertThat(creation.headers().firstValue("Location")).contains(API_CV + "/" + id);
-		assertThat(cv.size()).isEqualTo(12);
+		assertThat(cv.size()).isEqualTo(14);
 		assertThat(cv.path("titre").asString()).isEqualTo(demande.titre());
 		assertThat(cv.path("langue").asString()).isEqualTo("FR");
 		assertThat(cv.path("modele").asString()).isEqualTo("MODERNE");

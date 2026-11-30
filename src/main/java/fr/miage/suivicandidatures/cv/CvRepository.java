@@ -13,6 +13,8 @@ interface CvRepository extends JpaRepository<Cv, Long> {
 
 	Optional<Cv> findByIdAndUtilisateurId(Long id, Long utilisateurId);
 
+	Optional<Cv> findByCandidatureIdAndUtilisateurId(Long candidatureId, Long utilisateurId);
+
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	Optional<Cv> findForUpdateByIdAndUtilisateurId(Long id, Long utilisateurId);
 }
