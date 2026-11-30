@@ -188,3 +188,17 @@ test("une fin mémorisée est ignorée quand la période est en cours", () => {
 	assert.equal(periode({ debut: "2023", fin: "2024", enCours: true }), "2023 – aujourd'hui");
 	assert.equal(periode({ debut: "", fin: "2024", enCours: false }), "2024");
 });
+
+test("un projet affiche sa période comme une formation, et un ancien projet sans dates reste valide", () => {
+	const article = { style: { setProperty() {} } };
+	afficherCv(article, { contenu: { projets: [
+		{ titre: "Pipeline YouTube", debut: "2025-05", fin: "2025-06" },
+		{ titre: "Site perso", debut: "2024", enCours: true },
+		{ titre: "Ancien projet" },
+	] } });
+	assert.ok(article.innerHTML.includes('<span class="cv-date">mai 2025 – juin 2025</span><strong>Pipeline YouTube</strong>'));
+	assert.ok(article.innerHTML.includes('<span class="cv-date">2024 – aujourd&#39;hui</span><strong>Site perso</strong>'));
+	assert.ok(article.innerHTML.includes("<p><strong>Ancien projet</strong></p>"));
+	assert.deepEqual(normaliserContenu({ projets: [{ titre: "Ancien projet" }] }).projets[0],
+		{ titre: "Ancien projet", lien: "", debut: "", fin: "", enCours: false, description: "" });
+});

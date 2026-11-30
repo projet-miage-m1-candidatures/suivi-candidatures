@@ -97,7 +97,7 @@ export function normaliserContenu(contenu = {}) {
 		centresInteret: liste("centresInteret"),
 		experiences: liste("experiences").map(e => ({ poste: "", entreprise: "", lieu: "", debut: "", fin: "", enCours: false, description: "", ...e, realisations: Array.isArray(e.realisations) ? e.realisations : [] })),
 		formations: liste("formations").map(({ ecole, ...f }) => ({ diplome: "", etablissement: ecole ?? "", mention: "", debut: "", fin: "", enCours: false, description: "", ...f })),
-		projets: liste("projets").map(p => ({ titre: "", lien: "", description: "", ...p })),
+		projets: liste("projets").map(p => ({ titre: "", lien: "", debut: "", fin: "", enCours: false, description: "", ...p })),
 		langues: liste("langues").map(l => ({ langue: "", niveau: "", ...l })),
 		certifications: liste("certifications").map(c => ({ nom: "", organisme: "", date: "", lien: "", ...c })),
 		disponibilite: { immediate: false, date: "", ...(contenu.disponibilite ?? {}) },
@@ -208,7 +208,7 @@ function rendreContenu(cv, marques) {
 	}).join("");
 	const projets = bilanEntrees(c, "projets").visibles.map(p => {
 		const chemin = `projets.${c.projets.indexOf(p)}`;
-		return `<div class="cv-item"><p><strong>${lien(champ(`${chemin}.titre`, p.titre), adresseWeb(p.lien))}</strong></p>${description(chemin, p.description)}</div>`;
+		return `<div class="cv-item"><p>${date(periode(p, langue))}<strong>${lien(champ(`${chemin}.titre`, p.titre), adresseWeb(p.lien))}</strong></p>${description(chemin, p.description)}</div>`;
 	}).join("");
 	const savoirEtre = textesRenseignes(c.savoirEtre, "savoirEtre");
 	const competences = bilanEntrees(c, "competences").visibles.map(g => {

@@ -1332,6 +1332,7 @@ class CvControllerTests {
 		premiereExperience.put("poste", "Stagiaire data").put("debut", "04/2026").put("fin", "Été 2026");
 		experiences.add(premiereExperience.deepCopy().put("poste", "").put("debut", "").put("fin", "2026-13"));
 		((ObjectNode) contenu.path("formations").path(0)).put("debut", "Septembre");
+		((ObjectNode) contenu.path("projets").path(0)).put("debut", "mai 2025");
 		((ObjectNode) contenu.path("certifications").path(0)).put("date", "2026-05-01");
 		((ObjectNode) contenu.path("disponibilite")).put("date", "2026-02-30");
 		String detail = probleme(candidat.envoyerCv("POST", "", demande), 400);
@@ -1340,6 +1341,7 @@ class CvControllerTests {
 				"Expérience \"Stagiaire data\" : la date de fin \"Été 2026\" n'est pas valide. Choisissez un mois et une année.",
 				"Expérience n°2 : la date de fin \"2026-13\" n'est pas valide. Choisissez un mois et une année.",
 				"Formation \"Master MIAGE\" : la date de début \"Septembre\" n'est pas valide. Choisissez un mois et une année.",
+				"Projet \"Entrepôt de données\" : la date de début \"mai 2025\" n'est pas valide. Choisissez un mois et une année.",
 				"Certification \"SQL\" : la date \"2026-05-01\" n'est pas valide. Choisissez un mois et une année.",
 				"La date de disponibilité doit être une date valide au format AAAA-MM-JJ.");
 		assertThat(listerCv(candidat)).isEmpty();
@@ -1355,6 +1357,8 @@ class CvControllerTests {
 		JsonNode contenu = demande.path("contenu");
 		ObjectNode experience = (ObjectNode) contenu.path("experiences").path(0);
 		ObjectNode formation = (ObjectNode) contenu.path("formations").path(0);
+		ObjectNode projet = (ObjectNode) contenu.path("projets").path(0);
+		projet.put("debut", "2025-06").put("fin", "2025-05").put("enCours", false);
 		YearMonth courant = YearMonth.now(ZoneId.of("Europe/Paris"));
 		formation.put("debut", courant.plusMonths(1).toString()).put("fin", courant.plusYears(1).toString());
 		experience.put("debut", "2025-12").put("fin", "2025-11").put("enCours", false);
@@ -1364,11 +1368,16 @@ class CvControllerTests {
 
 		formation.put("debut", courant.toString());
 		experience.put("fin", "2025"); // Une année seule peut couvrir le mois de début.
+		projet.put("fin", "2025-06");
 		JsonNode original = creerCv(candidat, demande);
 		long id = original.path("id").asLong();
 		formation.put("fin", courant.minusMonths(1).toString());
 		assertThat(probleme(candidat.envoyerCv("PUT", "/" + id, demande), 400)).contains(DatesCv.MESSAGE_ORDRE);
 		assertThat(lireCv(candidat, id)).isEqualTo(original);
+
+		formation.put("fin", courant.plusYears(1).toString());
+		projet.put("fin", "2025-05");
+		assertThat(probleme(candidat.envoyerCv("PUT", "/" + id, demande), 400)).isEqualTo(DatesCv.MESSAGE_ORDRE);
 	}
 
 	@Test
@@ -1475,7 +1484,7 @@ class CvControllerTests {
 						"Maintenir les pipelines de données.",
 						List.of("Réduit les durées de 40 %", "Automatisé le chargement"))),
 				List.of(new ContenuCv.Formation("Master MIAGE", "Paris Nanterre", "Bien", "2026", "2027", false, "")),
-				List.of(new ContenuCv.Projet("Entrepôt de données", "example.test/projet", "Prototype")),
+				List.of(new ContenuCv.Projet("Entrepôt de données", "example.test/projet", "2025", "", true, "Prototype")),
 				List.of(new ContenuCv.Langue("Anglais", "C1")),
 				List.of(new ContenuCv.Certification("SQL", "Exemple", "2026-05", "https://example.test/certification")),
 				new ContenuCv.Disponibilite(false, "2026-12-01"));

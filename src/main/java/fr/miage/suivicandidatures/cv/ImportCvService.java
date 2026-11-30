@@ -22,8 +22,8 @@ class ImportCvService {
 			Réponds uniquement en JSON selon la structure ci-dessous, sans ajouter de champ ni inventer d'information.
 			Choisis "FR" ou "EN" selon la langue du CV. Laisse les textes absents à "", les listes absentes à []
 			et les indicateurs absents à false. Les objets dans les listes ci-dessous décrivent les éléments attendus.
-			Utilise AAAA ou AAAA-MM pour les périodes et les certifications. Pour un poste actuel, indique
-			"enCours": true et laisse sa date de fin vide.
+			Utilise AAAA ou AAAA-MM pour les périodes et les certifications. Pour un poste ou un projet actuel,
+			indique "enCours": true et laisse sa date de fin vide.
 			Pour la disponibilité, utilise AAAA-MM-JJ. Si seuls le mois et l'année sont donnés,
 			prends le premier jour du mois (dès septembre 2026 → 2026-09-01).
 			Pour une disponibilité immédiate, indique "immediate": true et laisse la date vide.
@@ -41,7 +41,7 @@ class ImportCvService {
 			                     "description":"","realisations":[""]}],
 			    "formations": [{"diplome":"","etablissement":"","mention":"","debut":"","fin":"","enCours":false,
 			                    "description":""}],
-			    "projets": [{"titre":"","lien":"","description":""}],
+			    "projets": [{"titre":"","lien":"","debut":"","fin":"","enCours":false,"description":""}],
 			    "langues": [{"langue":"","niveau":""}],
 			    "certifications": [{"nom":"","organisme":"","date":"","lien":""}],
 			    "disponibilite": {"immediate":false,"date":""}

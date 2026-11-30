@@ -61,7 +61,8 @@ class CvHtml {
 						.filter(r -> !r.isEmpty()).toList()))
 				.toList());
 		contexte.setVariable("projets", contenu.projets().stream().filter(p -> renseigne(p.titre()))
-				.map(p -> new Projet(p.titre(), adresseWeb(p.lien()), siRenseigne(p.description()))).toList());
+				.map(p -> new Projet(p.titre(), adresseWeb(p.lien()), periode(p.debut(), p.fin(), p.enCours(), false, anglais),
+						siRenseigne(p.description()))).toList());
 		contexte.setVariable("formations", contenu.formations().stream().filter(f -> renseigne(f.diplome()))
 				.sorted(Comparator.comparing((ContenuCv.Formation f) -> DatesCv.cleChronologique(f.debut(), f.fin())).reversed())
 				.map(f -> new Formation(f.diplome(), siRenseigne(f.etablissement()), siRenseigne(f.mention()),
@@ -145,7 +146,7 @@ class CvHtml {
 	record Formation(String diplome, String etablissement, String mention, String periode, String description) {
 	}
 
-	record Projet(String titre, String url, String description) {
+	record Projet(String titre, String url, String periode, String description) {
 	}
 
 	record Certification(String nom, String organisme, String date, String url) {

@@ -91,8 +91,23 @@ record ContenuCv(
 		}
 	}
 
+	// Dates facultatives : un projet enregistré avant leur ajout n'en a pas (ni « enCours »), il reste lisible.
 	record Projet(@Size(max = 160) String titre, @Size(max = 500) String lien,
+			@Pattern(regexp = DatesCv.ANNEE_MOIS, message = DatesCv.MESSAGE_DEBUT) String debut,
+			@Pattern(regexp = DatesCv.ANNEE_MOIS, message = DatesCv.MESSAGE_FIN) String fin,
+			Boolean enCours,
 			@Size(max = 3000) String description) {
+		Projet {
+			debut = debut == null ? "" : debut;
+			fin = fin == null ? "" : fin;
+			enCours = Boolean.TRUE.equals(enCours);
+		}
+
+		@JsonIgnore
+		@AssertTrue(message = DatesCv.MESSAGE_ORDRE)
+		public boolean isPeriodeCoherente() {
+			return DatesCv.periodeCoherente(debut, fin, enCours);
+		}
 	}
 
 	record Certification(@Size(max = 160) String nom, @Size(max = 160) String organisme,

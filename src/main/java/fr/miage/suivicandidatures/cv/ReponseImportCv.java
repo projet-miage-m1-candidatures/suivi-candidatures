@@ -64,8 +64,7 @@ record ReponseImportCv(LangueCv langue, ContenuCv contenu) {
 						texte(formation, "etablissement", 160), mention(formation),
 						periode(formation, "debut"), periode(formation, "fin"), indicateur(formation, "enCours"),
 						texte(formation, "description", 3000))),
-				objets(cv, "projets", projet -> new ContenuCv.Projet(texte(projet, "titre", 160),
-						texte(projet, "lien", 500), texte(projet, "description", 3000))),
+				objets(cv, "projets", ReponseImportCv::projet),
 				objets(cv, "langues", langue -> new ContenuCv.Langue(texte(langue, "langue", 80), texte(langue, "niveau", 40))),
 				objets(cv, "certifications", certification -> new ContenuCv.Certification(texte(certification, "nom", 160),
 						texte(certification, "organisme", 160), periode(certification, "date"), texte(certification, "lien", 500))),
@@ -77,6 +76,12 @@ record ReponseImportCv(LangueCv langue, ContenuCv contenu) {
 		return new ContenuCv.Experience(texte(experience, "poste", 160), texte(experience, "entreprise", 160),
 				texte(experience, "lieu", 120), periode(experience, "debut"), enCours ? "" : periode(experience, "fin"),
 				enCours, texte(experience, "description", 3000), textes(experience, "realisations", 1000));
+	}
+
+	private static ContenuCv.Projet projet(JsonNode projet) {
+		boolean enCours = indicateur(projet, "enCours");
+		return new ContenuCv.Projet(texte(projet, "titre", 160), texte(projet, "lien", 500), periode(projet, "debut"),
+				enCours ? "" : periode(projet, "fin"), enCours, texte(projet, "description", 3000));
 	}
 
 	private static ContenuCv.Disponibilite disponibilite(JsonNode disponibilite) {

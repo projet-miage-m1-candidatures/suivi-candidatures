@@ -407,12 +407,12 @@ const VIDES = {
 	competences: { groupe: "", elements: [] },
 	experiences: { poste: "", entreprise: "", lieu: "", debut: "", fin: "", enCours: false, description: "", realisations: [] },
 	formations: { diplome: "", etablissement: "", mention: "", debut: "", fin: "", enCours: false, description: "" },
-	projets: { titre: "", lien: "", description: "" },
+	projets: { titre: "", lien: "", debut: "", fin: "", enCours: false, description: "" },
 	langues: { langue: "", niveau: "" },
 	certifications: { nom: "", organisme: "", date: "", lien: "" },
 };
 const LISTES_EDITEES = ["experiences", "formations", "projets", "certifications"];
-const DATES_PAR_LISTE = { experiences: ["debut", "fin"], formations: ["debut", "fin"], certifications: ["date"] };
+const DATES_PAR_LISTE = { experiences: ["debut", "fin"], formations: ["debut", "fin"], projets: ["debut", "fin"], certifications: ["date"] };
 const datesEnSaisie = new WeakMap();
 const moisCourant = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit" });
 const $ = selecteur => document.querySelector(selecteur);
@@ -707,7 +707,7 @@ ${listeProjets()}`;
 function listeProjets() {
 	return listeEditee("projets", {
 		titre: p => p.titre?.trim() || "Projet sans titre",
-		detail: p => adresseWeb(p.lien) ? "titre cliquable" : rempli(p.lien) ? "lien à corriger" : "",
+		detail: p => [periode(p, "FR"), adresseWeb(p.lien) ? "titre cliquable" : rempli(p.lien) ? "lien à corriger" : ""].filter(Boolean).join(" · "),
 		ajouter: "Ajouter un projet",
 		editeur: (base, p) => `<h3>${p.titre?.trim() ? "Modifier le projet" : "Nouveau projet"}</h3>${champsProjet(base)}`,
 	});
@@ -723,6 +723,8 @@ function champsCompetences(base) {
 function champsProjet(base) {
 	return `${champ("Projet", `${base}.titre`, { obligatoire: true })}
 ${champ("Lien", `${base}.lien`, { aide: "github.com/…" })}
+<div class="champs">${champDate("Début", `${base}.debut`)}${champDate("Fin", `${base}.fin`, { desactive: lire(base)?.enCours })}</div>
+${caseACocher("Projet en cours", `${base}.enCours`)}
 ${champ("Description", `${base}.description`, { type: "textarea", aide: "Objectif, technologies, résultat." })}`;
 }
 
@@ -979,7 +981,7 @@ const AJOUTS_IA = {
 		resume: g => [g.groupe, g.elements.join(", ")] },
 	3: { cle: "projets", texte: "Présentez un projet personnel, universitaire ou professionnel.",
 		titre: "Vos projets", ajouter: "+ Ajouter un projet", autre: "+ Ajouter un autre projet", champs: champsProjet, relire: ["titre", "description"],
-		resume: p => [p.titre] },
+		resume: p => [p.titre, periode(p, "FR")] },
 	4: { cle: "formations", texte: "Avez-vous une formation à présenter ?",
 		titre: "Votre formation", ajouter: "+ Ajouter une formation", autre: "+ Ajouter une autre formation", champs: champsFormation, relire: ["diplome", "etablissement", "description"],
 		resume: f => [f.diplome, f.etablissement, periode(f, "FR")] },

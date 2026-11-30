@@ -160,6 +160,7 @@ class CvController {
 		String element = switch (violation.getLeafBean()) {
 			case ContenuCv.Experience experience -> libelle("Expérience", experience.poste(), violation);
 			case ContenuCv.Formation formation -> libelle("Formation", formation.diplome(), violation);
+			case ContenuCv.Projet projet -> libelle("Projet", projet.titre(), violation);
 			case ContenuCv.Certification certification -> libelle("Certification", certification.nom(), violation);
 			case null, default -> null;
 		};

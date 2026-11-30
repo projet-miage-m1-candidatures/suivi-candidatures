@@ -98,6 +98,7 @@ class CvPdfTests {
 		assertThat(gabarit).contains("<p class=\"cv-description\">Maintenance de la plateforme.</p>",
 				"<li>Déployé le pipeline.</li>", "href=\"https://github.com/elodie\"", ">GitHub</a>",
 				"href=\"https://example.test/projet\"", ">Entrepôt de données</a>",
+				"<span class=\"cv-date\">mai 2025 – juin 2025</span><strong><a",
 				"href=\"http://example.test/badge\"", ">Certificat SQL</a>")
 				.doesNotContain("javascript:", ">https://example.test/projet<", ">http://example.test/badge<");
 		assertThat(gabarit.indexOf("Maintenance de la plateforme.")).isLessThan(gabarit.indexOf("Déployé le pipeline."));
@@ -416,8 +417,9 @@ class CvPdfTests {
 				List.of(new ContenuCv.Experience("Stage", "Nordlys", "Paris", "2026-04", "", false,
 						"Maintenance de la plateforme.", List.of("Déployé le pipeline."))),
 				List.of(new ContenuCv.Formation("Master MIAGE", "Paris Nanterre", "Bien", "2024", "2026", false, "Parcours données.")),
-				List.of(new ContenuCv.Projet("Entrepôt de données", "example.test/projet", "Prototype d'entrepôt."),
-						new ContenuCv.Projet("Titre sans lien", "jAvAsCrIpT:alert(2)", "")),
+				List.of(new ContenuCv.Projet("Entrepôt de données", "example.test/projet", "2025-05", "2025-06", false,
+								"Prototype d'entrepôt."),
+						new ContenuCv.Projet("Titre sans lien", "jAvAsCrIpT:alert(2)", "", "", false, "")),
 				List.of(new ContenuCv.Langue("Anglais", "C1")),
 				List.of(new ContenuCv.Certification("Certificat SQL", "Organisme", "2026-05", "http://example.test/badge"),
 						new ContenuCv.Certification("Titre sans lien", "", "", "javascript:alert(3)")),

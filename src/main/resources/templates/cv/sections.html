@@ -23,7 +23,7 @@
 		<h2><span th:text="${anglais ? 'Projects' : 'Projets'}"></span></h2>
 		<div class="cv-corps">
 			<div class="cv-item" th:each="projet : ${projets}">
-				<p><strong><a th:if="${projet.url != null}" th:href="${projet.url}" target="_blank" rel="noopener" th:text="${projet.titre}"></a><th:block th:if="${projet.url == null}" th:text="${projet.titre}"></th:block></strong></p>
+				<p><span class="cv-date" th:if="${!projet.periode.isEmpty()}" th:text="${projet.periode}"></span><strong><a th:if="${projet.url != null}" th:href="${projet.url}" target="_blank" rel="noopener" th:text="${projet.titre}"></a><th:block th:if="${projet.url == null}" th:text="${projet.titre}"></th:block></strong></p>
 				<p class="cv-description" th:if="${projet.description != null}" th:text="${projet.description}"></p>
 			</div>
 		</div>
