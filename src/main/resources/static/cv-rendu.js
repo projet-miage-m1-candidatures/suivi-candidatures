@@ -171,9 +171,11 @@ function rendreContenu(cv, marques, editable = false) {
 	const t = TEXTES[langue];
 	const section = (titre, corps) => corps ? `<section class="cv-section"><h2><span>${titre}</span></h2><div class="cv-corps">${corps}</div></section>` : "";
 	// Modifiable (atelier) : chaque texte devient un champ repéré par son chemin dans le contenu.
+	// Une marque est une classe (toute la ligne) ou { html } : le texte avec ses mots surlignés, déjà échappé.
 	const champ = (chemin, valeur) => {
-		const texte = echapper(valeur);
-		const classe = marques?.get(chemin);
+		const marque = marques?.get(chemin);
+		const classe = typeof marque === "string" ? marque : null;
+		const texte = marque?.html ?? echapper(valeur);
 		if (editable) {
 			return `<span class="cv-champ${classe ? ` ${echapper(classe)}` : ""}" data-chemin="${chemin}" contenteditable="plaintext-only" spellcheck="true">${texte}</span>`;
 		}

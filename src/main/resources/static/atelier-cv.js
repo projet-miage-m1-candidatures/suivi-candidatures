@@ -3,7 +3,7 @@
 // sur place et s'enregistre seule ; à droite, le score de la dernière analyse et son plan d'action.
 import { appelerApi } from "/api.js";
 import { apiCandidatures, messageErreur } from "/candidatures-outils.js";
-import { afficherCv, MODELES, normaliserContenu, reglages } from "/cv-rendu.js";
+import { afficherCv, echapper, MODELES, normaliserContenu, reglages } from "/cv-rendu.js";
 import { barreReglages, brancherReglages } from "/reglages-apercu.js";
 import { creerAnalyse, demandeDeRelance, NIVEAUX } from "/analyse-api.js";
 import { integrerReponse } from "/cv-api.js";
@@ -91,11 +91,53 @@ function aplatir(objet, prefixe = "", textes = new Map()) {
 // Une ligne de liste (réalisation, savoir-être…) est cherchée dans toute sa liste : en insérer une ne marque pas les suivantes.
 const cleComparaison = (chemin, texte) => LIGNE.test(chemin) ? `${chemin.replace(/\.\d+$/, "")}|${normaliser(texte)}` : `${chemin}|${normaliser(texte)}`;
 
-/** Chemins de « de » dont le texte n'existe pas (au même endroit) dans « vers ». */
+/**
+ * Chemins de « de » dont le texte n'existe pas (au même endroit) dans « vers ».
+ * Avec une classe, chaque chemin reçoit aussi sa marque : seulement les mots changés (voir marquerMots).
+ */
 function differences(de, vers, classe) {
-	const presents = new Set([...aplatir(vers)].map(([chemin, texte]) => cleComparaison(chemin, texte)));
+	const textesVers = aplatir(vers);
+	const presents = new Set([...textesVers].map(([chemin, texte]) => cleComparaison(chemin, texte)));
 	return new Map([...aplatir(de)].filter(([chemin, texte]) => texte && !presents.has(cleComparaison(chemin, texte)))
-		.map(([chemin]) => [chemin, classe]));
+		.map(([chemin, texte]) => [chemin, classe && marquerMots(texte, textesVers.get(chemin), classe)]));
+}
+
+/**
+ * Surligne les mots de « texte » absents de « autre » (plus longue sous-suite commune, mot à mot).
+ * Renvoie la classe seule (toute la ligne) quand la ligne est nouvelle ou presque réécrite,
+ * null quand aucun mot ne manque (par exemple dans le CV de base, après un simple ajout dans la copie).
+ */
+function marquerMots(texte, autre, classe) {
+	const morceaux = texte.match(/\S+|\s+/g) ?? [];
+	const mots = morceaux.filter(m => /\S/.test(m));
+	const autres = (autre ?? "").match(/\S+/g) ?? [];
+	const lcs = Array.from({ length: mots.length + 1 }, () => new Uint16Array(autres.length + 1));
+	for (let i = mots.length - 1; i >= 0; i--) {
+		for (let j = autres.length - 1; j >= 0; j--) {
+			lcs[i][j] = mots[i] === autres[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+		}
+	}
+	if (lcs[0][0] * 2 < mots.length) return classe;
+	// Mots communs : on suit la table depuis le début.
+	const communs = new Set();
+	for (let i = 0, j = 0; i < mots.length && j < autres.length;) {
+		if (mots[i] === autres[j]) { communs.add(i); i++; j++; }
+		else if (lcs[i + 1][j] >= lcs[i][j + 1]) i++;
+		else j++;
+	}
+	if (communs.size === mots.length) return null;
+	// Les mots changés qui se suivent forment une seule marque, avec leurs espaces.
+	let html = "", ouverte = false, indice = -1, espace = "";
+	for (const morceau of morceaux) {
+		if (!/\S/.test(morceau)) { espace += morceau; continue; }
+		const change = !communs.has(++indice);
+		if (change && !ouverte) { html += `${echapper(espace)}<mark class="${classe}">`; ouverte = true; }
+		else if (!change && ouverte) { html += `</mark>${echapper(espace)}`; ouverte = false; }
+		else html += echapper(espace);
+		espace = "";
+		html += echapper(morceau);
+	}
+	return { html: html + (ouverte ? "</mark>" : "") + echapper(espace) };
 }
 
 function afficherFeuille(focus) {
@@ -126,11 +168,20 @@ article.addEventListener("input", evenement => {
 	ecrire(champ.dataset.chemin, champ.innerText.replace(/\n+$/, ""));
 	planifier();
 	if (base) {
-		// Le surlignage suit la saisie sans redessiner la feuille (le curseur reste en place).
-		const modifies = differences(cv.contenu, base.contenu);
-		champ.classList.toggle("cv-modifie", $("[data-montrer-changements]").checked && modifies.has(champ.dataset.chemin));
+		// Pendant la saisie, la feuille n'est pas redessinée (le curseur reste en place) :
+		// les mots surlignés du champ sont recalculés quand on le quitte.
 		resumerChangements();
 	}
+});
+
+article.addEventListener("focusout", evenement => {
+	const champ = evenement.target.closest("[data-chemin]");
+	if (!champ || !base || vue === "base") return;
+	const marque = $("[data-montrer-changements]").checked
+		? differences(cv.contenu, base.contenu, "cv-modifie").get(champ.dataset.chemin) : null;
+	champ.classList.toggle("cv-modifie", typeof marque === "string");
+	const texte = valeur(champ.dataset.chemin) ?? "";
+	champ.innerHTML = marque?.html ?? echapper(Array.isArray(texte) ? texte.join(", ") : texte);
 });
 
 article.addEventListener("keydown", evenement => {
