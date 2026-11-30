@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/commun.css">
 <link rel="stylesheet" href="/reglages-apercu.css">
+<link rel="stylesheet" href="/feuille-modifiable.css">
 <style>
 body{margin:0;font-family:'Instrument Sans',system-ui,sans-serif;color:#0f2a5c;background:#f1f6fd}
 a{text-decoration:none;color:inherit}
@@ -94,6 +95,9 @@ select:hover:not(:disabled){border-color:#9dbbea}
 /* Chaque page A4 est une feuille blanche séparée ; le CV est dessiné par-dessus, sans fond. */
 .fond-page{position:absolute;left:0;width:794px;height:1123px;background:#fff;box-shadow:0 12px 32px rgba(15,42,92,.16)}
 .feuille>article{position:relative;background:transparent}
+/* L'aperçu est modifiable, mais reste fidèle au PDF : une ligne vide n'apparaît que le temps de l'écrire
+   (« ligne-ouverte » : celle que la touche Entrée vient de créer, pour qu'elle puisse recevoir le curseur). */
+[data-feuille] li:not(.ligne-ouverte):has(> .cv-champ:empty:not(:focus)){display:none}
 main.page{gap:16px;padding-top:22px}
 .recap{display:grid;grid-template-columns:20px max-content minmax(0,1fr) auto;column-gap:12px;margin:0;padding:0;list-style:none}
 .a-completer{margin:0;padding:0;list-style:none}
@@ -376,6 +380,7 @@ import { nouveauCv, lireCv, creerCv, enregistrerCv, telechargerPdf, proposerAmel
 import { brancherImport, reprendreCvImporte } from "./cv-import.js";
 import { progression } from "./progression.js";
 import { CHEVRON, barreReglages, basculerMenu, fermerMenus } from "./reglages-apercu.js";
+import { brancherFeuille, lireChemin, placerCurseur } from "./feuille-modifiable.js";
 import { MODELES, reglages, PERMIS, ETAPES, ETAPES_FACULTATIVES, NIVEAUX_LANGUE, afficherCv, evaluerCv, bilanEntrees, sectionRemplie, sectionsEssentiellesManquantes, sectionsAvecEntreesIncompletes, trierChronologiquement, normaliserContenu, nomComplet, echapper, periode, formaterDate, adresseWeb } from "./cv-rendu.js";
 
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -1674,9 +1679,52 @@ function appliquerReglage(cle, valeur) {
 }
 
 function afficherApercu() {
-	afficherCv($("[data-feuille] article"), etat.cv, marquesRelecture());
+	afficherCv($("[data-feuille] article"), etat.cv, marquesRelecture(), { editable: true });
 	ajusterEchelle();
 }
+
+// ----- Aperçu modifiable : on corrige un texte sur la feuille sans changer d'étape -----
+
+const feuille = $("[data-feuille] article");
+
+// Le champ du formulaire qui porte le même texte (s'il est affiché) reçoit la nouvelle valeur, sans redessiner l'étape.
+function synchroniserFormulaire(chemin) {
+	const panneau = $("[data-panneau]");
+	const valeur = lireChemin(etat.cv.contenu, chemin);
+	const liste = chemin.replace(/\.\d+$/, "");
+	const champ = panneau.querySelector(`[data-chemin="contenu.${chemin}"]`);
+	if (champ) champ.value = valeur ?? "";
+	const virgules = panneau.querySelector(`[data-virgules="contenu.${chemin}"]`);
+	if (virgules) virgules.value = (valeur ?? []).join(", ");
+	const lignes = liste !== chemin && panneau.querySelector(`[data-lignes="contenu.${liste}"]`);
+	if (lignes) lignes.value = lireChemin(etat.cv.contenu, liste).join("\n");
+}
+
+brancherFeuille(feuille, {
+	contenu: () => etat.cv.contenu,
+	saisie: champ => {
+		synchroniserFormulaire(champ.dataset.chemin);
+		ajusterEchelle(); // repagine sans redessiner : le curseur reste en place
+		afficherEtapes();
+		planifierSauvegarde();
+	},
+	structure: focus => {
+		afficherPanneau();
+		afficherApercu();
+		if (focus) feuille.querySelector(`[data-chemin="${focus}"]`)?.closest("li")?.classList.add("ligne-ouverte");
+		placerCurseur(feuille, focus);
+		planifierSauvegarde();
+	},
+});
+
+// En quittant la feuille, l'étape ouverte est redessinée (résumés des listes, conseils),
+// sauf si l'on clique dans le formulaire : le champ visé disparaîtrait sous le clic.
+feuille.addEventListener("focusout", evenement => {
+	evenement.target.closest?.("li.ligne-ouverte")?.classList.remove("ligne-ouverte");
+	const vers = evenement.relatedTarget;
+	if (!evenement.target.closest("[data-chemin]") || feuille.contains(vers) || $("[data-panneau]").contains(vers)) return;
+	afficherPanneau();
+});
 
 // ----- Aperçu en pages A4 -----
 
@@ -1925,6 +1973,7 @@ function apresModification() {
 
 document.addEventListener("input", evenement => {
 	const cible = evenement.target;
+	if (feuille.contains(cible)) return; // la feuille a sa propre saisie (brancherFeuille)
 	const d = cible.dataset;
 	if (d.reponseConseil) {
 		const conseil = etat.ia.conseils[Number(d.reponseConseil)];
