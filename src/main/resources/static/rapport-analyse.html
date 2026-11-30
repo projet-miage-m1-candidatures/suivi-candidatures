@@ -45,11 +45,6 @@
 .candidater .erreur{flex-basis:100%;padding:8px 12px;font-size:13.5px}
 
 /* Offre complète */
-body:has(.fenetre-offre[open]){overflow:hidden}
-.fenetre-offre .vue-tete{align-items:flex-start;padding-bottom:16px;border-bottom:1px solid #e3edfc}
-.fenetre-offre h2{overflow-wrap:anywhere}
-.fenetre-offre .offre-meta{margin:6px 0 0;font-size:13.5px;color:#4a5f86;overflow-wrap:anywhere}
-.fenetre-offre .offre-complete{overscroll-behavior:contain;overflow-wrap:anywhere;scrollbar-color:#bcd3f5 transparent;scrollbar-width:thin}
 
 /* Onglets */
 .onglets{display:flex;flex-wrap:wrap;gap:6px;padding:6px;border-radius:28px;background:#fff;box-shadow:0 6px 20px rgba(15,42,92,.06)}
@@ -264,14 +259,6 @@ details[open] .sc-voir,details:not([open]) .sc-cacher{display:none}
 <p class="aide" data-chargement style="margin:0;color:#4a5f86">Chargement du rapport…</p>
 </main>
 
-<dialog class="fenetre-analyse fenetre-offre" aria-labelledby="titre-offre-complete" data-fenetre-offre>
-<div class="vue-tete">
-<div><h2 id="titre-offre-complete"></h2><p class="offre-meta" data-offre-meta hidden></p></div>
-<form method="dialog"><button type="submit" class="fermer" aria-label="Fermer" autofocus>✕</button></form>
-</div>
-<div class="vue-corps offre-complete" tabindex="0" role="region" aria-label="Texte de l’annonce" data-offre-texte></div>
-<div class="vue-pied" data-offre-source hidden><a class="lien" target="_blank" rel="noopener noreferrer">Ouvrir l’annonce d’origine ↗</a></div>
-</dialog>
 
 <div class="fenetre-fond" data-fenetre hidden>
 <div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="titre-fenetre">
@@ -294,6 +281,7 @@ details[open] .sc-voir,details:not([open]) .sc-cacher{display:none}
 import { adresseWeb, echapper, ETAPES, evaluerCv } from "./cv-rendu.js";
 import { lireCv } from "./cv-api.js";
 import { appelerApi } from "./api.js";
+import { ouvrirOffre as ouvrirFenetreOffre } from "./fenetre-offre.js";
 import { lireAnalyse, supprimerAnalyse, creerAnalyse, demandeDeRelance, NIVEAUX, copieRetenue, oublierCopie } from "./analyse-api.js";
 
 const $ = selecteur => document.querySelector(selecteur);
@@ -365,7 +353,6 @@ function jauge(score, classe) {
 
 function lienOffre(offre) {
 	if (offre.texte?.trim()) return `<button type="button" class="lien" aria-haspopup="dialog" data-voir-offre>voir l'offre</button>`;
-	if (offre.offreId) return `<a href="offre.html?id=${encodeURIComponent(offre.offreId)}">voir l'offre</a>`;
 	const url = /^https?:\/\//i.test(offre.url?.trim() ?? "") ? adresseWeb(offre.url) : "";
 	if (url) return `<a href="${echapper(url)}" target="_blank" rel="noopener noreferrer">voir l'annonce</a>`;
 	return "";
@@ -373,20 +360,7 @@ function lienOffre(offre) {
 
 function ouvrirOffre() {
 	const { offre } = rapport;
-	const meta = $("[data-offre-meta]");
-	const texte = $("[data-offre-texte]");
-	const source = $("[data-offre-source]");
-	const url = adresseWeb(offre.url);
-
-	$("#titre-offre-complete").textContent = offre.intitule;
-	meta.textContent = [offre.entreprise, offre.lieu].filter(Boolean).join(" · ");
-	meta.hidden = !meta.textContent;
-	texte.textContent = offre.texte;
-	source.hidden = !url;
-	if (url) source.querySelector("a").href = url;
-
-	$("[data-fenetre-offre]").showModal();
-	texte.scrollTop = 0;
+	ouvrirFenetreOffre({ titre: offre.intitule, entreprise: offre.entreprise, lieu: offre.lieu, texte: offre.texte, url: offre.url });
 }
 
 function entete() {
@@ -836,7 +810,7 @@ const normaliser = texte => (texte ?? "").trim().toLowerCase();
 function zoneCandidature() {
 	if (candidature === undefined) return "";
 	const erreur = erreurCandidature ? `<p class="erreur" role="alert">${echapper(erreurCandidature)}</p>` : "";
-	if (candidature) return `<a class="bouton bouton-principal" href="mes-candidatures.html#candidature-${encodeURIComponent(candidature.id)}">Ouvrir ma candidature →</a>`;
+	if (candidature) return `<a class="bouton bouton-principal" href="candidature.html?id=${encodeURIComponent(candidature.id)}">Ouvrir ma candidature →</a>`;
 	return `<span class="candidater-question">L'offre vous plaît ?</span><button type="button" class="bouton bouton-principal" data-candidater>Préparer ma candidature →</button>${erreur}`;
 }
 
@@ -877,7 +851,7 @@ async function creerCandidature(bouton) {
 			throw new Error(probleme?.detail ?? `La candidature n'a pas pu être créée (${reponse.status}).`);
 		}
 		const creee = await reponse.json();
-		window.location.assign(`mes-candidatures.html#candidature-${encodeURIComponent(creee.id)}`);
+		window.location.assign(`candidature.html?id=${encodeURIComponent(creee.id)}`);
 	} catch (probleme) {
 		erreurCandidature = probleme.message || "La candidature n'a pas pu être créée.";
 		afficherCandidature();

@@ -142,7 +142,7 @@ function mettreAJour() {
 
 function lienCandidature(id) {
   var lien = element('a', 'mo-bouton mo-secondaire', 'Ouvrir ma candidature →');
-  lien.href = 'mes-candidatures.html#candidature-' + encodeURIComponent(id);
+  lien.href = 'candidature.html?id=' + encodeURIComponent(id);
   return lien;
 }
 
@@ -168,7 +168,7 @@ function boutonCandidature(offre) {
         throw new Error((probleme && probleme.detail) || "La candidature n'a pas pu être créée.");
       }
       var creee = await reponse.json();
-      window.location.assign('mes-candidatures.html#candidature-' + encodeURIComponent(creee.id));
+      window.location.assign('candidature.html?id=' + encodeURIComponent(creee.id));
     } catch (e) {
       bouton.disabled = false;
       bouton.textContent = 'Préparer ma candidature →';

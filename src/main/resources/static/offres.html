@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/commun.css">
+<link rel="stylesheet" href="/analyse.css">
 <style>
 body{margin:0;font-family:'Instrument Sans',system-ui,sans-serif;color:#0f2a5c;background:#f1f6fd}
 a{text-decoration:none;color:inherit}
@@ -166,6 +167,7 @@ input,select{font-family:inherit}
 
 <script type="module">
 import { appelerApi } from "/api.js";
+import { ouvrirOffre } from "/fenetre-offre.js";
 
 (function () {
   // Offres renvoyées par GET /api/v1/offres/recherche (vide tant qu'aucune recherche n'est faite).
@@ -243,9 +245,9 @@ import { appelerApi } from "/api.js";
           '<div style="margin-top:4px;font-size:15px;color:#4a5f86">' + lignes + '</div>' +
         '</div>' +
         '<div style="display:flex;flex-wrap:wrap;gap:8px">' + pastille(o.source) + '</div>' +
-        // La description peut être longue : on n'en montre que le début (le détail est sur offre.html)
+        // La description peut être longue : on n'en montre que le début (le texte complet s'ouvre dans une fenêtre)
         '<p style="margin:0;font-size:15px;line-height:1.55;color:#35476b;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line">' + esc(o.description || 'Pas de description.') + '</p>' +
-        '<a href="offre.html?id=' + encodeURIComponent(o.id) + '" style="margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;font-size:14.5px;font-weight:700;color:#1d4fa8;text-decoration:underline;text-underline-offset:3px">Voir l\'offre complète</a>' +
+        '<button type="button" aria-haspopup="dialog" data-voir-offre="' + esc(o.id) + '" style="padding:0;border:0;background:none;cursor:pointer;font-family:inherit;margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;font-size:14.5px;font-weight:700;color:#1d4fa8;text-decoration:underline;text-underline-offset:3px">Voir l\'offre complète</button>' +
       '</div>';
   }
 
@@ -271,7 +273,7 @@ import { appelerApi } from "/api.js";
 
     el.addEventListener('pointerdown', function (e) {
       if (state.busy) return;
-      if (e.target.closest && e.target.closest('a')) return;
+      if (e.target.closest && e.target.closest('a, button')) return;
       active = true;
       startX = e.clientX;
       dx = 0;
@@ -389,6 +391,13 @@ import { appelerApi } from "/api.js";
     }
   }
 
+  // « Voir l'offre complète » sur une carte : le texte complet s'ouvre dans la fenêtre commune.
+  stackEl.addEventListener('click', function (e) {
+    var bouton = e.target.closest('[data-voir-offre]');
+    if (!bouton) return;
+    var o = OFFERS.find(function (offre) { return String(offre.id) === bouton.dataset.voirOffre; });
+    if (o) ouvrirOffre({ titre: o.titre, entreprise: o.entreprise, lieu: o.lieu, texte: o.description, url: o.url });
+  });
   btnPasser.addEventListener('click', function () { decide('left'); });
   btnPostuler.addEventListener('click', function () { decide('right'); });
   btnAnnuler.addEventListener('click', undo);
@@ -437,6 +446,7 @@ import { appelerApi } from "/api.js";
       contrat: offre.typeContrat || 'Alternance',
       publiee: dateCourte(offre.datePublication),
       description: offre.description,
+      url: offre.url,
       source: NOMS_SOURCES[offre.source] || offre.source,
       initiales: Array.from(nom.trim())[0].toUpperCase(),
       bg: FONDS[i % FONDS.length]
@@ -520,10 +530,14 @@ import { appelerApi } from "/api.js";
   function afficherImport(texte, offre) {
     messageImport.textContent = texte;
     if (offre) {
-      var lien = document.createElement('a');
-      lien.href = 'offre.html?id=' + encodeURIComponent(offre.id);
-      lien.textContent = ' Voir l\'offre';
-      lien.style.cssText = 'font-weight:700;color:#1d4fa8;text-decoration:underline;text-underline-offset:3px';
+      var lien = document.createElement('button');
+      lien.type = 'button';
+      lien.setAttribute('aria-haspopup', 'dialog');
+      lien.textContent = 'Voir l\'offre';
+      lien.style.cssText = 'margin-left:6px;padding:0;border:0;background:none;cursor:pointer;font:inherit;font-weight:700;color:#1d4fa8;text-decoration:underline;text-underline-offset:3px';
+      lien.addEventListener('click', function () {
+        ouvrirOffre({ titre: offre.titre, entreprise: offre.entreprise, lieu: offre.lieu, texte: offre.description, url: offre.url });
+      });
       messageImport.appendChild(lien);
     }
     messageImport.hidden = false;

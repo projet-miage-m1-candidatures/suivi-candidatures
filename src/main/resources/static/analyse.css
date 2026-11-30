@@ -67,3 +67,10 @@ button,input,select,textarea{font-family:inherit}
 .depot{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(15,42,92,.55);color:#fff;font-size:22px;font-weight:700;pointer-events:none}
 .depot span{padding:28px 40px;border:3px dashed #fff;border-radius:24px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Fenêtre « L'annonce complète » (fenetre-offre.js), commune à toutes les pages */
+body:has(.fenetre-offre[open]){overflow:hidden}
+.fenetre-offre .vue-tete{align-items:flex-start;padding-bottom:16px;border-bottom:1px solid #e3edfc}
+.fenetre-offre h2{overflow-wrap:anywhere}
+.fenetre-offre .offre-meta{margin:6px 0 0;font-size:13.5px;color:#4a5f86;overflow-wrap:anywhere}
+.fenetre-offre .offre-complete{white-space:pre-line;overscroll-behavior:contain;overflow-wrap:anywhere;scrollbar-color:#bcd3f5 transparent;scrollbar-width:thin}

@@ -2348,13 +2348,7 @@ if (rapportId && etat.cv.id) {
 		const modifie = sauvegarde.revision > 0 || (cvDuRapport !== null && String(etat.cv.id) !== String(cvDuRapport));
 		window.location.assign(adresseRapport(modifie));
 	});
-	const lienMesCv = $('.menu-lateral a[href="mes-cv.html"]');
-	const lienAnalyser = $('.menu-lateral a[href="analyser-cv.html"]');
-	const styleActif = lienMesCv.getAttribute("style");
-	lienMesCv.setAttribute("style", lienAnalyser.getAttribute("style"));
-	lienAnalyser.setAttribute("style", styleActif);
-	lienMesCv.removeAttribute("aria-current");
-	lienAnalyser.setAttribute("aria-current", "page");
+	activerMenu("analyser-cv.html");
 	$("nav.fil").innerHTML = `<a href="analyser-cv.html">Analyser un CV</a><span aria-hidden="true">›</span>`
 		+ `<a href="${echapper(adresseRapport())}" data-fil-rapport>Rapport d'analyse</a><span aria-hidden="true">›</span>`
 		+ `<span>Modifier mon CV</span>`;
@@ -2362,6 +2356,41 @@ if (rapportId && etat.cv.id) {
 		cvDuRapport = rapport.cv.id;
 		$("[data-fil-rapport]").textContent = [rapport.offre.intitule, rapport.offre.entreprise].filter(Boolean).join(" · ");
 	}).catch(() => { /* rapport supprimé : le lien garde son libellé générique */ });
+}
+
+// Venu du dossier d'une candidature (« ?candidature=ID ») : on enregistre, puis on y retourne.
+// On reste visuellement dans « Mes candidatures » (menu de gauche et fil d'Ariane).
+const candidatureDemandee = parametres.get("candidature");
+if (!rapportId && /^\d+$/.test(candidatureDemandee ?? "") && etat.cv.id) {
+	const dossier = `candidature.html?id=${candidatureDemandee}`;
+	$("[data-intro]").textContent = "Vous adaptez ce CV pour une candidature. Revenez-y quand vous avez fini : relancez l'analyse pour mettre son score à jour.";
+	$("[data-actions-tete]").insertAdjacentHTML("beforeend",
+		`<button type="button" class="bouton bouton-jaune" data-vers-candidature>← Revenir à ma candidature</button>`);
+	// On n'enregistre que si le CV a changé : sinon sa date de modification ferait croire au dossier qu'il faut relancer l'analyse.
+	$("[data-vers-candidature]").addEventListener("click", async () => {
+		if (sauvegarde.revision === 0 || await enregistrer()) window.location.assign(dossier);
+	});
+	activerMenu("mes-candidatures.html");
+	$("nav.fil").innerHTML = `<a href="mes-candidatures.html">Mes candidatures</a><span aria-hidden="true">›</span>`
+		+ `<a href="${dossier}" data-fil-candidature>Ma candidature</a><span aria-hidden="true">›</span>`
+		+ `<span>Modifier mon CV</span>`;
+	fetch(`/api/v1/candidatures/${candidatureDemandee}`, { headers: { Accept: "application/json" } })
+		.then(reponse => reponse.ok ? reponse.json() : null)
+		.then(candidature => {
+			if (candidature) $("[data-fil-candidature]").textContent = `${candidature.intitule} · ${candidature.entreprise}`;
+		})
+		.catch(() => { /* le lien garde son libellé générique */ });
+}
+
+// Met en avant, dans le menu de gauche, la page d'où l'on vient (à la place de « Mes CV »).
+function activerMenu(page) {
+	const lienMesCv = $('.menu-lateral a[href="mes-cv.html"]');
+	const lien = $(`.menu-lateral a[href="${page}"]`);
+	const styleActif = lienMesCv.getAttribute("style");
+	lienMesCv.setAttribute("style", lien.getAttribute("style"));
+	lien.setAttribute("style", styleActif);
+	lienMesCv.removeAttribute("aria-current");
+	lien.setAttribute("aria-current", "page");
 }
 </script>
 </body>
