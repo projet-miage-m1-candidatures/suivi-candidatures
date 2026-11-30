@@ -3,8 +3,8 @@
 // sur place et s'enregistre seule ; à droite, le score de la dernière analyse et son plan d'action.
 import { appelerApi } from "/api.js";
 import { apiCandidatures, messageErreur } from "/candidatures-outils.js";
-import { afficherCv, echapper, MODELES, normaliserContenu, reglages } from "/cv-rendu.js";
-import { barreReglages, brancherReglages } from "/reglages-apercu.js";
+import { afficherCv, echapper, evaluerCv, MODELES, normaliserContenu, reglages } from "/cv-rendu.js";
+import { barreReglages, basculerMenu, brancherReglages } from "/reglages-apercu.js";
 import { creerAnalyse, demandeDeRelance, NIVEAUX } from "/analyse-api.js";
 import { integrerReponse } from "/cv-api.js";
 
@@ -176,7 +176,9 @@ article.addEventListener("input", evenement => {
 
 article.addEventListener("focusout", evenement => {
 	const champ = evenement.target.closest("[data-chemin]");
-	if (!champ || !base || vue === "base") return;
+	if (!champ || vue === "base") return;
+	afficherQualite();
+	if (!base) return;
 	const marque = $("[data-montrer-changements]").checked
 		? differences(cv.contenu, base.contenu, "cv-modifie").get(champ.dataset.chemin) : null;
 	champ.classList.toggle("cv-modifie", typeof marque === "string");
@@ -260,6 +262,7 @@ brancherReglages($("[data-reglages]"), (cle, valeur) => {
 	afficherReglages();
 	afficherFeuille();
 	planifier();
+	if (cle === "modele") afficherQualite();
 });
 
 function planifier() {
@@ -288,13 +291,14 @@ function enregistrer() {
 	return enCours;
 }
 
-document.querySelectorAll("[data-retour], [data-pdf], [data-rapport], [data-editeur-complet]").forEach(lien => lien.addEventListener("click", async evenement => {
-	if (!enAttente()) return;
+// Les liens qui quittent l'atelier (y compris ceux du plan d'action) enregistrent d'abord.
+document.addEventListener("click", async evenement => {
+	const lien = evenement.target.closest("[data-retour], [data-pdf], [data-rapport], [data-editeur-complet], [data-mon-cv]");
+	if (!lien || !enAttente()) return;
 	evenement.preventDefault();
-	const adresse = evenement.currentTarget.href; // currentTarget n'existe plus après l'attente
 	await enregistrer();
-	location.href = adresse;
-}));
+	location.href = lien.href;
+});
 window.addEventListener("beforeunload", evenement => {
 	if (enAttente()) evenement.preventDefault();
 });
@@ -381,6 +385,7 @@ function montrerAction(position) {
 	const lignes = [...$("[data-actions]").children];
 	actionCourante = Math.max(0, Math.min(position, lignes.length - 1));
 	lignes.forEach((li, i) => { li.hidden = i !== actionCourante; });
+	$("[data-sans-action]").hidden = lignes.length > 0;
 	$("[data-plan-nav]").hidden = lignes.length < 2;
 	$("[data-plan-position]").textContent = `${actionCourante + 1} / ${lignes.length}`;
 	$("[data-plan-precedente]").disabled = actionCourante === 0;
@@ -393,7 +398,6 @@ function afficherPlan() {
 	const deja = faites();
 	const exigences = new Map(rapport.exigences.map(e => [e.id, e]));
 	const actions = rapport.actions.filter(a => exigences.has(a.exigenceId));
-	$("[data-sans-action]").hidden = actions.length > 0;
 	$("[data-actions]").replaceChildren(...actions.map(action => {
 		const exigence = exigences.get(action.exigenceId);
 		const faite = deja.has(exigence.id);
@@ -447,6 +451,44 @@ function afficherPlan() {
 		liens.append(voir, aider);
 		corps.append(liens, panneau);
 		li.append(coche, corps);
+		return li;
+	}));
+	afficherQualite();
+}
+
+// Après les actions face à l'offre : les conseils de qualité de Mon CV (mêmes règles), recalculés quand on quitte un champ.
+function afficherQualite() {
+	const zone = $("[data-actions]");
+	zone.querySelectorAll(".qualite").forEach(li => li.remove());
+	const monCv = etape => `creer-cv.html?${new URLSearchParams({ id: cv.id, candidature: candidature.id, etape })}`;
+	const conseils = evaluerCv(cv.contenu).aCompleter.map(c => ({ texte: c.texte, href: monCv(c.etape) }));
+	if (MODELES[reglages(cv).modele].colonnes) {
+		conseils.push({ texte: "Votre CV est présenté sur deux colonnes : certains logiciels de recrutement (ATS) les lisent mal. Pour une candidature en ligne, préférez un modèle à une colonne.", menu: "modele" });
+	}
+	zone.append(...conseils.map(conseil => {
+		const li = creer("li", "qualite");
+		const corps = creer("div", "action-corps");
+		corps.append(creer("span", "pastille discrete", "Qualité du CV"), creer("p", "", conseil.texte));
+		const liens = creer("div", "liens-action");
+		if (conseil.href) {
+			const lien = creer("a", "lien", "Corriger dans Mon CV");
+			lien.href = conseil.href;
+			lien.dataset.monCv = "";
+			liens.append(lien);
+		} else {
+			const bouton = creer("button", "lien", "Changer de modèle");
+			bouton.type = "button";
+			// Le clic ne doit pas atteindre le document, qui fermerait aussitôt le menu.
+			bouton.addEventListener("click", evenement => {
+				evenement.stopPropagation();
+				const menu = $(`[data-reglages] [data-menu="${conseil.menu}"]`);
+				menu.scrollIntoView({ behavior: "smooth", block: "center" });
+				basculerMenu(menu);
+			});
+			liens.append(bouton);
+		}
+		corps.append(liens);
+		li.append(corps);
 		return li;
 	}));
 	montrerAction(actionCourante);
