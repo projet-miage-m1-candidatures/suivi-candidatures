@@ -104,10 +104,16 @@
 .envoyee-bloc i{flex:0 0 28px;height:28px;border-radius:50%;background:#2f9e6b;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700}
 .envoyee-bloc b{color:#fff}
 
-/* Suivi */
-.infos{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;margin:0;font-size:14.5px}
-.infos dt{color:#4a5f86}
-.infos dd{margin:0;text-align:right;font-weight:600}
+/* Historique : frise verticale, de la plus ancienne étape à la plus récente */
+.frise{list-style:none;margin:0;padding:0}
+.frise li{position:relative;display:grid;gap:2px;padding:0 0 18px 26px}
+.frise li:last-child{padding-bottom:0}
+.frise li::before{content:"";position:absolute;left:5px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--point,#2a64cc)}
+.frise li:not(:last-child)::after{content:"";position:absolute;left:9px;top:20px;bottom:2px;width:2px;background:#e3edfc}
+.frise li.a-venir::before{background:#fff;box-shadow:inset 0 0 0 2px var(--point,#2a64cc)}
+.frise time{font-size:12.5px;font-weight:600;color:#4a5f86}
+.frise b{font-size:15px}
+.frise small{font-size:13.5px;color:#4a5f86;overflow-wrap:anywhere}
 
 </style>
 <script type="module" src="/authentification.js"></script>
@@ -211,8 +217,8 @@
 <section class="carte envoi" data-envoi></section>
 
 <section class="carte">
-<h2 class="petit">Suivi</h2>
-<dl class="infos" data-suivi></dl>
+<h2 class="petit">Historique</h2>
+<ol class="frise" data-historique></ol>
 </section>
 </div>
 
@@ -225,7 +231,7 @@
 <script type="module">
 import { appelerApi } from "/api.js";
 import { ouvrirOffre as ouvrirFenetreOffre } from "/fenetre-offre.js";
-import { afficherMarkdown, apiCandidatures, formaterDate, lienSur, messageErreur, statuts } from "/candidatures-outils.js";
+import { afficherMarkdown, apiCandidatures, formaterDate, lienSur, lireDate, messageErreur, statuts } from "/candidatures-outils.js";
 
 // Page « Dossier de candidature » : candidature.html?id=ID.
 const $ = selecteur => document.querySelector(selecteur);
@@ -472,17 +478,50 @@ function afficherEnvoi() {
 	if (url) zone.append(lienSite("Revoir l'annonce sur le site ↗"));
 }
 
-function afficherSuivi() {
+// Historique déduit des données : les statuts avancent toujours dans le même sens
+// (à préparer → envoyée → entretien → refusée), leurs dates suffisent donc à le reconstruire.
+const instant = valeur => /^\d{4}-\d{2}-\d{2}$/.test(valeur) ? lireDate(valeur) : new Date(valeur);
+const FORMAT_HISTORIQUE = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+
+function evenementsHistorique() {
 	const c = candidature;
-	const lignes = [
-		["Ajoutée le", formaterDate(c.dateAjout, "long")],
-		// Tant qu'elle n'est pas envoyée, dateCandidature est le jour de l'ajout ; « J'ai postulé » la remplace par le jour de l'envoi.
-		["Envoyée le", c.statut === "A_PREPARER" ? "pas encore" : formaterDate(c.dateCandidature, "long")],
-		["Entretien", c.dateEntretien && formaterDate(c.dateEntretien, "long")],
-		["Depuis", c.offreId ? "Une offre gardée" : "Ajoutée à la main"],
-		["Statut changé le", new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" }).format(new Date(c.dateDernierStatut))],
-	].filter(([, valeur]) => valeur);
-	$("[data-suivi]").replaceChildren(...lignes.flatMap(([libelle, valeur]) => [creer("dt", "", libelle), creer("dd", "", valeur)]));
+	const evenements = [{ date: c.dateAjout, titre: "Candidature ajoutée", detail: c.offreId ? "Depuis une offre gardée" : "Saisie à la main", couleur: statuts.A_PREPARER.point }];
+	const chronologiques = [...analyses].reverse();
+	chronologiques.forEach((analyse, i) => {
+		const avant = chronologiques[i - 1];
+		evenements.push({
+			date: analyse.dateCreation,
+			titre: avant ? `Analyse relancée : ${avant.score} → ${analyse.score}` : `CV analysé : score ${analyse.score}`,
+			detail: `CV « ${analyse.cvTitre ?? "supprimé"} »`,
+			couleur: NIVEAUX[analyse.niveau]?.couleur,
+		});
+	});
+	if (cvAnalyse?.dateModification && analyses[0] && new Date(cvAnalyse.dateModification) > new Date(analyses[0].dateCreation)) {
+		evenements.push({ date: cvAnalyse.dateModification, titre: "CV modifié depuis l'analyse", detail: `CV « ${cvAnalyse.titre} »`, couleur: "#e0a526" });
+	}
+	if (c.statut !== "A_PREPARER") evenements.push({ date: c.dateCandidature, titre: "Candidature envoyée", couleur: statuts.EN_ATTENTE.point });
+	if (c.statut === "ENTRETIEN") evenements.push({ date: c.dateDernierStatut, titre: "Entretien obtenu", couleur: statuts.ENTRETIEN.point });
+	if (entretien.fiche) evenements.push({ date: entretien.fiche.genereeLe, titre: "Fiche d'entretien générée", couleur: statuts.ENTRETIEN.point });
+	const aVenir = c.dateEntretien && lireDate(c.dateEntretien) >= new Date(new Date().toDateString());
+	// Refusée avant la date prévue : l'entretien n'aura pas lieu, on ne l'affiche pas.
+	if (c.dateEntretien && !(aVenir && c.statut === "REFUSEE")) {
+		evenements.push({ date: c.dateEntretien, titre: aVenir ? "Entretien prévu" : "Entretien", couleur: statuts.ENTRETIEN.point, aVenir });
+	}
+	if (c.statut === "REFUSEE") evenements.push({ date: c.dateDernierStatut, titre: "Candidature refusée", couleur: statuts.REFUSEE.point });
+	// Tri stable : le même jour, l'ordre logique ci-dessus est gardé.
+	return evenements.sort((a, b) => instant(a.date).setHours(0, 0, 0, 0) - instant(b.date).setHours(0, 0, 0, 0));
+}
+
+function afficherHistorique() {
+	$("[data-historique]").replaceChildren(...evenementsHistorique().map(({ date, titre, detail, couleur, aVenir }) => {
+		const li = creer("li", aVenir ? "a-venir" : "");
+		if (couleur) li.style.setProperty("--point", couleur);
+		const temps = creer("time", "", FORMAT_HISTORIQUE.format(instant(date)));
+		temps.dateTime = date;
+		li.append(temps, creer("b", "", titre));
+		if (detail) li.append(creer("small", "", detail));
+		return li;
+	}));
 }
 
 // ---------- Préparation d'entretien (statut Entretien) ----------
@@ -513,6 +552,7 @@ async function genererFiche(nouvelle) {
 	} finally {
 		entretien.enCours = false;
 		afficherEntretien();
+		afficherHistorique();
 	}
 }
 
@@ -523,7 +563,7 @@ function afficherEntretien() {
 	if (!entretien.chargee) {
 		// Statut passé à « Entretien » sur cette page : on cherche une fiche déjà générée.
 		zone.replaceChildren(creer("p", "entretien-etat", "Chargement de la préparation…"));
-		chargerFiche().then(afficherEntretien);
+		chargerFiche().then(() => { afficherEntretien(); afficherHistorique(); });
 		return;
 	}
 
@@ -567,7 +607,7 @@ function afficher() {
 	afficherDocuments();
 	afficherExigences();
 	afficherEnvoi();
-	afficherSuivi();
+	afficherHistorique();
 	$("[data-dossier]").hidden = false;
 	$("main").removeAttribute("aria-busy");
 }
