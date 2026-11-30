@@ -68,8 +68,12 @@
 .anneau{flex:0 0 62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;background:conic-gradient(var(--couleur) calc(var(--v) * 1%),#e8eef8 0)}
 .anneau::after{content:"";position:absolute;inset:6px;border-radius:50%;background:#fff}
 .anneau b{position:relative;z-index:1;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:26px}
-.evolution{font-size:14px;font-weight:700}
-.evolution.plus{color:#2f7d5b}.evolution.moins{color:#a02738}
+.carte-tete{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.evolution{display:flex;flex-direction:column;gap:2px;font-size:13px;color:#4a5f86}
+.evolution b{font-size:16px;color:#0f2a5c}
+.evolution.plus b span{color:#2f7d5b}.evolution.moins b span{color:#a02738}
+/* Seul le texte du lien est cliquable, pas toute la largeur de la carte. */
+.rapport-complet{align-self:center}
 .a-jour{margin:0;padding:10px 12px;border-radius:14px;background:#eef4ff;color:#1d4fa8;font-size:13.5px;line-height:1.45}
 .actions{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .actions>li{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:16px;border:1.5px solid #e3edfc}
@@ -178,11 +182,11 @@
 
 <aside class="outils" aria-label="Score et plan d'action">
 <section class="carte" data-carte-score>
-<h2>Score face à l'offre</h2>
-<div class="score"><div class="anneau" data-anneau role="img"><b data-score></b></div><div><span class="pastille" data-niveau></span><div class="evolution" data-evolution></div></div></div>
+<div class="carte-tete"><h2>Score face à l'offre</h2><span class="pastille" data-niveau></span></div>
+<div class="score"><div class="anneau" data-anneau role="img"><b data-score></b></div><div class="evolution" data-evolution></div></div>
 <p class="a-jour" data-a-jour hidden></p>
 <button type="button" class="bouton bouton-bleu" data-relancer>Relancer l'analyse</button>
-<a class="lien" data-rapport>Voir le rapport complet</a>
+<a class="lien rapport-complet" data-rapport>Voir le rapport complet</a>
 </section>
 
 <section class="carte" data-carte-comparaison hidden>

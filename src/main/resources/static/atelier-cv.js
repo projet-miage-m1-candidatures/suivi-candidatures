@@ -263,7 +263,8 @@ function afficherScore() {
 	const avant = comparable() ? reference.score : null;
 	const ecart = avant === null ? 0 : rapport.score - avant;
 	evolution.className = `evolution ${ecart > 0 ? "plus" : ecart < 0 ? "moins" : ""}`;
-	evolution.textContent = avant === null ? "" : `CV de base : ${avant} → ${rapport.score} (${signe(ecart)})`;
+	evolution.hidden = avant === null;
+	if (avant !== null) evolution.innerHTML = `<span>Par rapport au CV de base</span><b>${avant} → ${rapport.score} <span>(${signe(ecart)})</span></b>`;
 
 	// Le score décrit le CV analysé : le CV de base, ou cette copie avant les dernières modifications.
 	const dateAnalyse = new Date(rapport.dateCreation);
