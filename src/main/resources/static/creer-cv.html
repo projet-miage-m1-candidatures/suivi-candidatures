@@ -28,7 +28,8 @@ button{font-family:inherit}
 .renommer:hover,.renommer:focus-visible{background:#e3edfc;color:#0f2a5c}
 .titre-cv-saisie{width:100%;box-sizing:border-box;margin:0;padding:2px 10px;border:0;border-bottom:2px solid #1d4fa8;border-radius:8px 8px 0 0;background:#fff;color:#0f2a5c;font-family:'Instrument Serif',Georgia,serif;font-size:34px;line-height:1.15;outline:none}
 .page-tete h1{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:34px;line-height:1;letter-spacing:-.015em;color:#0f2a5c}
-.colonnes{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:22px;align-items:start}
+/* Formulaire à la largeur de la colonne d'outils des ateliers : l'aperçu a la même taille que leur feuille. */
+.colonnes{display:grid;grid-template-columns:var(--colonne-outils) minmax(0,1fr);gap:22px;align-items:start}
 .panneau{display:flex;flex-direction:column;gap:16px;min-width:0;padding:22px 24px;border-radius:24px;background:#fff;box-shadow:0 10px 30px rgba(15,42,92,.08)}
 .panneau h2{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:30px;line-height:1.1}
 .aide{margin:-8px 0 0;font-size:13.5px;color:#4a5f86}
@@ -135,7 +136,7 @@ main.page{gap:16px;padding-top:22px}
 .recap .fait{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#3a9a6a;color:#fff}
 .recap .lien{justify-self:end}
 .notification{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:20;max-width:min(560px,calc(100% - 32px));padding:12px 18px;border-radius:14px;background:#0f2a5c;color:#fff;font-size:14.5px;box-shadow:0 12px 32px rgba(15,42,92,.3)}
-@media (max-width:1100px){.colonnes{grid-template-columns:minmax(0,1fr)}.apercu{position:static;max-height:none}}
+@media (max-width:1200px){.colonnes{grid-template-columns:minmax(0,1fr)}.apercu{position:static;max-height:none}}
 @media (max-width:700px){.rangee,.rangee-langue{grid-template-columns:minmax(0,1fr)}}
 
 
@@ -1775,7 +1776,7 @@ function mettreEnPage(cadre, cv, marques) {
 	const pas = HAUTEUR_PAGE + ECART_PAGES;
 	feuille.style.minHeight = `${pages * pas - ECART_PAGES}px`;
 	feuille.querySelector(".fonds").innerHTML = Array.from({ length: pages }, (_, i) => `<div class="fond-page" style="top:${i * pas}px"></div>`).join("");
-	const echelle = Math.min(1, cadre.clientWidth / 794);
+	const echelle = Math.min(1.25, cadre.clientWidth / 794); // jusqu'à 125 %, comme la feuille des ateliers
 	feuille.style.transform = `scale(${echelle})`;
 	feuille.style.left = `${Math.max(0, (cadre.clientWidth - 794 * echelle) / 2)}px`;
 	cadre.style.height = `${Math.ceil(feuille.offsetHeight * echelle)}px`;
