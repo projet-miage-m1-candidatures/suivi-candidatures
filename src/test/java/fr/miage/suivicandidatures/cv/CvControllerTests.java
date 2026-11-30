@@ -24,6 +24,7 @@ import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -39,12 +40,15 @@ import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -131,7 +135,7 @@ class CvControllerTests {
 		assertThat(lireCv(candidat, id)).isEqualTo(cv);
 		ArgumentCaptor<String> consignes = ArgumentCaptor.forClass(String.class);
 		ArgumentCaptor<String> donnees = ArgumentCaptor.forClass(String.class);
-		verify(assistant).generer(consignes.capture(), donnees.capture());
+		verify(assistant).genererJson(consignes.capture(), donnees.capture());
 		assertThat(consignes.getValue()).isEqualTo(PromptAmeliorationsCv.relecture()).doesNotContain("ADAPTATION À UNE OFFRE");
 		assertThat(donnees.getValue()).isEqualTo("<cv>\n" + json.writeValueAsString(
 				Map.of("langue", LangueCv.FR, "contenu", cv.path("contenu"))).replace("<", "\\u003c") + "\n</cv>");
@@ -185,7 +189,7 @@ class CvControllerTests {
 		assertThat(lireCv(candidat, id)).isEqualTo(cv);
 
 		ArgumentCaptor<String> consignes = ArgumentCaptor.forClass(String.class);
-		verify(assistant, times(2)).generer(consignes.capture(), anyString());
+		verify(assistant, times(2)).genererJson(consignes.capture(), anyString());
 		assertThat(consignes.getAllValues().get(0)).doesNotContain("apresSansChiffre");
 		assertThat(consignes.getAllValues().get(1)).contains("apresSansChiffre");
 	}
@@ -212,7 +216,7 @@ class CvControllerTests {
 				   "message":"Votre projet Entrepôt de données utilisait-il Kubernetes ? Si oui, comment ?"}]}
 				""", """
 				{"propositions":[],"conseils":[]}
-				""").when(assistant).generer(anyString(), anyString());
+				""").when(assistant).genererJson(anyString(), anyString());
 
 		String route = "/" + copieId + "/ameliorations";
 		String analyse = "analyse=" + rapport.path("id").asLong();
@@ -226,9 +230,9 @@ class CvControllerTests {
 
 		ArgumentCaptor<String> consignes = ArgumentCaptor.forClass(String.class);
 		ArgumentCaptor<String> donnees = ArgumentCaptor.forClass(String.class);
-		verify(assistant, times(2)).generer(consignes.capture(), donnees.capture());
+		verify(assistant, times(2)).genererJson(consignes.capture(), donnees.capture());
 		verifyNoMoreInteractions(assistant);
-		String promptAdapte = PromptAmeliorationsCv.relecture() + PromptAmeliorationsCv.ADAPTATION_OFFRE;
+		String promptAdapte = PromptAmeliorationsCv.relecture(true) + PromptAmeliorationsCv.ADAPTATION_OFFRE;
 		assertThat(consignes.getAllValues()).containsExactly(promptAdapte,
 				promptAdapte + PromptAmeliorationsCv.VARIANTE_EN_UN_CLIC);
 		assertThat(donnees.getAllValues()).containsOnly(donnees.getValue());
@@ -260,16 +264,20 @@ class CvControllerTests {
 		assertThat(candidat.envoyerCv("POST", route + "&enUnClic=true", null).statusCode()).isEqualTo(200);
 
 		ArgumentCaptor<String> consignes = ArgumentCaptor.forClass(String.class);
-		verify(assistant, times(2)).generer(consignes.capture(), anyString());
+		verify(assistant, times(2)).genererJson(consignes.capture(), anyString());
 		assertThat(consignes.getAllValues()).allSatisfy(texte -> assertThat(texte)
 				.containsSubsequence("- PARTIELLE : le CV mentionne la compétence sans la montrer dans une expérience ou un projet.",
 						"Ne l'écris jamais dans une expérience ou un projet où son usage n'est pas décrit.",
 						"Tu peux la citer dans le résumé (règle 3) et la placer en tête de la liste des compétences (règle 4).")
-				.doesNotContain("À vérifier :"));
+				.doesNotContain("À vérifier :", "jusqu'à trois exigences", "au plus 12", "12 conseils"));
 		assertThat(consignes.getAllValues().getFirst())
-				.containsSubsequence("Conseils en relecture guidée : sélectionne jusqu'à trois exigences",
+				.containsSubsequence("Conseils en relecture guidée : traite chaque exigence MANQUANTE ou PARTIELLE",
 						"COMPETENCES : « competences.N.elements »", "EXPERIENCES : « experiences.N.realisations.M »",
 						"PROJETS : « projets.N.description »")
+				.contains("au plus une question par exigence et par section", "« Linux » couvre « Linux CLI »",
+						"Propose un seul intitulé qui remplace l'ancien", "Garde sa graphie officielle (dbt, PostgreSQL, GitHub)",
+						"question fermée Oui/Non par outil", "Chaque question COMPETENCES nomme un seul terme",
+						"pose une question distincte par outil sans les réunir dans la même question")
 				.doesNotContain("Renvoie \"conseils\":[]");
 		assertThat(consignes.getValue()).containsSubsequence("sans poser de question au candidat",
 				"exigence PARTIELLE ou MANQUANTE, n'écris jamais le terme dans une expérience ou un projet",
@@ -299,7 +307,7 @@ class CvControllerTests {
 		assertThat(json.readTree(reponse.body()).path("propositions").path(0).path("apres").stringValue())
 				.isEqualTo("Maintien des services avec Docker.");
 		ArgumentCaptor<String> donnees = ArgumentCaptor.forClass(String.class);
-		verify(assistant).generer(anyString(), donnees.capture());
+		verify(assistant).genererJson(anyString(), donnees.capture());
 		verifyNoMoreInteractions(assistant);
 		JsonNode docker = donneesAmelioration(donnees.getValue()).path("offre").path("exigences").path(0);
 		JsonNode ancienDocker = rapport.path("exigences").path(0);
@@ -506,7 +514,7 @@ class CvControllerTests {
 		assertThat(probleme(candidat.envoyerCv("POST", route + "/integrer", demandeIntegration(chemin, avant, "Réponse")), 502))
 				.isEqualTo(message);
 		ArgumentCaptor<String> donnees = ArgumentCaptor.forClass(String.class);
-		verify(assistant, times(7)).generer(anyString(), donnees.capture());
+		verify(assistant, times(7)).genererJson(anyString(), donnees.capture());
 		String correction = "Ta réponse précédente ne respectait pas la règle : " + raison + ". Corrige-la.";
 		List<String> appels = donnees.getAllValues();
 		for (int i : List.of(0, 1, 3, 5)) {
@@ -537,7 +545,7 @@ class CvControllerTests {
 				.isEqualTo("master miage");
 		assertThat(candidat.envoyerCv("POST", route, demandeReformulation(chemin, "Autre diplôme")).statusCode())
 				.isEqualTo(400);
-		verify(assistant).generer(contains("Conserve l'intitulé officiel"), contains(chemin));
+		verify(assistant).genererJson(contains("Conserve l'intitulé officiel"), contains(chemin));
 	}
 
 	@Test
@@ -552,7 +560,7 @@ class CvControllerTests {
 		String correction = "UFR SEGMI, parcours Ingénierie des systèmes intelligents (MIAGE).";
 		String reponseConseil = json.writeValueAsString(Map.of("apres", conseil));
 		doReturn(reponseConseil, json.writeValueAsString(Map.of("apres", correction)),
-				reponseConseil, reponseConseil).when(assistant).generer(anyString(), anyString());
+				reponseConseil, reponseConseil).when(assistant).genererJson(anyString(), anyString());
 
 		String route = "/" + id + "/ameliorations/reformuler";
 		var reformulation = demandeReformulation("formations.0.description", avant);
@@ -564,7 +572,7 @@ class CvControllerTests {
 
 		ArgumentCaptor<String> consignes = ArgumentCaptor.forClass(String.class);
 		ArgumentCaptor<String> donnees = ArgumentCaptor.forClass(String.class);
-		verify(assistant, times(4)).generer(consignes.capture(), donnees.capture());
+		verify(assistant, times(4)).genererJson(consignes.capture(), donnees.capture());
 		assertThat(consignes.getAllValues().getFirst()).contains("UFR SEGMI", "Place toute remarque dans « raison ».");
 		assertThat(donnees.getAllValues().get(1)).contains("sans conseil au candidat");
 	}
@@ -587,7 +595,7 @@ class CvControllerTests {
 				demandeReformulation(chemin, avant));
 		assertThat(reponse.statusCode()).isEqualTo(200);
 		assertThat(json.readTree(reponse.body()).path("apres").stringValue()).isEqualTo(apres);
-		verify(assistant).generer(contains(chemin.replace(".0.", ".N.")), contains(chemin));
+		verify(assistant).genererJson(contains(chemin.replace(".0.", ".N.")), contains(chemin));
 	}
 
 	@Test
@@ -598,7 +606,7 @@ class CvControllerTests {
 		String valide = "Projet de suivi des candidatures réalisé en équipe.";
 		doReturn(json.writeValueAsString(Map.of("apres", invalide)),
 				json.writeValueAsString(Map.of("apres", valide, "raison", "Précise le projet réalisé.")))
-				.when(assistant).generer(anyString(), anyString());
+				.when(assistant).genererJson(anyString(), anyString());
 
 		HttpResponse<String> reponse = candidat.envoyerCv("POST", "/" + id + "/ameliorations/integrer",
 				demandeIntegration("formations.0.description", "", "On a réalisé un bon projet de suivi des candidatures."));
@@ -608,7 +616,7 @@ class CvControllerTests {
 
 		ArgumentCaptor<String> consignes = ArgumentCaptor.forClass(String.class);
 		ArgumentCaptor<String> donnees = ArgumentCaptor.forClass(String.class);
-		verify(assistant, times(2)).generer(consignes.capture(), donnees.capture());
+		verify(assistant, times(2)).genererJson(consignes.capture(), donnees.capture());
 		assertThat(consignes.getAllValues().getFirst()).contains("Un conseil ou une question ne doit jamais figurer dans « apres ».");
 		assertThat(donnees.getAllValues().getLast()).contains(invalide,
 				"Ta réponse précédente ne respectait pas la règle : aucun [nombre] dans ce champ. Corrige-la.");
@@ -637,17 +645,21 @@ class CvControllerTests {
 				.containsExactly("experiences.0.realisations.0", "experiences.0.realisations.1");
 		assertThat(resultat.path("conseils")).extracting(c -> c.path("chemin").stringValue())
 				.containsExactly("experiences.0.realisations.1");
-		verify(assistant).generer(contains("ne demande jamais ce chiffre dans un conseil"), anyString());
+		verify(assistant).genererJson(contains("ne demande jamais ce chiffre dans un conseil"), anyString());
 	}
 
 	@Test
 	void filtreLesConseilsInvalidesLesDoublonsEtLimiteLeurNombre() throws Exception {
 		Navigateur candidat = connecter();
 		long id = creerCv(candidat, exemple("CV à relire")).path("id").asLong();
+		long analyseId = analyserPourAdaptation(candidat, id).path("id").asLong();
 		ObjectNode reponseIa = json.createObjectNode();
-		reponseIa.putArray("propositions").addObject().put("chemin", "profil")
+		ArrayNode propositions = reponseIa.putArray("propositions");
+		propositions.addObject().put("chemin", "profil")
 				.put("avant", "J'écris des pipelines de données.").put("apres", "Je développe des pipelines.")
 				.put("raison", "Précise l'action principale.");
+		propositions.addObject().put("chemin", "projets.0.description")
+				.put("avant", "Prototype").put("apres", "Prototype pour [nombre] utilisateurs.");
 		ArrayNode conseils = reponseIa.putArray("conseils");
 		conseils.addObject().put("section", "AUTRE").put("message", "Section inconnue.");
 		conseils.addObject().put("section", "PROFIL").put("message", " \t ");
@@ -658,6 +670,8 @@ class CvControllerTests {
 		conseils.addObject().put("section", "COMPETENCES").put("message", message);
 		conseils.addObject().put("section", "COMPETENCES").put("message", message);
 		conseils.addObject().put("section", "PROJETS").put("message", "é".repeat(300));
+		conseils.addObject().put("section", "PROJETS").put("chemin", "projets.0.description")
+				.put("message", "Avez-vous utilisé Docker dans ce projet ? Si oui, pour quoi faire ?");
 		for (int i = 0; i < 12; i++) {
 			conseils.addObject().put("section", "PROJETS").put("message", "Ajoutez le lien du projet " + i + ".");
 		}
@@ -671,6 +685,14 @@ class CvControllerTests {
 		assertThat(retenus.path(0).path("message").stringValue()).isEqualTo(message);
 		assertThat(retenus.path(1).path("message").stringValue()).hasSize(300);
 		assertThat(retenus.path(11).path("message").stringValue()).isEqualTo("Ajoutez le lien du projet 9.");
+
+		var adaptation = candidat.envoyerCv("POST", "/" + id + "/ameliorations?analyse=" + analyseId, null);
+		assertThat(adaptation.statusCode()).isEqualTo(200);
+		JsonNode conseilsAdaptation = json.readTree(adaptation.body()).path("conseils");
+		assertThat(conseilsAdaptation.size()).isEqualTo(15);
+		assertThat(conseilsAdaptation.path(2).path("chemin").stringValue()).isEqualTo("projets.0.description");
+		assertThat(conseilsAdaptation.path(14).path("message").stringValue()).isEqualTo("Ajoutez le lien du projet 11.");
+		verify(assistant).genererJson(contains("au plus 12"), anyString());
 	}
 
 	@Test
@@ -760,7 +782,7 @@ class CvControllerTests {
 		assertThat(lireCv(candidat, id)).isEqualTo(cv);
 		ArgumentCaptor<String> consignes = ArgumentCaptor.forClass(String.class);
 		ArgumentCaptor<String> donnees = ArgumentCaptor.forClass(String.class);
-		verify(assistant).generer(consignes.capture(), donnees.capture());
+		verify(assistant).genererJson(consignes.capture(), donnees.capture());
 		assertThat(consignes.getValue()).contains("Le candidat a répondu à ta question.", "experiences.N.realisations.N")
 				.doesNotContain(question, reponseCandidat);
 		String bloc = donnees.getValue();
@@ -793,14 +815,43 @@ class CvControllerTests {
 
 		ArgumentCaptor<String> consignes = ArgumentCaptor.forClass(String.class);
 		ArgumentCaptor<String> donnees = ArgumentCaptor.forClass(String.class);
-		verify(assistant).generer(consignes.capture(), donnees.capture());
+		verify(assistant).genererJson(consignes.capture(), donnees.capture());
 		assertThat(consignes.getValue()).containsSubsequence("Pour « competences.N.elements », si « question » nomme une seule compétence",
 				"(« Oui », « Oui, chaque jour »), ajoute uniquement le terme confirmé à la liste « avant »",
+				"Si le CV contient déjà le terme ou un équivalent (« Linux » pour « Linux CLI »",
 				"N'ajoute ni fréquence, ni niveau, ni contexte d'utilisation.");
 		JsonNode transmission = donneesAmelioration(donnees.getValue());
 		assertThat(transmission.path("chemin").stringValue()).isEqualTo(chemin);
 		assertThat(transmission.path("question").stringValue()).isEqualTo(question);
 		assertThat(transmission.path("reponse").stringValue()).isEqualTo(reponseCandidat);
+	}
+
+	@Test
+	void renvoieLaDemandeDePrecisionSansCreerDeRealisationVide() throws Exception {
+		Navigateur candidat = connecter();
+		JsonNode cv = creerCv(candidat, exemple("CV à adapter"));
+		long id = cv.path("id").asLong();
+		String raison = "Précisez ce que vous avez fait avec Google Cloud Platform, par exemple les données traitées ou le but.";
+		repondreAvecIa(json.writeValueAsString(Map.of("apres", "", "raison", raison)));
+
+		var reponse = candidat.envoyerCv("POST", "/" + id + "/ameliorations/integrer",
+				Map.of("chemin", "experiences.0.realisations.2", "avant", "", "reponse", "Oui", "question",
+						"Avez-vous utilisé Google Cloud Platform chez Nova Logistique ? Si oui, pour quoi faire ?"));
+		assertThat(reponse.statusCode()).as(reponse.body()).isEqualTo(200);
+		assertThat(json.readTree(reponse.body())).isEqualTo(json.valueToTree(Map.of("apres", "", "raison", raison)));
+		assertThat(lireCv(candidat, id)).isEqualTo(cv);
+
+		ArgumentCaptor<String> consignes = ArgumentCaptor.forClass(String.class);
+		verify(assistant).genererJson(consignes.capture(), anyString());
+		assertThat(consignes.getValue()).containsSubsequence(
+				"Pour « experiences.N.realisations.M » et « projets.N.description », si la réponse confirme seulement l'usage",
+				"recopie « avant » dans « apres »", "même si « avant » est vide", "n'utilise [nombre] que si",
+				"« reponse » évoque elle-même une quantité sans en donner la valeur");
+		assertThat(consignes.getValue()).containsSubsequence(
+				"décrit un usage sans répéter X, elle confirme l'usage de X. Nomme X dans la phrase",
+				"données brutes sur Google Cloud Platform.", "N'ajoute aucun service que le candidat n'a pas cité",
+				"Si la réponse est négative (« Non », « Je ne l'ai pas utilisé »), recopie « avant » dans",
+				"« apres » et explique dans « raison »");
 	}
 
 	@Test
@@ -897,7 +948,7 @@ class CvControllerTests {
 		assertThat(reformulation.path("apres").stringValue()).isEqualTo(attendu);
 		assertThat(reformulation.path("raison").stringValue()).isEqualTo(raison);
 		ArgumentCaptor<String> consignes = ArgumentCaptor.forClass(String.class);
-		verify(assistant).generer(consignes.capture(), contains("\"langue\":\"EN\""));
+		verify(assistant).genererJson(consignes.capture(), contains("\"langue\":\"EN\""));
 		assertThat(consignes.getValue()).contains("Consigne demandée :\n" + consigne + " : " + instruction);
 		for (AmeliorationsCv.Consigne autre : AmeliorationsCv.Consigne.values()) {
 			if (!autre.name().equals(consigne)) {
@@ -929,7 +980,7 @@ class CvControllerTests {
 		assertThat(lireCv(candidat, id)).isEqualTo(original);
 
 		ArgumentCaptor<String> consignes = ArgumentCaptor.forClass(String.class);
-		verify(assistant).generer(consignes.capture(), contains(chemin));
+		verify(assistant).genererJson(consignes.capture(), contains(chemin));
 		assertThat(consignes.getValue()).contains("Consigne demandée :\nAMELIORER :", instruction)
 				.doesNotContain("AUTRE_VERSION :");
 	}
@@ -953,7 +1004,7 @@ class CvControllerTests {
 		assertThat(json.readTree(reponse.body()).path("apres").stringValue()).isEqualTo(attendu);
 		ArgumentCaptor<String> consigne = ArgumentCaptor.forClass(String.class);
 		ArgumentCaptor<String> donnees = ArgumentCaptor.forClass(String.class);
-		verify(assistant).generer(consigne.capture(), donnees.capture());
+		verify(assistant).genererJson(consigne.capture(), donnees.capture());
 		assertThat(consigne.getValue()).contains("Au plus 8 mots", "ne traduis jamais « Data Modeling »",
 				"Si la description est vide ou n'apporte rien, corrige seulement l'orthographe et la casse du titre.");
 		assertThat(donnees.getValue()).contains("\"descriptionProjet\":\"" + description + "\"")
@@ -967,12 +1018,12 @@ class CvControllerTests {
 		long id = creerCv(candidat, exemple("CV à améliorer")).path("id").asLong();
 		String titre = "Entrepôt de données";
 		doReturn(json.writeValueAsString(Map.of("apres", titreInvalide)), json.writeValueAsString(Map.of("apres", titre)))
-				.when(assistant).generer(anyString(), anyString());
+				.when(assistant).genererJson(anyString(), anyString());
 		var reponse = candidat.envoyerCv("POST", "/" + id + "/ameliorations/reformuler", Map.of(
 				"chemin", "projets.0.titre", "avant", titre, "apres", titre, "consigne", "AMELIORER"));
 		assertThat(reponse.statusCode()).as(reponse.body()).isEqualTo(200);
 		assertThat(json.readTree(reponse.body()).path("apres").stringValue()).isEqualTo(titre);
-		verify(assistant).generer(anyString(), contains("\"correction\""));
+		verify(assistant).genererJson(anyString(), contains("\"correction\""));
 	}
 
 	@Test
@@ -1005,8 +1056,52 @@ class CvControllerTests {
 				demandeReformulation(chemin, avant));
 		assertThat(reponse.statusCode()).isEqualTo(200);
 		ArgumentCaptor<String> consignes = ArgumentCaptor.forClass(String.class);
-		verify(assistant).generer(consignes.capture(), contains(chemin));
-		assertThat(consignes.getValue()).contains(attendue, "AUTRE_VERSION : autre construction").doesNotContain(autre);
+		ArgumentCaptor<String> donnees = ArgumentCaptor.forClass(String.class);
+		verify(assistant).genererJson(consignes.capture(), donnees.capture());
+		assertThat(consignes.getValue()).contains(attendue, "AUTRE_VERSION : autre construction", "objet JSON")
+				.doesNotContain(autre, "faits confirmés par le candidat");
+		assertThat(donneesAmelioration(donnees.getValue()).path("proposition"))
+				.isEqualTo(json.valueToTree(demandeReformulation(chemin, avant)));
+	}
+
+	@Test
+	void conserveLesFaitsEtLesNombresConfirmesLorsDUneReformulation() throws Exception {
+		Navigateur candidat = connecter();
+		long id = creerCv(candidat, exemple("CV à adapter")).path("id").asLong();
+		String chemin = "experiences.0.realisations.2";
+		String question = "Avez-vous utilisé Google Cloud Platform chez Nova Logistique ? Si oui, pour quoi faire ?";
+		String reponseCandidat = "stocké les données brutes de 73 fichiers dans le cloud";
+		String apres = "Stocké les données brutes de 73 fichiers sur Google Cloud Platform.";
+		repondreAvecIa(json.writeValueAsString(Map.of("apres", apres)));
+
+		var reponse = candidat.envoyerCv("POST", "/" + id + "/ameliorations/reformuler", Map.of(
+				"chemin", chemin, "avant", "", "apres", apres, "consigne", "SANS_CHIFFRE",
+				"question", question, "reponse", reponseCandidat));
+		assertThat(reponse.statusCode()).as(reponse.body()).isEqualTo(200);
+		assertThat(json.readTree(reponse.body()).path("apres").stringValue()).isEqualTo(apres);
+
+		ArgumentCaptor<String> consignes = ArgumentCaptor.forClass(String.class);
+		ArgumentCaptor<String> donnees = ArgumentCaptor.forClass(String.class);
+		verify(assistant).genererJson(consignes.capture(), donnees.capture());
+		assertThat(consignes.getValue()).contains("faits confirmés par le candidat", "l'outil nommé dans « proposition.question »")
+				.doesNotContain(question, reponseCandidat);
+		JsonNode proposition = donneesAmelioration(donnees.getValue()).path("proposition");
+		assertThat(proposition.path("question").stringValue()).isEqualTo(question);
+		assertThat(proposition.path("reponse").stringValue()).isEqualTo(reponseCandidat);
+	}
+
+	@Test
+	void refuseLesSourcesDeReformulationTropLonguesAvantToutAppelIa() throws Exception {
+		Navigateur candidat = connecter();
+		long id = creerCv(candidat, exemple("CV à adapter")).path("id").asLong();
+		String route = "/" + id + "/ameliorations/reformuler";
+		Map<String, String> demande = new HashMap<>(demandeReformulation("profil", "J'écris des pipelines de données."));
+		demande.put("question", "a".repeat(301));
+		assertThat(probleme(candidat.envoyerCv("POST", route, demande), 400)).contains("au plus 300 caractères");
+		demande.remove("question");
+		demande.put("reponse", "a".repeat(501));
+		assertThat(probleme(candidat.envoyerCv("POST", route, demande), 400)).contains("au plus 500 caractères");
+		verifyNoInteractions(assistant);
 	}
 
 	@Test
@@ -1038,11 +1133,35 @@ class CvControllerTests {
 	}
 
 	@Test
-	void renvoie502QuandLaReponseIaEstIllisible() throws Exception {
+	@ExtendWith(OutputCaptureExtension.class)
+	void relanceUneAdaptationApresUnJsonTronqueSansJournaliserSonContenu(CapturedOutput sortie) throws Exception {
+		Navigateur candidat = connecter();
+		long cvId = creerCv(candidat, exemple("CV fictif Alex Moreau")).path("id").asLong();
+		long analyseId = analyserPourAdaptation(candidat, cvId).path("id").asLong();
+		String tronquee = "{\"propositions\":[{\"raison\":\"Texte fictif privé\"}";
+		doReturn(tronquee, "{\"propositions\":[]}").when(assistant).genererJson(anyString(), anyString());
+
+		var reponse = candidat.envoyerCv("POST", "/" + cvId + "/ameliorations?analyse=" + analyseId, null);
+		assertThat(reponse.statusCode()).isEqualTo(200);
+		assertThat(json.readTree(reponse.body()).path("propositions").size()).isZero();
+		ArgumentCaptor<String> consignes = ArgumentCaptor.forClass(String.class);
+		ArgumentCaptor<String> donnees = ArgumentCaptor.forClass(String.class);
+		verify(assistant, times(2)).genererJson(consignes.capture(), donnees.capture());
+		assertThat(consignes.getAllValues()).containsOnly(consignes.getValue());
+		assertThat(consignes.getValue()).contains("JSON");
+		assertThat(donnees.getAllValues()).containsOnly(donnees.getValue());
+		assertThat(sortie.getAll()).contains("essai 1) : JSON illisible, longueur=" + tronquee.length() + " caractères")
+				.containsPattern("ligne=1, colonne=[1-9][0-9]*")
+				.doesNotContain("Texte fictif privé", "Nova Logistique", "Moreau");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"Réponse sans JSON", "{}"})
+	void renvoie502QuandLesDeuxReponsesIaSontIllisibles(String reponseIa) throws Exception {
 		Navigateur candidat = connecter();
 		long id = creerCv(candidat, exemple("CV à relire")).path("id").asLong();
 		String route = "/" + id + "/ameliorations";
-		repondreAvecIa("Réponse sans JSON");
+		repondreAvecIa(reponseIa);
 		String detail = "L'IA a renvoyé une réponse illisible. Réessayez.";
 
 		assertThat(probleme(candidat.envoyerCv("POST", route, null), 502)).isEqualTo(detail);
@@ -1050,6 +1169,7 @@ class CvControllerTests {
 				demandeReformulation("profil", "J'écris des pipelines de données.")), 502)).isEqualTo(detail);
 		assertThat(probleme(candidat.envoyerCv("POST", route + "/integrer",
 				demandeIntegration("profil", "J'écris des pipelines de données.", "Réponse")), 502)).isEqualTo(detail);
+		verify(assistant, times(6)).genererJson(contains("JSON"), anyString());
 	}
 
 	@Test
@@ -1079,7 +1199,7 @@ class CvControllerTests {
 				Map.of("chemin", "profil", "avant", "J'écris des pipelines de données.",
 						"apres", "Traiter [nombre] flux.", "consigne", "SANS_CHIFFRE")), 502);
 		assertThat(detail).isEqualTo("L'IA n'a pas pu proposer de version sans chiffre. Réessayez.");
-		verify(assistant).generer(anyString(), anyString());
+		verify(assistant).genererJson(anyString(), anyString());
 	}
 
 	@Test
@@ -1098,7 +1218,7 @@ class CvControllerTests {
 	}
 
 	private void repondreAvecIa(String reponse) {
-		doReturn(reponse).when(assistant).generer(anyString(), anyString());
+		doReturn(reponse).when(assistant).genererJson(anyString(), anyString());
 	}
 
 	private static Map<String, String> demandeReformulation(String chemin, String avant) {

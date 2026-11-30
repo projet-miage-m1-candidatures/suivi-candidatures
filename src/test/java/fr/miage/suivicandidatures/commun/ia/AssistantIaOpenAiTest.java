@@ -60,12 +60,12 @@ class AssistantIaOpenAiTest {
 						}
 						""", JsonCompareMode.STRICT))
 				.andRespond(withSuccess("""
-						{"choices":[{"message":{"role":"assistant","content":"À quoi sert GROUP BY ?"}}]}
+						{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"À quoi sert GROUP BY ?"}}]}
 						""", MediaType.APPLICATION_JSON));
 
 		assertThat(assistant(CLE_FICTIVE).generer("Réponds en français.", "Propose une question SQL."))
 				.isEqualTo("À quoi sert GROUP BY ?");
-		assertThat(sortie.getAll()).doesNotContain("IA OpenAI");
+		assertThat(sortie.getAll()).doesNotContain("IA OpenAI", "finish_reason");
 	}
 
 	@Test
@@ -86,6 +86,23 @@ class AssistantIaOpenAiTest {
 						""", MediaType.APPLICATION_JSON));
 
 		assertThat(assistant(CLE_FICTIVE).genererJson("Réponds en JSON.", "Donne un exemple.")).isEqualTo("{}");
+	}
+
+	@Test
+	void journaliseUniquementLeMotifDeFinReconnuEtLaLongueur(CapturedOutput sortie) {
+		serveur.expect(requestTo(CHAT_COMPLETIONS)).andRespond(withSuccess("""
+				{"choices":[{"finish_reason":"length","message":{"content":"Texte fictif privé"}}]}
+				""", MediaType.APPLICATION_JSON));
+		serveur.expect(requestTo(CHAT_COMPLETIONS)).andRespond(withSuccess("""
+				{"choices":[{"finish_reason":"Motif libre fictif privé","message":{"content":"Autre texte privé"}}]}
+				""", MediaType.APPLICATION_JSON));
+		var assistant = assistant(CLE_FICTIVE);
+		assistant.genererJson("Réponds en JSON.", "CV fictif Alex Moreau, offre Nova Logistique.");
+		assistant.genererJson("Réponds en JSON.", "CV fictif Alex Moreau, offre Nova Logistique.");
+
+		assertThat(sortie.getAll()).contains("finish_reason=length, longueur de réponse=" + "Texte fictif privé".length(),
+				"finish_reason=inconnu, longueur de réponse=" + "Autre texte privé".length())
+				.doesNotContain("Alex Moreau", "Nova Logistique", "Texte fictif privé", "Autre texte privé", "Motif libre fictif privé");
 	}
 
 	@Test

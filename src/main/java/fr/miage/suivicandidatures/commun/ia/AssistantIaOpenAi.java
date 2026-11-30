@@ -101,8 +101,17 @@ class AssistantIaOpenAi implements AssistantIa {
 					usage.path("completion_tokens").asLong(0), usage.path("total_tokens").asLong(0));
 		}
 
-		String texte = reponse == null ? null : reponse.path("choices").path(0)
-				.path("message").path("content").stringValue(null);
+		JsonNode choix = reponse == null ? null : reponse.path("choices").path(0);
+		String texte = choix == null ? null : choix.path("message").path("content").stringValue(null);
+		String motifFin = choix == null ? null : choix.path("finish_reason").stringValue(null);
+		if (motifFin != null && !"stop".equals(motifFin)) {
+			String motifJournalise = switch (motifFin) {
+				case "length", "content_filter", "tool_calls", "function_call" -> motifFin;
+				default -> "inconnu";
+			};
+			LOG.warn("OpenAI : finish_reason={}, longueur de réponse={} caractères", motifJournalise,
+					texte == null ? 0 : texte.length());
+		}
 		if (!json && (texte == null || texte.isBlank())) {
 			throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "L'assistant IA a renvoyé une réponse vide");
 		}
