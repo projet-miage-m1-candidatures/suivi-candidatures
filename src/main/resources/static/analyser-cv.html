@@ -44,9 +44,17 @@
 .niveau{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;white-space:nowrap}
 .niveau:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--niveau)}
 
-.vide-analyses{display:flex;flex-direction:column;align-items:center;gap:12px;padding:48px 24px;border-radius:28px;background:#fff;box-shadow:0 12px 40px rgba(15,42,92,.07);text-align:center}
-.vide-analyses h2{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:32px}
-.vide-analyses p{margin:0;max-width:460px;color:#4a5f86}
+/* Aucune analyse : une carte compacte qui explique le parcours en trois étapes */
+.vide-analyses{display:flex;flex-direction:column;gap:22px;max-width:880px;box-sizing:border-box;padding:30px 32px;border-radius:28px;background:#fff;box-shadow:0 12px 40px rgba(15,42,92,.07)}
+.vide-analyses h2{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:30px;line-height:1.1}
+.vide-analyses p{margin:0;color:#4a5f86}
+.vide-intro{display:flex;flex-direction:column;gap:6px}
+.etapes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;list-style:none;margin:0;padding:0}
+.etapes li{display:flex;flex-direction:column;gap:6px;padding:16px 18px;border-radius:20px;background:#f1f6fd}
+.etapes strong{margin-top:4px;font-size:15px}
+.etapes p{font-size:13.5px;line-height:1.45}
+.vide-analyses .bouton{align-self:flex-start}
+@media (max-width:820px){.etapes{grid-template-columns:1fr}.vide-analyses{padding:24px 20px}}
 
 /* ----- La fenêtre « Nouvelle analyse » ----- */
 .vue{display:flex;flex-direction:column;min-height:0;flex:1}
@@ -188,15 +196,22 @@ textarea.champ{min-height:200px;padding:12px 16px;line-height:1.5;resize:vertica
 <h1>Analyser un CV</h1>
 <p>Comparez un CV à une offre : un score sur 100 et la liste de ce qu'il faut changer avant de postuler.</p>
 </div>
-<button type="button" class="bouton bouton-principal" data-ouvrir>+ Analyser un CV</button>
+<button type="button" class="bouton bouton-principal" data-ouvrir data-ouvrir-tete hidden>+ Analyser un CV</button>
 </div>
 
 <div class="filtres" role="group" aria-label="Filtrer les analyses" data-filtres hidden></div>
 <p class="erreur" role="alert" data-erreur-page hidden></p>
 <ul class="liste" aria-label="Mes analyses" data-liste hidden></ul>
 <section class="vide-analyses" aria-labelledby="titre-vide" data-vide hidden>
+<div class="vide-intro">
 <h2 id="titre-vide">Aucune analyse pour l'instant</h2>
-<p>Choisissez un CV, collez le lien d'une offre : en une vingtaine de secondes, vous voyez ce qui correspond et ce qu'il faut renforcer.</p>
+<p>Comment ça marche ? Comptez une vingtaine de secondes.</p>
+</div>
+<ol class="etapes">
+<li><span class="numero" aria-hidden="true">1</span><strong>Choisissez un CV</strong><p>L'un de ceux que vous avez créés dans Mes CV.</p></li>
+<li><span class="numero" aria-hidden="true">2</span><strong>Ajoutez l'offre</strong><p>Collez son lien, son texte, ou prenez-la dans vos offres gardées.</p></li>
+<li><span class="numero" aria-hidden="true">3</span><strong>Lisez le rapport</strong><p>Un score sur 100, ce qui correspond et ce qu'il faut renforcer.</p></li>
+</ol>
 <button type="button" class="bouton bouton-principal" data-ouvrir>Lancer ma première analyse</button>
 </section>
 
@@ -344,6 +359,7 @@ function anneau(score, classe) {
 function afficherListe() {
 	const { analyses } = etat;
 	$("[data-vide]").hidden = analyses.length > 0;
+	$("[data-ouvrir-tete]").hidden = analyses.length === 0; // un seul bouton tant que la liste est vide
 	$("[data-filtres]").hidden = analyses.length === 0;
 	$("[data-liste]").hidden = analyses.length === 0;
 	if (!analyses.length) return;
