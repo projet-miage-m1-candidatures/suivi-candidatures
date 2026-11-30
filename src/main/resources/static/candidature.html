@@ -82,6 +82,9 @@
 .progres{margin:0;padding:10px 14px;border-radius:14px;background:#f1f6fd;color:#33476b;font-size:14px}
 .alerte{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:0;padding:12px 14px;border-radius:14px;background:#fdf0d5;color:#5a3d00;font-size:14px}
 .bouton.sombre{border-color:#0f2a5c;background:#0f2a5c;color:#fff}
+/* Action faite par l'IA : le jaune des boutons principaux du site */
+.bouton.ia{border-color:#ffc933;background:#ffc933;color:#0f2a5c;font-weight:700}
+.bouton.ia:hover{border-color:#f5b800;background:#f5b800}
 .lettre{border:1.5px dashed #e8c766;background:#fffbef}
 
 /* Ce que l'offre demande */
@@ -407,9 +410,9 @@ function afficherDocuments() {
 				lien("Relancer l'analyse", `${rapportUrl}&relancer=1`, "bouton petit"));
 			elements.push(alerte);
 		}
-		boutons.append(lien("Adapter à l'offre", atelier, "bouton sombre petit"),
+		boutons.append(lien("✦ Adapter à l'offre avec l'IA", atelier, "bouton ia petit"),
 			lien("Voir le rapport", rapportUrl, "bouton petit"),
-			lien("PDF", `/api/v1/cv/${encodeURIComponent(cvAnalyse.id)}/pdf`, "bouton petit"));
+			lien("Télécharger le CV", `/api/v1/cv/${encodeURIComponent(cvAnalyse.id)}/pdf`, "bouton petit"));
 	} else {
 		elements.push(creer("p", "alerte", "Le CV analysé a été supprimé. Le rapport reste consultable."));
 		boutons.append(lien("Voir le rapport", rapportUrl, "bouton sombre petit"));
@@ -430,13 +433,13 @@ function afficherLettre() {
 		bloc.append(creer("b", "", lettre.objet || "Ma lettre"),
 			creer("small", "", `${lettre.mots} mots · modifiée le ${formaterDate(lettre.dateModification.slice(0, 10))}`));
 		const boutons = creer("div", "boutons");
-		boutons.append(lien("Ouvrir ma lettre", adresse, "bouton sombre petit"),
-			lien("PDF", `${apiCandidatures}/${encodeURIComponent(candidature.id)}/lettre/pdf`, "bouton petit"));
+		boutons.append(lien("✦ Adapter à l'offre avec l'IA", adresse, "bouton ia petit"),
+			lien("Télécharger la lettre", `${apiCandidatures}/${encodeURIComponent(candidature.id)}/lettre/pdf`, "bouton petit"));
 		zone.replaceChildren(bloc, boutons);
 	} else {
 		bloc.append(creer("b", "", "Pas encore rédigée"),
 			creer("small", "", "L'IA la rédige à partir de votre CV et de l'offre ; vous la relisez et la modifiez sur la feuille."));
-		const rediger = lien("Rédiger ma lettre", adresse, "bouton petit");
+		const rediger = lien("✦ Rédiger avec l'IA", adresse, "bouton ia petit");
 		rediger.style.alignSelf = "flex-start";
 		zone.replaceChildren(bloc, rediger);
 	}
