@@ -21,6 +21,16 @@ dialog::backdrop{background:rgba(15,42,92,.45)}
 /* Fenêtre « Nouvelle candidature » : celle d'« Analyser un CV » (choix-offre.js), avec le seul bloc de l'offre */
 .fenetre-candidature{width:min(760px,calc(100% - 32px))}
 .fenetre-candidature .bloc h3{font-size:16px}
+/* Aucune candidature : le parcours en trois étapes (même présentation qu'« Analyser un CV » et « Mes lettres ») */
+.mc-accueil{display:flex;flex-direction:column;gap:22px;box-sizing:border-box;padding:30px 32px;border-radius:28px;background:#fff;box-shadow:0 12px 40px rgba(15,42,92,.07)}
+.mc-accueil h2{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:30px;line-height:1.1}
+.mc-accueil p{margin:0;color:#4a5f86}
+.mc-etapes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;list-style:none;margin:0;padding:0}
+.mc-etapes li{display:flex;flex-direction:column;gap:6px;padding:16px 18px;border-radius:20px;background:#f1f6fd}
+.mc-etapes strong{margin-top:4px;font-size:15px}
+.mc-etapes p{font-size:13.5px;line-height:1.45}
+.mc-accueil .mc-bouton{align-self:flex-start}
+@media (max-width:820px){.mc-etapes{grid-template-columns:1fr}.mc-accueil{padding:24px 20px}}
 .mc-filtre{min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:14px;font-weight:600;cursor:pointer}
 .mc-filtre[aria-pressed="true"]{border-color:#0f2a5c;background:#0f2a5c;color:#fff}
 .mc-liste{list-style:none;margin-block:0;padding:0;background:#fff;border-radius:28px;box-shadow:0 12px 40px rgba(15,42,92,.07);overflow:visible}
@@ -108,10 +118,10 @@ textarea.mc-saisie{min-height:120px;padding:12px 16px;border-radius:20px;resize:
 <h1 style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:56px;line-height:1;letter-spacing:-.015em">Mes candidatures</h1>
 <p style="margin:0;max-width:680px;font-size:16.5px;color:#4a5f86">Chaque candidature, de la préparation à la réponse. Vous postulez sur le site de l'offre ; ici, vous préparez et vous suivez.</p>
 </div>
-<button type="button" data-ouvrir-ajout aria-haspopup="dialog" class="mc-bouton mc-jaune" style="min-height:48px;padding:0 24px;font-size:15.5px">+ Ajouter une candidature</button>
+<button type="button" data-ouvrir-ajout data-ajout-tete aria-haspopup="dialog" class="mc-bouton mc-jaune" style="min-height:48px;padding:0 24px;font-size:15.5px">+ Ajouter une candidature</button>
 </div>
 
-<div role="group" aria-label="Filtrer par statut" style="display:flex;flex-wrap:wrap;gap:10px">
+<div role="group" aria-label="Filtrer par statut" data-filtres style="display:flex;flex-wrap:wrap;gap:10px">
 <button type="button" class="mc-filtre" data-filtre="" aria-pressed="true">Toutes</button>
 <button type="button" class="mc-filtre" data-filtre="A_PREPARER" aria-pressed="false">À préparer</button>
 <button type="button" class="mc-filtre" data-filtre="EN_ATTENTE" aria-pressed="false">En attente</button>
@@ -123,7 +133,19 @@ textarea.mc-saisie{min-height:120px;padding:12px 16px;border-radius:20px;resize:
 <p data-message-page role="status" aria-live="polite" hidden style="margin-block:0;padding:12px 16px;border-radius:16px;background:#ddf3ea;color:#14573f;font-size:14.5px"></p>
 
 <ul data-liste-candidatures class="mc-liste" aria-label="Mes candidatures"></ul>
-<p data-liste-vide hidden style="margin-block:0;padding:26px;border-radius:28px;border:1.5px dashed #bcd3f5;background:rgba(255,255,255,.6);font-size:15px;color:#4a5f86">Aucune candidature ici pour l'instant. Cliquez sur « + Ajouter une candidature » : collez le lien d'une annonce, choisissez une offre qui vous intéresse, ou remplissez le formulaire.</p>
+<p data-liste-vide hidden style="margin-block:0;padding:26px;border-radius:28px;border:1.5px dashed #bcd3f5;background:rgba(255,255,255,.6);font-size:15px;color:#4a5f86">Aucune candidature avec ce statut.</p>
+<section class="mc-accueil" aria-labelledby="titre-accueil" data-accueil hidden>
+<div style="display:flex;flex-direction:column;gap:6px">
+<h2 id="titre-accueil">Aucune candidature pour l'instant</h2>
+<p>Une candidature part d'une offre : pas besoin de CV pour commencer.</p>
+</div>
+<ol class="mc-etapes">
+<li><span class="numero" aria-hidden="true">1</span><strong>Ajoutez l'offre</strong><p>Collez son lien, saisissez-la à la main, ou prenez une offre gardée.</p></li>
+<li><span class="numero" aria-hidden="true">2</span><strong>Préparez votre dossier</strong><p>Analysez votre CV face à l'offre, adaptez-le, rédigez votre lettre.</p></li>
+<li><span class="numero" aria-hidden="true">3</span><strong>Suivez votre candidature</strong><p>Postulez sur le site de l'offre, puis notez la réponse et vos entretiens.</p></li>
+</ol>
+<button type="button" class="mc-bouton mc-jaune" data-ouvrir-ajout aria-haspopup="dialog" style="min-height:48px;padding:0 24px;font-size:15.5px">Ajouter ma première candidature</button>
+</section>
 
 </main>
 

@@ -229,8 +229,13 @@ function ligne(c) {
 function afficherListe() {
 	fermerMenu();
 	liste.replaceChildren(...etat.candidatures.map(ligne));
+	// Aucune candidature du tout : le parcours en trois étapes, avec un seul bouton et sans filtres.
+	const aucune = !etat.filtre && etat.candidatures.length === 0;
 	liste.hidden = etat.candidatures.length === 0;
-	listeVide.hidden = etat.candidatures.length > 0;
+	listeVide.hidden = etat.candidatures.length > 0 || aucune;
+	$("[data-accueil]").hidden = !aucune;
+	$("[data-ajout-tete]").hidden = aucune;
+	$("[data-filtres]").hidden = aucune;
 }
 
 // ---------- Actions ----------
@@ -314,7 +319,7 @@ function ouvrirAjout() {
 	$("[data-lien]").focus();
 }
 
-$("[data-ouvrir-ajout]").addEventListener("click", ouvrirAjout);
+document.querySelectorAll("[data-ouvrir-ajout]").forEach(bouton => bouton.addEventListener("click", ouvrirAjout));
 ajout.dialogue.addEventListener("click", evenement => {
 	if (evenement.target.closest("[data-fermer]")) ajout.dialogue.close();
 });
