@@ -75,8 +75,11 @@ export async function proposerAmeliorations(id, enUnClic = false, analyseId = nu
 }
 
 // Nouvelle version d'une proposition. consigne : PLUS_COURT, AUTRE_VERSION ou SANS_CHIFFRE.
-export async function reformulerProposition(id, { chemin, avant, apres }, consigne) {
-	return requeteCv("POST", `/${encodeURIComponent(id)}/ameliorations/reformuler`, { chemin, avant, apres, consigne });
+// Une proposition née d'une réponse du candidat renvoie sa question et sa réponse : l'IA garde ces faits.
+export async function reformulerProposition(id, { chemin, avant, apres, source }, consigne) {
+	const corps = { chemin, avant, apres, consigne };
+	if (source) Object.assign(corps, { question: source.question, reponse: source.reponse });
+	return requeteCv("POST", `/${encodeURIComponent(id)}/ameliorations/reformuler`, corps);
 }
 
 // Réponse du candidat à un conseil de l'IA : l'IA propose une nouvelle version du champ qui l'intègre.

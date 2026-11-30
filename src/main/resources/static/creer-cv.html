@@ -277,6 +277,7 @@ main.page{gap:16px;padding-top:22px}
 .reponse-conseil{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;flex:1 1 100%}
 .reponse-conseil textarea{flex:1 1 160px;min-width:0;min-height:44px;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1.5px solid #f0d49a;background:#fff;color:#0f2a5c;font:inherit;font-size:14px;resize:vertical}
 .reponse-conseil .actions-rapides{margin-left:auto}
+.reponse-conseil.oui-non{align-items:center;justify-content:flex-end}
 .reponse-conseil select{flex:1;min-width:0;min-height:40px;padding:0 10px;border-radius:12px;border:1.5px solid #f0d49a;background:#fff;color:#0f2a5c;font:inherit}
 .source-ia{margin-right:6px;color:#a35b00}
 .proposition .avant.vide p{font-style:italic}
@@ -1017,7 +1018,7 @@ function panneauIa() {
 	const ia = etat.ia;
 	if (ia.chargement) {
 		return `<div class="ia-tete"><span class="surtitre">✦ Améliorer avec l'IA</span><h2>Relecture en cours…</h2></div>
-<p class="aide" style="margin:0">L'IA relit chaque section de votre CV. Cela prend environ 15 secondes.</p>
+<p class="aide" style="margin:0">L'IA relit chaque section de votre CV. Cela peut prendre une minute ou deux.</p>
 <div class="barre attente-ia" role="progressbar" aria-label="Relecture en cours"><span></span></div>
 <p class="aide" style="margin:0">Rien ne sera modifié sans votre accord : vous accepterez ou refuserez chaque proposition.</p>
 <button type="button" class="bouton" style="align-self:flex-start" data-quitter-ia>Annuler</button>`;
@@ -1217,6 +1218,8 @@ function conseilTraite(conseil) {
 	return conseil.integre || (CHEMIN_NIVEAU.test(conseil.chemin ?? "") && NIVEAUX_LANGUE.includes(texteActuel(conseil.chemin)));
 }
 
+const CHEMIN_COMPETENCE = /^competences\.\d+\.elements$/;
+
 // Sous un conseil de l'IA qui vise un champ : un champ de réponse (texte) ou la liste des niveaux (langue).
 function reponseConseil(point) {
 	const c = point.conseil;
@@ -1227,7 +1230,16 @@ function reponseConseil(point) {
 <option value="">Choisir le niveau</option>${NIVEAUX_LANGUE.map(n => `<option>${n}</option>`).join("")}</select></div>`;
 	}
 	const occupe = c.enCours ? " disabled" : "";
-	return `<div class="reponse-conseil"><textarea rows="2" data-reponse-conseil="${point.index}" placeholder="Votre réponse, l'IA l'intègre au CV" aria-label="Votre réponse"${occupe}>${echapper(c.reponse)}</textarea>
+	// Compétences : la question est fermée. « Oui » ajoute le terme, « Non » écarte la question, « Préciser » ouvre le champ.
+	if (CHEMIN_COMPETENCE.test(c.chemin) && !c.precision) {
+		return `<div class="reponse-conseil oui-non"><button type="button" class="bouton bouton-petit bouton-jaune" data-repondre-oui="${point.index}"${occupe}>${c.enCours ? "L'IA ajoute…" : "Oui"}</button>
+<button type="button" class="bouton bouton-petit" data-passer-rapide="ia:${point.index}"${occupe}>Non</button>
+<button type="button" class="lien passer" data-preciser="${point.index}"${occupe}>Préciser</button></div>`;
+	}
+	// Une réalisation ou une description a besoin de faits : un simple « oui » ne suffit pas.
+	const faits = /^(experiences|projets)\./.test(c.chemin);
+	const aide = faits ? "Décrivez ce que vous avez fait, avec vos mots" : "Votre réponse, l'IA l'intègre au CV";
+	return `<div class="reponse-conseil"><textarea rows="${faits ? 3 : 2}" data-reponse-conseil="${point.index}" placeholder="${aide}" aria-label="Votre réponse"${occupe}>${echapper(c.reponse)}</textarea>
 <div class="actions-rapides"><button type="button" class="bouton bouton-petit bouton-jaune" data-integrer="${point.index}"${c.enCours || !rempli(c.reponse) ? " disabled" : ""}>${c.enCours ? "L'IA rédige…" : "Intégrer"}</button>${passer}</div></div>`;
 }
 
@@ -1368,8 +1380,8 @@ function afficherProgression(pourcent) {
 function ouvrirFenetreUnClic(autreVersion) {
 	const fenetre = fenetreUnClic();
 	fenetre.querySelector("[data-message-un-clic]").textContent = autreVersion
-		? "L'IA prépare une autre version de votre CV. Cela prend environ 15 secondes."
-		: "L'IA relit votre CV et prépare une version améliorée. Cela prend environ 15 secondes.";
+		? "L'IA prépare une autre version de votre CV. Cela peut prendre une minute ou deux."
+		: "L'IA relit votre CV et prépare une version améliorée. Cela peut prendre une minute ou deux.";
 	const debut = performance.now();
 	afficherProgression(0);
 	clearInterval(minuteurUnClic);
@@ -1638,9 +1650,11 @@ async function integrer(conseil) {
 		}
 		proposition = ia.propositions.find(p => p.chemin === conseil.chemin && p.statut === "attente");
 		const existait = Boolean(proposition);
-		if (proposition) Object.assign(proposition, { apres: resultat.apres, raison: resultat.raison ?? "", chiffres: [], avecReponse: true });
+		// La question et la réponse suivent la proposition : « Reformuler » les renvoie pour que l'IA garde ces faits.
+		const source = { question: conseil.message, reponse };
+		if (proposition) Object.assign(proposition, { apres: resultat.apres, raison: resultat.raison ?? "", chiffres: [], avecReponse: true, source });
 		else {
-			proposition = { chemin: conseil.chemin, avant, apres: resultat.apres, raison: resultat.raison ?? "", section: conseil.section, statut: "attente", chiffres: [], depuisReponse: true, avecReponse: true };
+			proposition = { chemin: conseil.chemin, avant, apres: resultat.apres, raison: resultat.raison ?? "", section: conseil.section, statut: "attente", chiffres: [], depuisReponse: true, avecReponse: true, source };
 			ia.propositions.push(proposition);
 		}
 		conseil.integre = true;
@@ -2181,6 +2195,13 @@ document.addEventListener("click", async evenement => {
 		window.scrollTo({ top: 0, behavior: "smooth" });
 	} else if (d.integrer) {
 		integrer(etat.ia.conseils[Number(d.integrer)]);
+	} else if (d.repondreOui) {
+		const conseil = etat.ia.conseils[Number(d.repondreOui)];
+		conseil.reponse = "Oui";
+		integrer(conseil);
+	} else if (d.preciser) {
+		etat.ia.conseils[Number(d.preciser)].precision = true;
+		afficherPanneau({ focus: `[data-reponse-conseil="${d.preciser}"]` });
 	} else if (d.fermerCopie !== undefined) {
 		$("[data-fenetre-copie]").close();
 	} else if (d.validerRapide) {

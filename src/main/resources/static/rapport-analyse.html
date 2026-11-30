@@ -40,6 +40,9 @@
 .manques{background:#fdf2f0;border:1.5px solid #f3d3cd}.manques h2{color:#8f2d1f}
 .entete-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:20px;border-top:1px solid #e3edfc}
 .entete-actions .espace{flex:1}
+.candidater{display:inline-flex;flex-wrap:wrap;align-items:center;gap:10px}
+.candidater-question{font-size:14.5px;font-weight:600;color:#0f2a5c}
+.candidater .erreur{flex-basis:100%;padding:8px 12px;font-size:13.5px}
 
 /* Offre complète */
 body:has(.fenetre-offre[open]){overflow:hidden}
@@ -301,6 +304,7 @@ details[open] .sc-voir,details:not([open]) .sc-cacher{display:none}
 <script type="module">
 import { adresseWeb, echapper, ETAPES, evaluerCv } from "./cv-rendu.js";
 import { lireCv } from "./cv-api.js";
+import { appelerApi } from "./api.js";
 import { lireAnalyse, supprimerAnalyse, creerAnalyse, demandeDeRelance, NIVEAUX, copieRetenue, oublierCopie } from "./analyse-api.js";
 
 const $ = selecteur => document.querySelector(selecteur);
@@ -418,6 +422,7 @@ ${details.length ? `<span class="entete-offre">${details.join(" · ")}</span>` :
 <div class="manques"><h2>Ce qui manque</h2>${liste(rapport.manques)}</div>
 </div>
 <div class="entete-actions">
+<span class="candidater" data-zone-candidature>${zoneCandidature()}</span>
 ${boutonRelance("bouton")}
 <span class="espace"></span>
 <button type="button" class="lien lien-danger" data-supprimer>Supprimer le rapport</button>
@@ -650,7 +655,7 @@ function partieQualite() {
 <p class="ad-commentaire">${echapper(texte)}</p>
 </div>`;
 		}).join("")
-		: `<p class="ad-vide-liste">Votre CV suit tous les conseils de Mon CV.</p>`;
+		: `<p class="ad-vide-liste">Votre CV semble complet.</p>`;
 	return `<section class="carte ad-partie" aria-labelledby="titre-qualite">
 <div class="ad-tete"><div><h2 id="titre-qualite">2. Qualité du CV</h2><p class="carte-sous-titre">Ces informations aident le recruteur à comprendre votre parcours, à repérer vos compétences et à savoir quand vous pouvez commencer.</p>${noteCopie()}</div></div>
 ${liste}
@@ -823,6 +828,11 @@ page.addEventListener("click", async evenement => {
 		await relancer();
 		return;
 	}
+	const candidater = evenement.target.closest("[data-candidater]");
+	if (candidater) {
+		await creerCandidature(candidater);
+		return;
+	}
 	const suppression = evenement.target.closest("[data-supprimer]");
 	if (suppression) {
 		// Deux clics : le premier demande confirmation (même règle que « Mes CV »).
@@ -862,6 +872,65 @@ function suivreRelance() {
 // Revenu d'une copie (« ?cvRelance=ID ») : c'est la copie qu'on adapte, pas le CV d'origine.
 function cvAdapte() {
 	return cvRelance ?? rapport.cv.id;
+}
+
+// « Préparer ma candidature » : undefined tant que la liste des candidatures n'est pas lue, null s'il n'y en a pas
+// encore pour cette offre. Une offre gardée se reconnaît à son identifiant, une offre collée à son intitulé et
+// à son entreprise.
+let candidature;
+let erreurCandidature = "";
+const API_CANDIDATURES = "/api/v1/candidatures";
+const normaliser = texte => (texte ?? "").trim().toLowerCase();
+
+function zoneCandidature() {
+	if (candidature === undefined) return "";
+	const erreur = erreurCandidature ? `<p class="erreur" role="alert">${echapper(erreurCandidature)}</p>` : "";
+	if (candidature) return `<a class="bouton bouton-principal" href="mes-candidatures.html#candidature-${encodeURIComponent(candidature.id)}">Ouvrir ma candidature →</a>`;
+	return `<span class="candidater-question">L'offre vous plaît ?</span><button type="button" class="bouton bouton-principal" data-candidater>Préparer ma candidature →</button>${erreur}`;
+}
+
+function afficherCandidature() {
+	const zone = $("[data-zone-candidature]");
+	if (zone) zone.innerHTML = zoneCandidature();
+}
+
+async function chercherCandidature() {
+	const { offre } = rapport;
+	try {
+		const reponse = await appelerApi("GET", API_CANDIDATURES);
+		const liste = reponse.ok ? await reponse.json() : [];
+		candidature = liste.find(c => offre.offreId ? c.offreId === offre.offreId
+			: normaliser(c.intitule) === normaliser(offre.intitule) && normaliser(c.entreprise) === normaliser(offre.entreprise)) ?? null;
+	} catch {
+		candidature = null; // la liste n'a pas pu être lue : on propose quand même de créer la candidature
+	}
+	afficherCandidature();
+}
+
+async function creerCandidature(bouton) {
+	const { offre } = rapport;
+	bouton.disabled = true;
+	bouton.textContent = "Création…";
+	erreurCandidature = "";
+	try {
+		const reponse = await appelerApi("POST", API_CANDIDATURES, {
+			offreId: offre.offreId ?? null,
+			intitule: offre.intitule,
+			entreprise: offre.entreprise?.trim() || "Entreprise non précisée",
+			lieu: offre.lieu || null,
+			urlOffre: offre.url && offre.url.length <= 1000 ? offre.url : null,
+			descriptionOffre: offre.texte ? offre.texte.slice(0, 10000) : null,
+		});
+		if (!reponse.ok) {
+			const probleme = await reponse.json().catch(() => null);
+			throw new Error(probleme?.detail ?? `La candidature n'a pas pu être créée (${reponse.status}).`);
+		}
+		const creee = await reponse.json();
+		window.location.assign(`mes-candidatures.html#candidature-${encodeURIComponent(creee.id)}`);
+	} catch (probleme) {
+		erreurCandidature = probleme.message || "La candidature n'a pas pu être créée.";
+		afficherCandidature();
+	}
 }
 
 function boutonRelance(classe) {
@@ -910,6 +979,7 @@ async function demarrer() {
 		if (cvRelance === null && copieRetenue(rapport.id) !== rapport.cv.id) cvRelance = copieRetenue(rapport.id);
 		afficher();
 		chargerCvAdapte();
+		chercherCandidature();
 		// Retour de l'éditeur avec « Relancer l'analyse » : on relance tout de suite, une seule fois.
 		if (parametres.get("relancer") === "1" && (cvRelance ?? rapport.cv.id)) {
 			parametres.delete("relancer");
