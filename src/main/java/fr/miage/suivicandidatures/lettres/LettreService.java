@@ -1,0 +1,138 @@
+package fr.miage.suivicandidatures.lettres;
+
+import java.util.Optional;
+
+import fr.miage.suivicandidatures.analyses.AnalysePourLettre;
+import fr.miage.suivicandidatures.analyses.AnalysePourLettre.Source;
+import fr.miage.suivicandidatures.candidatures.Candidature;
+import fr.miage.suivicandidatures.candidatures.CandidatureService;
+import fr.miage.suivicandidatures.commun.ApiException;
+import fr.miage.suivicandidatures.commun.ia.AssistantIa;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Lettre de motivation d'une candidature, rédigée par l'IA à partir de la dernière analyse
+ * (le CV adapté à l'offre), puis modifiée par le candidat.
+ * Pas de @Transactional : l'appel à l'IA peut durer et ne doit pas garder de connexion ouverte.
+ */
+@Service
+class LettreService {
+
+	private static final Logger LOG = LoggerFactory.getLogger(LettreService.class);
+
+	private final CandidatureService candidatures;
+	private final LettreMotivationRepository lettres;
+	private final AnalysePourLettre analyses;
+	private final AssistantIa assistant;
+	private final JsonMapper json;
+	private final String nomModele;
+
+	LettreService(CandidatureService candidatures, LettreMotivationRepository lettres, AnalysePourLettre analyses,
+			AssistantIa assistant, JsonMapper json,
+			@Value("${ia.fournisseur:faux}") String fournisseur, @Value("${ia.modele:}") String modele) {
+		this.candidatures = candidatures;
+		this.lettres = lettres;
+		this.analyses = analyses;
+		this.assistant = assistant;
+		this.json = json;
+		this.nomModele = "faux".equals(fournisseur) ? "démonstration" : modele;
+	}
+
+	/** La lettre enregistrée, sans appel à l'IA : vide s'il n'y en a pas encore. */
+	Optional<LettreMotivation> lire(Long candidatureId) {
+		candidatures.trouver(candidatureId); // 404 si la candidature n'est pas au candidat connecté
+		return lettres.findByCandidatureId(candidatureId);
+	}
+
+	/** Rédige (ou réécrit entièrement) la lettre à partir de la dernière analyse. */
+	LettreMotivation generer(Long candidatureId) {
+		Candidature c = candidatures.trouver(candidatureId);
+		Source source = source(c);
+		JsonNode reponse = demander(PromptLettre.complete(json, c.getIntitule(), c.getEntreprise(), c.getLieu(), source),
+				Partie.values());
+		ContenuLettre contenu = new ContenuLettre(texte(reponse, Partie.OBJET), texte(reponse, Partie.ACCROCHE),
+				texte(reponse, Partie.CORPS), texte(reponse, Partie.CONCLUSION), texte(reponse, Partie.POLITESSE));
+		LettreMotivation lettre = lettres.findByCandidatureId(candidatureId)
+				.orElseGet(() -> new LettreMotivation(candidatureId));
+		lettre.rediger(contenu, source.analyseId(), nomModele);
+		return lettres.save(lettre);
+	}
+
+	/** Réécrit une seule partie ; les autres restent telles que le candidat les a laissées. */
+	LettreMotivation regenerer(Long candidatureId, Partie partie) {
+		Candidature c = candidatures.trouver(candidatureId);
+		LettreMotivation lettre = lettres.findByCandidatureId(candidatureId)
+				.orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "Rédigez d'abord la lettre."));
+		Source source = source(c);
+		ContenuLettre actuelle = lettre.contenu();
+		JsonNode reponse = demander(PromptLettre.partie(json, c.getIntitule(), c.getEntreprise(), c.getLieu(),
+				source, actuelle, partie), partie);
+		lettre.rediger(actuelle.avec(partie, texte(reponse, partie)), source.analyseId(), nomModele);
+		return lettres.save(lettre);
+	}
+
+	/** Enregistre le texte du candidat ; crée la lettre s'il l'écrit sans l'IA. */
+	LettreMotivation enregistrer(Long candidatureId, ContenuLettre contenu) {
+		candidatures.trouver(candidatureId);
+		LettreMotivation lettre = lettres.findByCandidatureId(candidatureId)
+				.orElseGet(() -> new LettreMotivation(candidatureId));
+		lettre.remplacer(contenu);
+		return lettres.save(lettre);
+	}
+
+	private Source source(Candidature c) {
+		return analyses.derniere(c.getUtilisateurId(), c.getOffreId(), c.getIntitule(), c.getEntreprise())
+				.orElseThrow(() -> new ApiException(HttpStatus.CONFLICT,
+						"Analysez d'abord votre CV face à cette offre : la lettre s'appuie sur ce CV."));
+	}
+
+	/** Deux essais : un JSON illisible, une partie vide ou trop longue fait redemander l'IA une fois. */
+	private JsonNode demander(String demande, Partie... attendues) {
+		for (int essai = 1; essai <= 2; essai++) {
+			JsonNode objet = lire(assistant.genererJsonRapide(PromptLettre.SYSTEME, demande));
+			if (objet != null && complet(objet, attendues)) {
+				return objet;
+			}
+			LOG.warn("Lettre (essai {}) : réponse illisible ou incomplète", essai);
+		}
+		throw new ApiException(HttpStatus.BAD_GATEWAY, "La lettre n'a pas pu être rédigée. Réessayez dans un instant.");
+	}
+
+	private static boolean complet(JsonNode objet, Partie... attendues) {
+		for (Partie partie : attendues) {
+			String texte = texte(objet, partie);
+			if (texte.isEmpty() || texte.length() > partie.longueurMax()) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private JsonNode lire(String reponse) {
+		if (reponse == null || reponse.isBlank()) {
+			return null;
+		}
+		String texte = reponse.strip();
+		if (texte.startsWith("```") && texte.endsWith("```") && texte.indexOf('\n') >= 0) {
+			texte = texte.substring(texte.indexOf('\n') + 1, texte.length() - 3).strip();
+		}
+		try {
+			JsonNode objet = json.readTree(texte);
+			return objet != null && objet.isObject() ? objet : null;
+		} catch (JacksonException erreur) {
+			return null;
+		}
+	}
+
+	private static String texte(JsonNode reponse, Partie partie) {
+		JsonNode valeur = reponse.path(partie.cle());
+		return valeur.isString() ? valeur.asString().strip() : "";
+	}
+}

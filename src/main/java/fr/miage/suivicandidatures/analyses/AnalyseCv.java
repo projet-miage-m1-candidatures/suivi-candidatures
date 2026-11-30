@@ -93,6 +93,11 @@ class AnalyseCv {
 		return offreId;
 	}
 
+	/** Contenu du CV au moment de l'analyse (JSON). */
+	String cvContenu() {
+		return cvContenu;
+	}
+
 	void lierSources(Long cvId, Long offreId) {
 		this.cvId = cvId;
 		this.offreId = offreId;
