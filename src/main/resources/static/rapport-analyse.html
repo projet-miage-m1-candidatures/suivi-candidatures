@@ -61,9 +61,9 @@
 
 /* Bas de la vue d'ensemble : relancer l'analyse, puis supprimer le rapport */
 .relance{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:22px 28px;background:#f1f6fd}
-.relance div{display:flex;flex-direction:column;gap:2px}
-.relance span{font-size:14.5px;color:#4a5f86}
-.fin-rapport{display:flex;justify-content:flex-end;margin-top:-12px}
+.relance-texte{display:flex;flex-direction:column;gap:2px}
+.relance-texte span{font-size:14.5px;color:#4a5f86}
+.relance-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
 
 .mots-cles{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13.5px}
 .mot{padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600}
@@ -170,8 +170,15 @@
 .sc-legende b{color:#0f2a5c}
 .sc-c1{background:#0f2a5c}.sc-c2{background:#2a64cc}.sc-c3{background:#5b8fe6}.sc-c4{background:#2f9e6b}.sc-c5{background:#8fd0b0}.sc-c6{background:#e0a526}
 .sc-reperes{display:flex;flex-wrap:wrap;gap:8px 18px;padding-top:14px;border-top:1px solid #eef3fb;font-size:13.5px;color:#4a5f86}
-.sc-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
-.sc-grille:not(:has(.sc-pied[open])){grid-auto-rows:1fr;align-items:stretch}
+.sc-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:stretch}
+/* --hauteur-carte : la plus haute carte fermée (mesurée en JS). Ouvrir un détail n'agrandit que sa carte :
+   les autres gardent cette hauteur, y compris la voisine, qui ne s'étire pas jusqu'au bas de la carte ouverte. */
+.sc-grille{grid-auto-rows:minmax(var(--hauteur-carte,auto),auto)}
+.sc-grille>.sc-carte{box-sizing:border-box;min-height:var(--hauteur-carte,auto)}
+.sc-grille>.sc-carte:nth-child(odd):has(.sc-pied[open])+.sc-carte:not(:has(.sc-pied[open])),
+.sc-grille>.sc-carte:nth-child(odd):not(:has(.sc-pied[open])):has(+.sc-carte .sc-pied[open]){align-self:start}
+.sc-grille.mesure{grid-auto-rows:auto;align-items:start}
+.sc-grille.mesure>.sc-carte{min-height:0}
 @media (max-width:900px){.sc-grille{grid-template-columns:minmax(0,1fr)}}
 .sc-carte{container-type:inline-size;gap:12px;padding:22px clamp(16px,2vw,28px) 20px;border-radius:24px}
 .sc-carte-tete{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
@@ -499,10 +506,9 @@ function prioriteExigence(e) {
 // Bas de la vue d'ensemble : les corrections se font dans l'atelier, on revient ici pour mesurer le gain.
 function relanceFin() {
 	return `<section class="carte relance" aria-label="Relancer l'analyse">
-<div><strong>Vos corrections sont faites ?</strong><span>Relancez l'analyse sur votre CV modifié pour mesurer ce que vous avez gagné.</span></div>
-${boutonRelance("bouton bouton-bleu")}
-</section>
-<div class="fin-rapport"><button type="button" class="lien lien-danger" data-supprimer>Supprimer le rapport</button></div>`;
+<div class="relance-texte"><strong>Vos corrections sont faites ?</strong><span>Relancez l'analyse sur votre CV modifié pour mesurer ce que vous avez gagné.</span></div>
+<div class="relance-actions"><button type="button" class="lien lien-danger" data-supprimer>Supprimer le rapport</button>${boutonRelance("bouton bouton-bleu")}</div>
+</section>`;
 }
 
 // ----- Analyse détaillée -----
@@ -740,13 +746,27 @@ function afficher() {
 	page.innerHTML = `<nav class="fil" aria-label="Fil d'Ariane"><a href="analyser-cv.html">Analyser un CV</a><span aria-hidden="true">›</span><span><strong style="color:#0f2a5c">${echapper(rapport.offre.intitule)}</strong>${rapport.offre.entreprise ? ` · ${echapper(rapport.offre.entreprise)}` : ""} · rapport du ${formatDate.format(new Date(rapport.dateCreation))}</span></nav>
 ${onglets(courant)}
 <div data-panneau>${panneau(courant)}</div>`;
+	ajusterCartesScore();
 }
 
 function afficherPanneau() {
 	const courant = ongletCourant();
 	document.querySelector(".onglets").outerHTML = onglets(courant);
 	$("[data-panneau]").innerHTML = panneau(courant);
+	ajusterCartesScore();
 }
+
+// Détail du score : hauteur commune des cartes fermées, mesurée sur leur contenu.
+function ajusterCartesScore() {
+	const grille = $(".sc-grille");
+	if (!grille) return;
+	grille.classList.add("mesure");
+	const hauteurs = [...grille.querySelectorAll(".sc-carte:not(:has(.sc-pied[open]))")].map(carte => carte.offsetHeight);
+	grille.classList.remove("mesure");
+	if (hauteurs.length) grille.style.setProperty("--hauteur-carte", `${Math.max(...hauteurs)}px`);
+}
+window.addEventListener("resize", ajusterCartesScore);
+document.fonts.ready.then(ajusterCartesScore);
 
 window.addEventListener("hashchange", () => { if (rapport) afficherPanneau(); });
 
