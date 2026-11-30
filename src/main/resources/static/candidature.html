@@ -209,9 +209,7 @@
 <section class="carte">
 <div><h2 class="petit">Mes documents</h2><p class="carte-sous-titre" data-documents-sous-titre></p></div>
 <div class="doc" data-doc-cv></div>
-<div class="doc lettre">
-<div class="doc-texte"><div class="surtitre">Lettre de motivation</div><b>Bientôt</b><small>Une lettre rédigée avec l'IA pour cette candidature, à partir de l'offre et de votre CV.</small></div>
-</div>
+<div class="doc" data-doc-lettre></div>
 </section>
 
 <section class="carte envoi" data-envoi></section>
@@ -242,6 +240,7 @@ let offre = null; // détail de l'offre d'origine (contrat, date de publication,
 let analyses = []; // analyses de cette candidature, de la plus récente à la plus ancienne
 let rapport = null; // rapport complet de la plus récente
 let cvAnalyse = null; // CV de la plus récente (null s'il a été supprimé)
+let lettre = null; // lettre de motivation (null tant qu'elle n'est pas rédigée)
 const entretien = { fiche: null, chargee: false, enCours: false, erreur: "" }; // fiche de préparation IA (statut Entretien)
 const NIVEAUX = {
 	PRET: { libelle: "Prêt à envoyer", classe: "pret", couleur: "#2f9e6b" },
@@ -419,6 +418,30 @@ function afficherDocuments() {
 	elements.push(boutons, lien("Analyser un autre CV", adresseAnalyse()));
 	elements.at(-1).style.alignSelf = "flex-start";
 	zone.replaceChildren(...elements);
+}
+
+// Lettre de motivation : une par candidature, écrite dans lettre.html.
+function afficherLettre() {
+	const zone = $("[data-doc-lettre]");
+	const adresse = `lettre.html?candidature=${encodeURIComponent(candidature.id)}`;
+	const bloc = creer("div", "doc-texte");
+	bloc.append(creer("div", "surtitre", "Lettre de motivation"));
+	zone.classList.toggle("lettre", !lettre);
+	if (lettre) {
+		bloc.append(creer("b", "", lettre.objet || "Ma lettre"),
+			creer("small", "", `${lettre.mots} mots · modifiée le ${formaterDate(lettre.dateModification.slice(0, 10))}`));
+		zone.replaceChildren(bloc, lien("Ouvrir ma lettre", adresse, "bouton sombre petit"));
+	} else {
+		bloc.append(creer("b", "", "Pas encore rédigée"),
+			creer("small", "", "L'IA la rédige à partir de votre CV et de l'offre ; vous la relisez et la modifiez sur la feuille."));
+		zone.replaceChildren(bloc, lien("Rédiger ma lettre", adresse, "bouton petit"));
+	}
+	zone.lastChild.style.alignSelf = "flex-start";
+}
+
+async function chargerLettre() {
+	const reponse = await appelerApi("GET", `${apiCandidatures}/${id}/lettre`);
+	lettre = reponse.status === 200 ? await reponse.json() : null;
 }
 
 function afficherExigences() {
@@ -605,6 +628,7 @@ function afficher() {
 	afficherEntretien();
 	afficherOffre();
 	afficherDocuments();
+	afficherLettre();
 	afficherExigences();
 	afficherEnvoi();
 	afficherHistorique();
@@ -693,7 +717,7 @@ async function demarrer() {
 			const reponseOffre = await appelerApi("GET", `/api/v1/offres/${candidature.offreId}`).catch(() => null);
 			if (reponseOffre?.ok) offre = await reponseOffre.json();
 		}
-		await Promise.all([chargerAnalyses(), candidature.statut === "ENTRETIEN" ? chargerFiche() : null]);
+		await Promise.all([chargerAnalyses(), chargerLettre(), candidature.statut === "ENTRETIEN" ? chargerFiche() : null]);
 		afficher();
 		// Depuis « Préparer mon entretien » (Mes candidatures) : on arrive sur la fiche.
 		if (location.hash === "#entretien" && candidature.statut === "ENTRETIEN") $("#entretien").scrollIntoView({ block: "start" });

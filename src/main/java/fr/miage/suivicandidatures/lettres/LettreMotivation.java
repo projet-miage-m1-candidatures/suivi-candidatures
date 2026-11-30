@@ -2,12 +2,19 @@ package fr.miage.suivicandidatures.lettres;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+
+import fr.miage.suivicandidatures.cv.CouleurCv;
+import fr.miage.suivicandidatures.cv.InterligneCv;
+import fr.miage.suivicandidatures.cv.PoliceCv;
+import fr.miage.suivicandidatures.cv.TailleCv;
 
 /** Lettre de motivation d'une candidature (une seule par candidature). */
 @Entity
@@ -44,6 +51,23 @@ public class LettreMotivation {
 	@Column(length = 100)
 	private String modele;
 
+	// Mise en forme : null suit le CV dont la lettre est issue.
+	@Enumerated(EnumType.STRING)
+	@Column(length = 30)
+	private PoliceCv police;
+
+	@Enumerated(EnumType.STRING)
+	@Column(length = 30)
+	private CouleurCv couleur;
+
+	@Enumerated(EnumType.STRING)
+	@Column(length = 30)
+	private TailleCv taille;
+
+	@Enumerated(EnumType.STRING)
+	@Column(length = 30)
+	private InterligneCv interligne;
+
 	@Column(name = "date_creation", nullable = false, updatable = false)
 	private Instant dateCreation;
 
@@ -75,6 +99,18 @@ public class LettreMotivation {
 		conclusion = propre.conclusion();
 		politesse = propre.politesse();
 		dateModification = maintenant();
+	}
+
+	void mettreEnForme(MiseEnForme miseEnForme) {
+		police = miseEnForme.police();
+		couleur = miseEnForme.couleur();
+		taille = miseEnForme.taille();
+		interligne = miseEnForme.interligne();
+		dateModification = maintenant();
+	}
+
+	MiseEnForme miseEnForme() {
+		return new MiseEnForme(police, couleur, taille, interligne);
 	}
 
 	ContenuLettre contenu() {

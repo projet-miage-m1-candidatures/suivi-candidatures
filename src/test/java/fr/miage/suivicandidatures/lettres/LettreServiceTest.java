@@ -18,6 +18,8 @@ import fr.miage.suivicandidatures.candidatures.Candidature;
 import fr.miage.suivicandidatures.candidatures.CandidatureService;
 import fr.miage.suivicandidatures.commun.ApiException;
 import fr.miage.suivicandidatures.commun.ia.AssistantIa;
+import fr.miage.suivicandidatures.cv.PoliceCv;
+import fr.miage.suivicandidatures.cv.TailleCv;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -129,6 +131,30 @@ class LettreServiceTest {
 		assertNull(lettre.getAnalyseId());
 		assertNull(lettre.getModele());
 		assertEquals(5, lettre.contenu().mots());
+	}
+
+	@Test
+	void changeLaMiseEnFormeSansToucherAuTexte() {
+		LettreMotivation existante = new LettreMotivation(1L);
+		ContenuLettre texte = new ContenuLettre("Objet", "Accroche", "Corps", "Conclusion", "Politesse");
+		existante.remplacer(texte);
+		when(lettres.findByCandidatureId(1L)).thenReturn(Optional.of(existante));
+		MiseEnForme lora = new MiseEnForme(PoliceCv.LORA, null, TailleCv.GRANDE, null);
+
+		LettreMotivation lettre = service(INTERDIT).mettreEnForme(1L, lora);
+
+		assertEquals(lora, lettre.miseEnForme());
+		assertEquals(texte, lettre.contenu());
+	}
+
+	@Test
+	void refuseLaMiseEnFormeAvantLaLettre() {
+		when(lettres.findByCandidatureId(1L)).thenReturn(Optional.empty());
+		MiseEnForme vide = new MiseEnForme(null, null, null, null);
+
+		ApiException erreur = assertThrows(ApiException.class, () -> service(INTERDIT).mettreEnForme(1L, vide));
+
+		assertEquals(HttpStatus.CONFLICT, erreur.getStatut());
 	}
 
 	@Test

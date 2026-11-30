@@ -87,6 +87,15 @@ class LettreService {
 		return lettres.save(lettre);
 	}
 
+	/** Police, couleur, taille, interligne : la lettre doit déjà exister. */
+	LettreMotivation mettreEnForme(Long candidatureId, MiseEnForme miseEnForme) {
+		candidatures.trouver(candidatureId);
+		LettreMotivation lettre = lettres.findByCandidatureId(candidatureId)
+				.orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "Rédigez d'abord la lettre."));
+		lettre.mettreEnForme(miseEnForme);
+		return lettres.save(lettre);
+	}
+
 	private Source source(Candidature c) {
 		return analyses.derniere(c.getUtilisateurId(), c.getOffreId(), c.getIntitule(), c.getEntreprise())
 				.orElseThrow(() -> new ApiException(HttpStatus.CONFLICT,

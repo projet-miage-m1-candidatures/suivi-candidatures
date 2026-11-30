@@ -1,5 +1,5 @@
 package fr.miage.suivicandidatures.cv;
 
-enum TailleCv {
+public enum TailleCv {
 	PETITE, NORMALE, GRANDE
 }

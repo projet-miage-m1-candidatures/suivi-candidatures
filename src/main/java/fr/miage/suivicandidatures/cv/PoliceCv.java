@@ -1,6 +1,6 @@
 package fr.miage.suivicandidatures.cv;
 
-enum PoliceCv {
+public enum PoliceCv {
 
 	INTER("Inter", "inter", "Inter", "Arial, sans-serif"),
 	LATO("Lato", "lato", "Lato", "Arial, sans-serif"),

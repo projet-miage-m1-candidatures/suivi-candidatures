@@ -1,6 +1,6 @@
 package fr.miage.suivicandidatures.cv;
 
-enum CouleurCv {
+public enum CouleurCv {
 
 	NOIR("#1b1f24", "#1b1f24"),
 	MARINE("#1f2f4f", "#1b1f24"),
