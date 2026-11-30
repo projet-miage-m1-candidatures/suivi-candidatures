@@ -45,16 +45,4 @@
 
 /* Pendant l'analyse */
 .message-analyse { margin: 4px 0 18px; font-size: 16px; font-weight: 600; line-height: 1.5; }
-.progression-import { height: 10px; overflow: hidden; border-radius: 999px; background: #e3edfc; }
-.progression-import span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #2a64cc, #5b8def); transition: width .3s ease; }
-.pourcentage-import { margin: 8px 0 14px; font-size: 14px; font-weight: 700; color: #1d4fa8; text-align: right; font-variant-numeric: tabular-nums; }
-.etapes-import { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: 15px; color: #7d8aa3; }
-.etapes-import li { display: flex; align-items: center; gap: 10px; }
-.etapes-import .faite { color: #14573f; }
-.etapes-import .en-cours { color: #0f2a5c; font-weight: 700; }
-.marque-import { display: flex; align-items: center; justify-content: center; flex: none; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #c4d0e3; }
-.faite .marque-import { border: 0; background: #3a9a6a; color: #fff; }
-.en-cours .marque-import { border: 2.5px solid #d3e1f6; border-top-color: #2a64cc; animation: tourne-import .8s linear infinite; }
-@keyframes tourne-import { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .en-cours .marque-import { animation: none; } .progression-import span { transition: none; } }
 @media (max-width: 520px) { .fenetre-import { padding: 24px 18px 20px; } .fenetre-import h2 { font-size: 26px; } }

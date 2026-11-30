@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="/cv-modeles.css">
 <link rel="stylesheet" href="/analyse.css">
 <link rel="stylesheet" href="/choix-offre.css">
+<link rel="stylesheet" href="/progression.css">
 <style>
 /* ----- La liste des analyses ----- */
 .filtres{display:flex;flex-wrap:wrap;gap:10px}
@@ -94,9 +95,9 @@
 .miniature.petite:after{display:none}
 
 /* Vue « Analyse en cours » */
-.progression{display:flex;flex-direction:column;gap:18px;padding:30px 28px 32px}
-.progression h2{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:32px}
-.progression p{margin:0;font-size:14.5px;color:#4a5f86}
+.vue-attente{display:flex;flex-direction:column;gap:18px;padding:30px 28px 32px}
+.vue-attente h2{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:32px}
+.vue-attente>p{margin:0;font-size:14.5px;color:#4a5f86}
 </style>
 <script type="module" src="/authentification.js"></script>
 </head>
@@ -195,16 +196,10 @@
 </div>
 </div>
 
-<div class="vue progression" data-vue="progression" hidden>
+<div class="vue vue-attente" data-vue="progression" hidden>
 <h2>Analyse en cours</h2>
 <p data-sujet></p>
-<div class="barre" role="progressbar" aria-label="Avancement de l'analyse" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-barre style="width:0"></span></div>
-<ol class="etapes-analyse" data-etapes>
-<li>Lecture de votre CV</li>
-<li>Lecture de l'offre et de ses exigences</li>
-<li>Recherche des preuves dans votre CV</li>
-<li>Calcul du score et du plan d'action</li>
-</ol>
+<div data-progression-analyse></div>
 <p>Environ 20 secondes. Le rapport s'ouvre tout seul ; votre CV et l'offre sont analysés par une intelligence artificielle (OpenAI).</p>
 </div>
 
@@ -219,6 +214,7 @@ import { afficherCv, echapper } from "./cv-rendu.js";
 import { erreurFichier, importerFichier } from "./cv-import.js";
 import { creerAnalyse, listerAnalyses, supprimerAnalyse, NIVEAUX } from "./analyse-api.js";
 import { choixOffre } from "./choix-offre.js";
+import { progression } from "./progression.js";
 
 const $ = selecteur => document.querySelector(selecteur);
 const fenetre = $("[data-fenetre]");
@@ -533,18 +529,12 @@ function actualiser() {
 }
 
 // Étapes indicatives : le serveur ne répond qu'une fois, à la fin.
-function suivreProgression() {
-	const etapes = [...document.querySelectorAll("[data-etapes] li")];
-	const avancer = indice => {
-		etapes.forEach((li, i) => { li.className = i < indice ? "faite" : i === indice ? "en-cours" : ""; });
-		const pourcentage = Math.min(92, Math.round((indice + 0.5) / etapes.length * 100));
-		$("[data-barre]").style.width = `${pourcentage}%`;
-		fenetre.querySelector("[role=progressbar]").setAttribute("aria-valuenow", String(pourcentage));
-	};
-	avancer(0);
-	const minuteurs = [2500, 7000, 13000].map((delai, i) => setTimeout(() => avancer(i + 1), delai));
-	return () => minuteurs.forEach(clearTimeout);
-}
+const suivi = progression($("[data-progression-analyse]"), { libelle: "Avancement de l'analyse", etapes: [
+	{ texte: "Lecture de votre CV", seuil: 0 },
+	{ texte: "Lecture de l'offre et de ses exigences", seuil: 15 },
+	{ texte: "Recherche des preuves dans votre CV", seuil: 45 },
+	{ texte: "Calcul du score et du plan d'action", seuil: 75 },
+] });
 
 $("[data-lancer]").addEventListener("click", async () => {
 	if (ceQuiManque() || etat.enCours) return;
@@ -553,12 +543,13 @@ $("[data-lancer]").addEventListener("click", async () => {
 	$("[data-erreur-lancer]").hidden = true;
 	$("[data-sujet]").textContent = `Votre CV face à « ${offre.offre.intitule} » chez ${offre.offre.entreprise}.`;
 	afficherVue("progression");
-	const arreter = suivreProgression();
+	suivi.demarrer();
 	try {
 		const rapport = await creerAnalyse({ cvId: etat.cvId, offre: offre.champs() });
+		suivi.terminer();
 		window.location.assign(`rapport-analyse.html?id=${encodeURIComponent(rapport.id)}`);
 	} catch (probleme) {
-		arreter();
+		suivi.arreter();
 		etat.enCours = false;
 		afficherVue("nouvelle");
 		$("[data-erreur-lancer]").textContent = probleme.message;
