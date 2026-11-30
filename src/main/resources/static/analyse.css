@@ -2,7 +2,8 @@
 
 body{margin:0;font-family:'Instrument Sans',system-ui,sans-serif;color:#0f2a5c;background:#f1f6fd}
 a{color:#1d4fa8;text-underline-offset:3px}
-a:hover{color:#0f2a5c}
+/* Liens simples seulement : un lien stylé en bouton (classe) garde sa couleur au survol. */
+a:not([class]):hover{color:#0f2a5c}
 a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #0f2a5c;outline-offset:3px}
 button,input,select,textarea{font-family:inherit}
 [hidden]{display:none!important}
@@ -19,6 +20,7 @@ button,input,select,textarea{font-family:inherit}
 .bouton-bleu{border-color:#2a64cc;background:#2a64cc;color:#fff}
 .bouton-bleu:hover{color:#fff;border-color:#1f56b8;background:#1f56b8}
 .lien{padding:0;border:0;background:transparent;color:#1d4fa8;font-size:14px;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+a.lien:hover{color:#0f2a5c}
 .lien-danger{color:#a02738}
 
 .carte{display:flex;flex-direction:column;gap:16px;padding:28px;border-radius:28px;background:#fff;box-shadow:0 12px 40px rgba(15,42,92,.08)}
