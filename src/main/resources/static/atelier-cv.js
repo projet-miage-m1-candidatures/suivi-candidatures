@@ -22,7 +22,9 @@ const CHAMP_IA = /^(profil|experiences\.\d+\.(description|realisations\.\d+)|pro
 let candidature;
 let rapport = null; // dernière analyse de la candidature
 let cv = null;      // la copie adaptée
-let scoreAvant = null; // score avant la dernière relance faite dans l'atelier
+let reference = null; // analyse du CV de base : l'« avant » de la comparaison (null s'il n'y en a pas)
+let base = null;      // CV de base dans son état actuel (null s'il a été supprimé)
+let vue = "adapte";   // feuille affichée : « adapte » (modifiable) ou « base » (lecture seule)
 let cible = null;   // exigence repérée sur la feuille
 
 function creer(balise, classe, texte) {
@@ -72,8 +74,40 @@ function ecrire(chemin, texte) {
 
 // ---------- Feuille ----------
 
+// ---------- Changements : ce qui diffère entre le CV de base et la copie ----------
+
+// Textes du contenu par chemin ; une liste de compétences est comparée comme une ligne.
+function aplatir(objet, prefixe = "", textes = new Map()) {
+	for (const [cle, valeur] of Object.entries(objet ?? {})) {
+		const chemin = prefixe ? `${prefixe}.${cle}` : cle;
+		if (cle === "elements" && Array.isArray(valeur)) textes.set(chemin, valeur.join(", "));
+		else if (typeof valeur === "string") textes.set(chemin, valeur.trim());
+		else if (valeur && typeof valeur === "object") aplatir(valeur, chemin, textes);
+	}
+	return textes;
+}
+
+// Une ligne de liste (réalisation, savoir-être…) est cherchée dans toute sa liste : en insérer une ne marque pas les suivantes.
+const cleComparaison = (chemin, texte) => LIGNE.test(chemin) ? `${chemin.replace(/\.\d+$/, "")}|${normaliser(texte)}` : `${chemin}|${normaliser(texte)}`;
+
+/** Chemins de « de » dont le texte n'existe pas (au même endroit) dans « vers ». */
+function differences(de, vers, classe) {
+	const presents = new Set([...aplatir(vers)].map(([chemin, texte]) => cleComparaison(chemin, texte)));
+	return new Map([...aplatir(de)].filter(([chemin, texte]) => texte && !presents.has(cleComparaison(chemin, texte)))
+		.map(([chemin]) => [chemin, classe]));
+}
+
 function afficherFeuille(focus) {
-	afficherCv(article, cv, null, { editable: true });
+	const montrer = base && $("[data-montrer-changements]").checked;
+	if (vue === "base" && base) {
+		afficherCv(article, base, montrer ? differences(base.contenu, cv.contenu, "cv-retire") : null);
+		article.setAttribute("aria-label", "CV de base, en lecture seule");
+		resumerChangements();
+		return;
+	}
+	afficherCv(article, cv, montrer ? differences(cv.contenu, base.contenu, "cv-modifie") : null, { editable: true });
+	article.setAttribute("aria-label", "CV adapté à l'offre, modifiable");
+	resumerChangements();
 	if (cible) reperer(cible, false);
 	if (focus) {
 		const champ = article.querySelector(`[data-chemin="${focus}"]`);
@@ -90,6 +124,12 @@ article.addEventListener("input", evenement => {
 	if (!champ) return;
 	ecrire(champ.dataset.chemin, champ.innerText.replace(/\n+$/, ""));
 	planifier();
+	if (base) {
+		// Le surlignage suit la saisie sans redessiner la feuille (le curseur reste en place).
+		const modifies = differences(cv.contenu, base.contenu);
+		champ.classList.toggle("cv-modifie", $("[data-montrer-changements]").checked && modifies.has(champ.dataset.chemin));
+		resumerChangements();
+	}
 });
 
 article.addEventListener("keydown", evenement => {
@@ -121,6 +161,23 @@ article.addEventListener("paste", evenement => {
 	evenement.preventDefault();
 	document.execCommand("insertText", false, evenement.clipboardData.getData("text/plain").replace(/\s*\n\s*/g, " "));
 });
+
+function resumerChangements() {
+	if (!base) return;
+	const nombre = differences(cv.contenu, base.contenu).size;
+	$("[data-resume-changements]").textContent = nombre
+		? `${nombre} ligne${nombre > 1 ? "s" : ""} modifiée${nombre > 1 ? "s" : ""} ou ajoutée${nombre > 1 ? "s" : ""} par rapport au CV de base`
+		: "Identique au CV de base pour l'instant";
+}
+
+function changerVue(nouvelle) {
+	vue = nouvelle;
+	document.querySelectorAll("[data-vue]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.vue === vue)));
+	$(".bureau").classList.toggle("vue-base", vue === "base");
+	afficherFeuille();
+}
+document.querySelectorAll("[data-vue]").forEach(b => b.addEventListener("click", () => changerVue(b.dataset.vue)));
+$("[data-montrer-changements]").addEventListener("change", () => afficherFeuille());
 
 // ---------- Enregistrement automatique ----------
 
@@ -183,9 +240,10 @@ function afficherScore() {
 	$("[data-niveau]").className = `pastille ${niveau.classe}`;
 	$("[data-niveau]").textContent = niveau.libelle;
 	const evolution = $("[data-evolution]");
-	const ecart = scoreAvant === null ? 0 : rapport.score - scoreAvant;
+	const avant = comparable() ? reference.score : null;
+	const ecart = avant === null ? 0 : rapport.score - avant;
 	evolution.className = `evolution ${ecart > 0 ? "plus" : ecart < 0 ? "moins" : ""}`;
-	evolution.textContent = scoreAvant === null ? "" : `${scoreAvant} → ${rapport.score} (${ecart > 0 ? "+" : ""}${ecart})`;
+	evolution.textContent = avant === null ? "" : `CV de base : ${avant} → ${rapport.score} (${signe(ecart)})`;
 
 	// Le score décrit le CV analysé : le CV de base, ou cette copie avant les dernières modifications.
 	const dateAnalyse = new Date(rapport.dateCreation);
@@ -205,9 +263,7 @@ async function relancer(bouton) {
 	const libelle = bouton.textContent;
 	bouton.textContent = "Analyse en cours… (quelques secondes)";
 	try {
-		const avant = rapport.score;
 		rapport = await creerAnalyse({ ...demandeDeRelance(rapport), cvId: cv.id });
-		scoreAvant = avant;
 		afficherOutils();
 		notifier(`Nouveau score : ${rapport.score} sur 100.`);
 	} catch (probleme) {
@@ -459,7 +515,55 @@ function aideIa(exigence, quandAjoute) {
 	return panneau;
 }
 
+// ---------- Avant / après : l'analyse du CV de base face à celle de la copie ----------
+
+const signe = n => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)}`;
+const comparable = () => reference !== null && rapport.cv.id === cv.id && reference.id !== rapport.id;
+const STATUTS = { PROUVEE: "Prouvée", PARTIELLE: "Partielle", MANQUANTE: "Manquante" };
+
+function afficherComparaison() {
+	const carte = $("[data-carte-comparaison]");
+	carte.hidden = !reference;
+	if (!reference) return;
+	const zone = $("[data-comparaison]");
+	if (!comparable()) {
+		zone.replaceChildren(creer("p", "petit-texte", "Relancez l'analyse sur ce CV adapté : vous verrez ici ce qu'il gagne face à votre CV de base, critère par critère."));
+		return;
+	}
+	const ecart = rapport.score - reference.score;
+	const score = creer("div", "cmp-score", `${reference.score} → ${rapport.score}`);
+	score.append(creer("small", ecart > 0 ? "plus" : ecart < 0 ? "moins" : "", `${signe(ecart)} point${Math.abs(ecart) > 1 ? "s" : ""}`));
+
+	// Points par critère ; un critère sans rien à évaluer d'un côté compte pour 0.
+	const table = creer("div", "cmp-table");
+	table.append(creer("span", "t", "Critère"), creer("span", "t n", "Avant"), creer("span", "t n", "Après"), creer("span", "t n", "Écart"));
+	const avant = new Map((reference.detailScore ?? []).map(c => [c.code, c]));
+	for (const critere of rapport.detailScore ?? []) {
+		const ancien = avant.get(critere.code)?.points ?? 0;
+		if (!critere.poids && !ancien) continue;
+		const difference = critere.points - ancien;
+		table.append(creer("span", "", critere.libelle), creer("span", "n", String(ancien)), creer("span", "n", String(critere.points)),
+			creer("span", `n ${difference > 0 ? "plus" : difference < 0 ? "moins" : ""}`, difference ? signe(difference) : "="));
+	}
+
+	// Exigences dont le statut a changé (même offre : même grille, mêmes libellés).
+	const statuts = new Map(reference.exigences.map(e => [normaliser(e.libelle), e.statut]));
+	const changees = rapport.exigences.filter(e => statuts.has(normaliser(e.libelle)) && statuts.get(normaliser(e.libelle)) !== e.statut);
+	const liste = creer("ul", "cmp-exigences");
+	for (const e of changees) {
+		const ordre = { MANQUANTE: 0, PARTIELLE: 1, PROUVEE: 2 };
+		const mieux = ordre[e.statut] > ordre[statuts.get(normaliser(e.libelle))];
+		const li = creer("li");
+		li.append(creer("strong", "", e.libelle), creer("span", mieux ? "plus" : "moins",
+			`${STATUTS[statuts.get(normaliser(e.libelle))]} → ${STATUTS[e.statut]}`));
+		liste.append(li);
+	}
+	zone.replaceChildren(score, table,
+		...(changees.length ? [creer("p", "petit-texte", "Exigences qui ont changé :"), liste] : [creer("p", "petit-texte", "Aucune exigence n'a changé de statut.")]));
+}
+
 function afficherOutils() {
+	afficherComparaison();
 	afficherScore();
 	afficherPlan();
 	$("[data-rapport]").href = `rapport-analyse.html?id=${encodeURIComponent(rapport.id)}`;
@@ -491,12 +595,22 @@ function sansAtelier(titre, texte, lien) {
 }
 
 // La plus récente analyse de la candidature : même offre, ou même intitulé et même entreprise (comme le dossier).
+let analyses = []; // résumés des analyses de la candidature, de la plus récente à la plus ancienne
+
 async function chargerRapport() {
 	const toutes = (await lireJson("/api/v1/analyses")) ?? [];
 	const c = candidature;
-	const derniere = toutes.find(a => c.offreId ? a.offreId === c.offreId
+	analyses = toutes.filter(a => c.offreId ? a.offreId === c.offreId
 		: normaliser(a.intitule) === normaliser(c.intitule) && normaliser(a.entreprise) === normaliser(c.entreprise));
-	return derniere ? lireJson(`/api/v1/analyses/${derniere.id}`) : null;
+	return analyses.length ? lireJson(`/api/v1/analyses/${analyses[0].id}`) : null;
+}
+
+// L'« avant » : la dernière analyse du CV de base, sinon la dernière d'un autre CV que la copie.
+async function chargerAvant() {
+	const resume = analyses.find(a => cv.cvOrigineId && a.cvId === cv.cvOrigineId) ?? analyses.find(a => a.cvId !== cv.id);
+	reference = !resume ? null : resume.id === rapport.id ? rapport : await lireJson(`/api/v1/analyses/${resume.id}`);
+	base = cv.cvOrigineId ? await lireJson(`/api/v1/cv/${cv.cvOrigineId}`) : null;
+	if (base) base.contenu = normaliserContenu(base.contenu);
 }
 
 // La copie existante, sinon une copie du CV analysé.
@@ -533,10 +647,12 @@ async function demarrer() {
 				"Analysez un autre CV face à cette offre : l'atelier en fera une copie à adapter.",
 				{ libelle: "Analyser un CV", href: "analyser-cv.html" });
 		}
+		await chargerAvant();
 	} catch (probleme) {
 		return erreurPage(probleme.message || "Le serveur ne répond pas. Vérifiez que l'application est lancée.");
 	}
 	cv.contenu = normaliserContenu(cv.contenu);
+	$("[data-barre-vue]").hidden = !base;
 	$("[data-sous-titre]").textContent = cv.cvOrigineId
 		? `Copie « ${cv.titre} » : votre CV de base ne change pas.`
 		: `CV « ${cv.titre} ».`;

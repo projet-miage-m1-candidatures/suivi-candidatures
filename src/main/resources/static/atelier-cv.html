@@ -28,6 +28,24 @@
 .erreur{margin:0;padding:12px 16px;border-radius:16px;background:#fde3e0;color:#8a2a22;font-size:14.5px}
 
 /* Feuille */
+.bureau{display:flex;flex-direction:column;gap:12px;min-width:0}
+.barre-vue{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 16px;border-radius:20px;background:#fff;box-shadow:0 10px 30px rgba(15,42,92,.06);font-size:14px}
+.segments{display:inline-flex;padding:3px;border-radius:999px;background:#f1f6fd}
+.segments button{min-height:32px;padding:0 14px;border:0;border-radius:999px;background:transparent;font:inherit;font-weight:600;color:#4a5f86;cursor:pointer}
+.segments button[aria-pressed="true"]{background:#fff;color:#0f2a5c;box-shadow:0 2px 6px rgba(15,42,92,.12)}
+.montrer{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:#33476b}
+.resume-changements{margin-left:auto;font-size:13px;color:#4a5f86}
+.cv-champ.cv-modifie,.cv mark.cv-modifie{background:#d6f0e1;color:inherit}
+.cv mark.cv-retire{background:#fdecee;color:inherit;text-decoration:line-through;text-decoration-color:rgba(160,39,56,.5)}
+.vue-base .feuille-cv{box-shadow:0 18px 50px rgba(15,42,92,.1);opacity:.97}
+.cmp-score{display:flex;align-items:baseline;gap:10px;font-family:'Instrument Serif',Georgia,serif;font-size:34px;color:#0f2a5c}
+.cmp-score small{font-family:'Instrument Sans',system-ui,sans-serif;font-size:14px;font-weight:700}
+.cmp-table{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px 12px;font-size:13.5px;color:#33476b;font-variant-numeric:tabular-nums}
+.cmp-table .t{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#4a5f86}
+.cmp-table .n{text-align:right}
+.plus{color:#2f7d5b;font-weight:700}.moins{color:#a02738;font-weight:700}
+.cmp-exigences{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.cmp-exigences li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
 .feuille-zone{padding:28px;border-radius:28px;background:#e3ebf6;overflow:hidden}
 .feuille-cv{position:relative;width:794px;margin:0 auto;box-shadow:0 18px 50px rgba(15,42,92,.18)}
 .feuille-cv>article{min-height:1123px}
@@ -144,8 +162,15 @@
 
 <div class="grille" data-atelier hidden>
 
+<div class="bureau">
+<div class="barre-vue" data-barre-vue hidden>
+<span class="segments" role="group" aria-label="CV affiché"><button type="button" data-vue="adapte" aria-pressed="true">CV adapté</button><button type="button" data-vue="base" aria-pressed="false">CV de base</button></span>
+<label class="montrer"><input type="checkbox" data-montrer-changements checked> Surligner les changements</label>
+<span class="resume-changements" data-resume-changements></span>
+</div>
 <div class="feuille-zone">
 <div class="feuille-cv" data-feuille><article aria-label="CV adapté à l'offre, modifiable"></article></div>
+</div>
 </div>
 
 <aside class="outils" aria-label="Score et plan d'action">
@@ -155,6 +180,11 @@
 <p class="a-jour" data-a-jour hidden></p>
 <button type="button" class="bouton bouton-bleu" data-relancer>Relancer l'analyse</button>
 <a class="lien" data-rapport>Voir le rapport complet</a>
+</section>
+
+<section class="carte" data-carte-comparaison hidden>
+<h2>Avant / après</h2>
+<div data-comparaison></div>
 </section>
 
 <section class="carte">
