@@ -9,6 +9,10 @@ public interface AssistantIa {
 
 	String generer(String consignes, String demande);
 
+	default String genererJson(String consignes, String demande) {
+		return generer(consignes, demande);
+	}
+
 	default String genererAvecImages(String consignes, List<Partie> demande) {
 		throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Le modèle d'IA configuré ne sait pas lire les images.");
 	}

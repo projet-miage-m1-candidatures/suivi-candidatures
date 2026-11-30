@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.IntStream;
+import java.util.function.Function;
 
 import fr.miage.suivicandidatures.analyses.DemandeAnalyse.OffreDemandee;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Exigence;
@@ -17,6 +17,8 @@ import fr.miage.suivicandidatures.cv.CvPourAnalyse;
 import fr.miage.suivicandidatures.cv.CvPourAnalyse.Instantane;
 import fr.miage.suivicandidatures.offres.OffreIntrouvableException;
 import fr.miage.suivicandidatures.offres.OffreRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
@@ -26,6 +28,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 @Service
 class AnalyseService {
+
+	private static final Logger LOG = LoggerFactory.getLogger(AnalyseService.class);
 
 	private final AnalyseCvRepository analyses;
 	private final GrillesOffre grilles;
@@ -51,20 +55,20 @@ class AnalyseService {
 		}
 		Instantane cv = cvs.charger(candidat, demande.cvId());
 		LocalDate dateCalcul = LocalDate.now();
-		var grille = grilles.obtenir(candidat, offre.texte(), () -> GrilleOffre.verifier(
-				demander(PromptAnalyseCv.EXTRACTION, PromptAnalyseCv.extraction(json, cv.langue(), offre.texte())),
-				offre.texte()));
+		var grille = grilles.obtenir(candidat, offre.texte(), () -> demander("extraction", PromptAnalyseCv.EXTRACTION,
+				PromptAnalyseCv.extraction(json, cv.langue(), offre.texte()), objet -> GrilleOffre.verifier(objet, offre.texte())));
 		TexteCv texte = new TexteCv(cv.contenu());
 		var evaluation = new EvaluationExigences(cv.contenu(), texte, dateCalcul);
-		var evaluees = IntStream.range(0, grille.size()).mapToObj(i -> evaluation.evaluer(i, grille.get(i))).toList();
+		var evaluees = evaluation.evaluerGrille(grille);
 		var ats = LectureAts.lire(cv, texte);
 		var details = CalculScore.calculer(evaluees, grille, ats, offre.intitule(), cv.contenu());
 		var plan = VerificationAnalyse.calculerActions(evaluees, grille);
-		JsonNode reponse = demander(PromptAnalyseCv.REDACTION, PromptAnalyseCv.redaction(json, cv, offre, evaluees, grille, plan));
+		JsonNode reponse = demander("rédaction", PromptAnalyseCv.REDACTION,
+				PromptAnalyseCv.redaction(json, cv, offre, evaluees, grille, plan), Function.identity());
 		var exigences = VerificationAnalyse.redigerExigences(reponse, evaluees, cv.langue());
 		Resultat resultat = new Resultat(VerificationAnalyse.texte(reponse, "resume"),
 				VerificationAnalyse.pointsForts(exigences), VerificationAnalyse.manques(exigences), exigences,
-				motsCles(exigences), VerificationAnalyse.redigerActions(reponse, plan, exigences, cv.langue()),
+				motsCles(exigences, grille), VerificationAnalyse.redigerActions(reponse, plan, exigences, cv.langue()),
 				VerificationAnalyse.verifierReecritures(reponse, cv, texte, exigences),
 				VerificationAnalyse.verifierQuestions(reponse, exigences), ats, details, dateCalcul);
 		return analyses.enregistrer(new AnalyseCv(candidat, cv, offre, resultat, json)).restituer(json);
@@ -88,9 +92,13 @@ class AnalyseService {
 		}
 	}
 
-	private static List<MotCle> motsCles(List<Exigence> exigences) {
+	private static List<MotCle> motsCles(List<Exigence> exigences, List<GrilleOffre.Exigence> grille) {
 		Map<String, MotCle> mots = new LinkedHashMap<>();
-		for (Exigence e : exigences) {
+		for (int i = 0; i < exigences.size(); i++) {
+			Exigence e = exigences.get(i);
+			if (!CalculScore.compteDansLesMotsCles(e, grille.get(i))) {
+				continue;
+			}
 			for (String terme : e.termesOffre()) {
 				mots.putIfAbsent(terme, new MotCle(terme, !e.termesAbsents().contains(terme)));
 			}
@@ -98,10 +106,26 @@ class AnalyseService {
 		return List.copyOf(mots.values());
 	}
 
-	private JsonNode demander(String consignes, String demande) {
-		String reponse = assistant.generer(consignes, demande);
-		if (reponse == null) {
-			throw VerificationAnalyse.reponseIllisible();
+	private <T> T demander(String etape, String consignes, String demande, Function<JsonNode, T> verifier) {
+		for (int essai = 1; essai <= 2; essai++) {
+			JsonNode objet = lireObjet(assistant.genererJson(consignes, demande), etape, essai);
+			if (objet != null) {
+				try {
+					return verifier.apply(objet);
+				} catch (ApiException erreur) {
+					if (essai == 2) {
+						throw erreur;
+					}
+				}
+			}
+		}
+		throw VerificationAnalyse.reponseIllisible();
+	}
+
+	private JsonNode lireObjet(String reponse, String etape, int essai) {
+		if (reponse == null || reponse.isBlank()) {
+			LOG.warn("Analyse ({}, essai {}) : JSON illisible", etape, essai);
+			return null;
 		}
 		String texte = reponse.strip();
 		if (texte.startsWith("```") && texte.endsWith("```") && texte.indexOf('\n') >= 0) {
@@ -109,13 +133,17 @@ class AnalyseService {
 		}
 		try {
 			JsonNode objet = json.reader().with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readTree(texte);
-			if (objet != null && objet.isObject()) {
+			if (objet == null || objet.isMissingNode()) {
+				LOG.warn("Analyse ({}, essai {}) : JSON illisible", etape, essai);
+			} else if (objet.isObject()) {
 				return objet;
+			} else {
+				LOG.warn("Analyse ({}, essai {}) : pas un objet", etape, essai);
 			}
 		} catch (JacksonException erreur) {
-			throw VerificationAnalyse.reponseIllisible();
+			LOG.warn("Analyse ({}, essai {}) : JSON illisible", etape, essai);
 		}
-		throw VerificationAnalyse.reponseIllisible();
+		return null;
 	}
 
 	private static ApiException introuvable() {

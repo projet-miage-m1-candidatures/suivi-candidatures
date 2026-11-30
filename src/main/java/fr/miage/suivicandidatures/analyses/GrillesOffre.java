@@ -18,7 +18,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Repository
 class GrillesOffre {
 
-	static final String VERSION_GRILLE = "v1";
+	static final String VERSION_GRILLE = "v3";
 
 	private final JdbcTemplate jdbc;
 	private final JsonMapper json;
@@ -31,14 +31,14 @@ class GrillesOffre {
 	@Transactional(isolation = Isolation.READ_COMMITTED)
 	List<GrilleOffre.Exigence> obtenir(Long candidat, String texte, Supplier<List<GrilleOffre.Exigence>> construire) {
 		String empreinte = empreinte(texte);
-		var existante = lire(candidat, empreinte);
+		var existante = lireParEmpreinte(candidat, empreinte);
 		if (existante.isPresent()) {
 			return existante.get();
 		}
 
 		// Le second accès voit l'insertion d'une requête concurrente, y compris depuis une autre instance.
 		jdbc.queryForList("select pg_advisory_xact_lock(hashtextextended(?, 0))", candidat + ":" + empreinte);
-		return lire(candidat, empreinte).orElseGet(() -> {
+		return lireParEmpreinte(candidat, empreinte).orElseGet(() -> {
 			var exigences = construire.get();
 			jdbc.update("""
 					insert into grille_offre (utilisateur_id, empreinte, exigences) values (?, ?, cast(? as jsonb))
@@ -47,7 +47,11 @@ class GrillesOffre {
 		});
 	}
 
-	private Optional<List<GrilleOffre.Exigence>> lire(Long candidat, String empreinte) {
+	Optional<List<GrilleOffre.Exigence>> lire(Long candidat, String texte) {
+		return lireParEmpreinte(candidat, empreinte(texte));
+	}
+
+	private Optional<List<GrilleOffre.Exigence>> lireParEmpreinte(Long candidat, String empreinte) {
 		return jdbc.query("""
 				select exigences::text from grille_offre where utilisateur_id = ? and empreinte = ?
 				""", (rs, i) -> json.readValue(rs.getString(1), new TypeReference<List<GrilleOffre.Exigence>>() {}),

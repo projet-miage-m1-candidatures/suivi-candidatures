@@ -1,6 +1,5 @@
 package fr.miage.suivicandidatures.analyses;
 
-import static fr.miage.suivicandidatures.analyses.RapportAnalyse.Statut.LISTEE;
 import static fr.miage.suivicandidatures.analyses.RapportAnalyse.Statut.MANQUANTE;
 import static fr.miage.suivicandidatures.analyses.RapportAnalyse.Statut.PROUVEE;
 
@@ -36,6 +35,7 @@ final class VerificationAnalyse {
 
 	static List<Action> calculerActions(List<Exigence> exigences, List<GrilleOffre.Exigence> grille) {
 		return IntStream.range(0, exigences.size()).filter(i -> exigences.get(i).statut() != PROUVEE)
+				.filter(i -> CalculScore.evaluable(exigences.get(i)))
 				.mapToObj(i -> {
 					Exigence e = exigences.get(i);
 					return new Action("a" + (i + 1), "", "", e.id(), priorite(e),
@@ -161,7 +161,7 @@ final class VerificationAnalyse {
 
 	private static Priorite priorite(Exigence exigence) {
 		if (exigence.importance() == Importance.OBLIGATOIRE) {
-			return exigence.statut() == MANQUANTE || exigence.statut() == LISTEE ? Priorite.HAUTE : Priorite.MOYENNE;
+			return exigence.statut() == MANQUANTE ? Priorite.HAUTE : Priorite.MOYENNE;
 		}
 		return exigence.statut() == MANQUANTE ? Priorite.MOYENNE : Priorite.BASSE;
 	}
@@ -172,14 +172,12 @@ final class VerificationAnalyse {
 			return switch (exigence.statut()) {
 				case PROUVEE -> "The CV provides evidence for " + libelle + ".";
 				case PARTIELLE -> "The CV provides partial evidence for " + libelle + ".";
-				case LISTEE -> "The CV mentions " + libelle + " without sufficient evidence.";
 				case MANQUANTE -> "The CV lacks qualifying evidence for " + libelle + ".";
 			};
 		}
 		return switch (exigence.statut()) {
 			case PROUVEE -> "Le CV apporte une preuve pour « " + libelle + " ».";
 			case PARTIELLE -> "Le CV apporte une preuve partielle pour « " + libelle + " ».";
-			case LISTEE -> "Le CV mentionne « " + libelle + " » sans preuve suffisante.";
 			case MANQUANTE -> "Le CV ne fournit pas de preuve suffisante pour « " + libelle + " ».";
 		};
 	}

@@ -1,6 +1,5 @@
 package fr.miage.suivicandidatures.analyses;
 
-import static fr.miage.suivicandidatures.analyses.RapportAnalyse.Statut.LISTEE;
 import static fr.miage.suivicandidatures.analyses.RapportAnalyse.Statut.MANQUANTE;
 import static fr.miage.suivicandidatures.analyses.RapportAnalyse.Statut.PARTIELLE;
 import static fr.miage.suivicandidatures.analyses.RapportAnalyse.Statut.PROUVEE;
@@ -15,6 +14,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Citation;
@@ -60,35 +60,22 @@ final class EvaluationExigences {
 		this.moisCalcul = YearMonth.from(dateCalcul);
 	}
 
+	List<Exigence> evaluerGrille(List<GrilleOffre.Exigence> grille) {
+		return IntStream.range(0, grille.size()).mapToObj(i -> evaluer(i, grille.get(i))).toList();
+	}
+
 	Exigence evaluer(int index, GrilleOffre.Exigence exigence) {
 		List<RechercheTerme> termes = Stream.concat(exigence.termesOffre().stream(), exigence.variantes().stream())
 				.map(RechercheTerme::new).toList();
 		List<Preuve> preuves = new ArrayList<>();
 		Statut statut = switch (exigence.categorie()) {
-			case OUTIL, COMPETENCE -> {
-				experiences(termes, preuves);
-				projets(termes, preuves);
-				profil(termes, PARTIELLE, true, preuves);
-				rubrique("formations", "Formation", List.of("description"), termes, PARTIELLE, preuves);
-				rubrique("certifications", "Certifications", List.of("nom"), termes, PARTIELLE, preuves);
-				for (JsonNode groupe : cv.path("competences")) {
-					String nom = texte(groupe, "groupe");
-					relever(groupe, List.of("groupe", "elements"), TexteCv.joindre("Compétences", nom), termes,
-							LISTEE, preuves);
-				}
-				relever(cv.path("savoirEtre"), "Savoir-être", termes, LISTEE, preuves);
-				yield meilleur(preuves);
-			}
+			case OUTIL, COMPETENCE -> evaluerTermes(termes, preuves);
 			case FORMATION -> formation(exigence, termes, preuves);
 			case EXPERIENCE -> experience(exigence, termes, preuves);
 			case LANGUE -> langue(exigence, termes, preuves);
 			case SAVOIR_ETRE -> {
-				experiences(termes, preuves);
-				projets(termes, preuves);
-				profil(termes, PARTIELLE, false, preuves);
-				relever(cv.path("savoirEtre"), "Savoir-être", termes, PARTIELLE, preuves);
 				relever(cv.path("centresInteret"), "Centres d’intérêt", termes, PARTIELLE, preuves);
-				yield meilleur(preuves);
+				yield evaluerTermes(termes, preuves);
 			}
 			case METHODE, AUTRE -> throw new IllegalArgumentException("Catégorie historique");
 		};
@@ -99,6 +86,23 @@ final class EvaluationExigences {
 		return new Exigence("e" + (index + 1), exigence.libelle(), exigence.categorie(), exigence.importance(), statut,
 				premiere == null ? null : premiere.texte(), premiere == null ? null : premiere.section(), absents, "",
 				exigence.termesOffre(), exigence.variantes(), citations, absents);
+	}
+
+	private Statut evaluerTermes(List<RechercheTerme> termes, List<Preuve> preuves) {
+		experiences(termes, preuves);
+		projets(termes, preuves);
+		relever(cv.path("profil"), "Profil", termes, PARTIELLE, preuves);
+		relever(cv.path("identite").path("titre"), "Titre du CV", termes, PARTIELLE, preuves);
+		rubrique("formations", "Formation", List.of("diplome", "etablissement", "mention", "description"),
+				termes, PARTIELLE, preuves);
+		rubrique("certifications", "Certifications", List.of("nom", "organisme"), termes, PARTIELLE, preuves);
+		for (JsonNode groupe : cv.path("competences")) {
+			String nom = texte(groupe, "groupe");
+			relever(groupe, List.of("groupe", "elements"), TexteCv.joindre("Compétences", nom), termes,
+					PARTIELLE, preuves);
+		}
+		relever(cv.path("savoirEtre"), "Savoir-être", termes, PARTIELLE, preuves);
+		return meilleur(preuves);
 	}
 
 	private Statut formation(GrilleOffre.Exigence exigence, List<RechercheTerme> termes, List<Preuve> preuves) {
@@ -127,35 +131,24 @@ final class EvaluationExigences {
 				}
 			}
 		} else {
-			rubrique("formations", "Formation", List.of("diplome", "etablissement", "mention", "description"),
-					termes, PROUVEE, preuves);
-			rubrique("certifications", "Certifications", List.of("nom", "organisme"), termes, PROUVEE, preuves);
-			profil(termes, PARTIELLE, true, preuves);
+			return evaluerTermes(termes, preuves);
 		}
 		return meilleur(preuves);
 	}
 
 	private Statut experience(GrilleOffre.Exigence exigence, List<RechercheTerme> termes, List<Preuve> preuves) {
 		if (exigence.anneesMin() == null) {
-			experiences(termes, preuves);
-			projets(termes, preuves);
-			profil(termes, PARTIELLE, true, preuves);
-			return meilleur(preuves);
+			return evaluerTermes(termes, preuves);
 		}
 
-		List<Periode> totales = new ArrayList<>();
 		List<Periode> pertinentes = new ArrayList<>();
-		boolean correspondance = false;
 		for (JsonNode e : cv.path("experiences")) {
 			List<Preuve> locales = new ArrayList<>();
 			releverExperience(e, termes, locales);
 			preuves.addAll(locales);
-			Statut meilleur = meilleur(locales);
-			correspondance |= meilleur == PROUVEE;
-			Periode periode = periode(e);
-			if (periode != null) {
-				totales.add(periode);
-				if (termes.isEmpty() || meilleur == PROUVEE) {
+			if (termes.isEmpty() || meilleur(locales) == PROUVEE) {
+				Periode periode = periode(e);
+				if (periode != null) {
 					pertinentes.add(periode);
 				}
 			}
@@ -165,11 +158,7 @@ final class EvaluationExigences {
 		if (mois >= minimum) {
 			return PROUVEE;
 		}
-		// La durée totale garde la valeur partielle si une mention est ajoutée à une période courte.
-		if (mois * 2 >= minimum || duree(totales) >= minimum) {
-			return PARTIELLE;
-		}
-		return !correspondance && meilleur(preuves) == LISTEE ? LISTEE : MANQUANTE;
+		return mois * 2 >= minimum ? PARTIELLE : MANQUANTE;
 	}
 
 	private Statut langue(GrilleOffre.Exigence exigence, List<RechercheTerme> termes, List<Preuve> preuves) {
@@ -180,11 +169,14 @@ final class EvaluationExigences {
 				String libelle = texte(langue, "niveau");
 				int niveau = niveauLangue(libelle.isBlank() ? nom : libelle);
 				Statut statut = minimum < 0 || niveau >= minimum ? PROUVEE
-						: niveau < 0 || minimum - niveau == 1 ? PARTIELLE : LISTEE;
+						: niveau < 0 || minimum - niveau == 1 ? PARTIELLE : MANQUANTE;
 				preuves.add(new Preuve(statut, new Citation("Langues", TexteCv.joindre(nom, libelle))));
 			}
 		}
-		relever(cv.path("profil"), "Profil", termes, PARTIELLE, preuves);
+		if (preuves.isEmpty()) {
+			Statut presence = evaluerTermes(termes, preuves);
+			return minimum >= 0 && presence == PROUVEE ? PARTIELLE : presence;
+		}
 		return meilleur(preuves);
 	}
 
@@ -265,13 +257,6 @@ final class EvaluationExigences {
 		}
 	}
 
-	private void profil(List<RechercheTerme> termes, Statut statut, boolean avecTitre, List<Preuve> preuves) {
-		relever(cv.path("profil"), "Profil", termes, statut, preuves);
-		if (avecTitre) {
-			relever(cv.path("identite").path("titre"), "Profil", termes, statut, preuves);
-		}
-	}
-
 	private void rubrique(String cle, String section, List<String> champs, List<RechercheTerme> termes,
 			Statut statut, List<Preuve> preuves) {
 		cv.path(cle).forEach(ligne -> relever(ligne, champs, section, termes, statut, preuves));
@@ -289,7 +274,7 @@ final class EvaluationExigences {
 		} else if (noeud.isString()) {
 			for (String passage : RechercheTerme.passages(noeud.stringValue())) {
 				if (trouve(termes, passage)) {
-					Statut valeur = RechercheTerme.apprentissage(passage) ? LISTEE : statut;
+					Statut valeur = RechercheTerme.apprentissage(passage) ? PARTIELLE : statut;
 					preuves.add(new Preuve(valeur, new Citation(section, passage)));
 				}
 			}

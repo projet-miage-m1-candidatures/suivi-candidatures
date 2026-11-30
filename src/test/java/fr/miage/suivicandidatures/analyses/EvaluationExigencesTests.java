@@ -6,7 +6,6 @@ import static fr.miage.suivicandidatures.analyses.RapportAnalyse.Categorie.FORMA
 import static fr.miage.suivicandidatures.analyses.RapportAnalyse.Categorie.LANGUE;
 import static fr.miage.suivicandidatures.analyses.RapportAnalyse.Categorie.OUTIL;
 import static fr.miage.suivicandidatures.analyses.RapportAnalyse.Categorie.SAVOIR_ETRE;
-import static fr.miage.suivicandidatures.analyses.RapportAnalyse.Statut.LISTEE;
 import static fr.miage.suivicandidatures.analyses.RapportAnalyse.Statut.MANQUANTE;
 import static fr.miage.suivicandidatures.analyses.RapportAnalyse.Statut.PARTIELLE;
 import static fr.miage.suivicandidatures.analyses.RapportAnalyse.Statut.PROUVEE;
@@ -48,9 +47,12 @@ class EvaluationExigencesTests {
 				""";
 		for (String outil : List.of("dbt", "Snowflake")) {
 			var resultat = evaluer(exigence(outil, OUTIL), enCours);
-			assertThat(resultat.statut()).isEqualTo(LISTEE);
+			assertThat(resultat.statut()).isEqualTo(PARTIELLE);
 			assertThat(resultat.citations()).hasSize(3);
 		}
+		assertThat(evaluer(exigence("Snowflake", OUTIL), """
+				{"projets":[{"titre":"Migration","description":"En cours d’apprentissage : Snowflake."}]}
+				""").statut()).isEqualTo(PARTIELLE);
 		assertThat(evaluer(exigence("Snowflake", OUTIL), """
 				{"projets":[{"titre":"Migration","description":"Je me forme à dbt. Déployé Snowflake."}]}
 				""").statut()).isEqualTo(PROUVEE);
@@ -79,20 +81,20 @@ class EvaluationExigencesTests {
 		var permis = new GrilleOffre.Exigence("Permis B", FORMATION, Importance.OBLIGATOIRE,
 				List.of("permis B"), List.of(), null, null, null, List.of(), "B");
 		assertThat(evaluer(permis, cv).statut()).isEqualTo(PROUVEE);
-		assertThat(evaluer(exigence("diplôme d'État", FORMATION), cv).statut()).isEqualTo(PROUVEE);
-		assertThat(evaluer(exigence("AFGSU", FORMATION), cv).statut()).isEqualTo(LISTEE);
+		assertThat(evaluer(exigence("diplôme d'État", FORMATION), cv).statut()).isEqualTo(PARTIELLE);
+		assertThat(evaluer(exigence("AFGSU", FORMATION), cv).statut()).isEqualTo(PARTIELLE);
 	}
 
 	@ParameterizedTest
 	@CsvSource({"B1, B2, PROUVEE", "B1, intermédiaire, PROUVEE", "B2, intermédiaire, PARTIELLE",
-			"C1, B1, LISTEE", "B2, TOEIC 850, PROUVEE", "C2, Langue maternelle, PROUVEE",
+			"C1, B1, MANQUANTE", "B2, TOEIC 850, PROUVEE", "C2, Langue maternelle, PROUVEE",
 			"C2, IELTS 8.5, PROUVEE", "C1, full professional proficiency, PROUVEE",
 			"B2, upper-intermediate, PROUVEE", "B1, '', PARTIELLE"})
 	void evalueLesNiveauxDeLangueLibresEtNormalises(String minimum, String niveau, Statut attendu) {
 		var exigence = new GrilleOffre.Exigence("English", LANGUE, Importance.OBLIGATOIRE, List.of("English"),
 				List.of("anglais"), null, minimum, null, List.of(), null);
 		assertThat(evaluer(exigence, """
-				{"langues":[{"langue":"Anglais","niveau":"%s"}]}
+				{"profil":"Anglais au travail.","langues":[{"langue":"Anglais","niveau":"%s"}]}
 				""".formatted(niveau)).statut()).isEqualTo(attendu);
 	}
 
@@ -150,7 +152,7 @@ class EvaluationExigencesTests {
 		assertThat(evaluer(exigence, """
 				{"experiences":[{"poste":"Stage en comptabilité","debut":"2024","fin":"2026"},
 				  {"poste":"Mission en logistique","debut":"2026-02","fin":"2026-04"}]}
-				""").statut()).isEqualTo(PARTIELLE);
+				""").statut()).isEqualTo(MANQUANTE);
 		var dureeSeule = new GrilleOffre.Exigence("Première expérience", EXPERIENCE, Importance.OBLIGATOIRE,
 				List.of(), List.of(), 1, null, null, List.of(), null);
 		assertThat(evaluer(dureeSeule, """

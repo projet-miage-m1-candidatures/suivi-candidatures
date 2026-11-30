@@ -11,6 +11,7 @@ final class RechercheTerme {
 
 	private static final String BORD = "[\\p{L}\\p{N}]";
 	private static final Pattern ACCENTS = Pattern.compile("\\p{M}+");
+	private static final Pattern NIVEAU_BAC = Pattern.compile("(?i)(?<!" + BORD + ")bac[\\s\\p{Z}]*\\+[\\s\\p{Z}]*(?=\\d)");
 	private static final String MARQUE_FEMININ = "(?:\\(e\\)|[·.]e(?:s)?(?!\\p{L}))";
 	private static final Pattern FEMININ = Pattern.compile("(?<=\\p{L})" + MARQUE_FEMININ, Pattern.CASE_INSENSITIVE);
 	private static final Pattern PLURIEL_OPTIONNEL = Pattern.compile("(?<=\\p{L})\\(s\\)", Pattern.CASE_INSENSITIVE);
@@ -65,6 +66,7 @@ final class RechercheTerme {
 	private static String preparer(String texte, boolean sensibleCasse, boolean avecAccord) {
 		String forme = FEMININ.matcher(PLURIEL_OPTIONNEL.matcher(sansAccents(texte)).replaceAll(""))
 				.replaceAll(avecAccord ? "e" : "");
+		forme = NIVEAU_BAC.matcher(forme).replaceAll("bac+");
 		return sensibleCasse ? TexteCv.uniformiser(forme) : TexteCv.normaliser(forme);
 	}
 

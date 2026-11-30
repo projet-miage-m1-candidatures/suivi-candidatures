@@ -38,13 +38,46 @@ class CalculScoreTests {
 				""", "Data Engineer junior");
 
 		assertThat(List.of(initial, liste, prouve)).extracting(a -> a.exigences().getFirst().statut())
-				.containsExactly(Statut.MANQUANTE, Statut.LISTEE, Statut.PROUVEE);
+				.containsExactly(Statut.MANQUANTE, Statut.PARTIELLE, Statut.PROUVEE);
 		assertThat(initial.notes()).containsExactly(0, 0, 100, 100, 0, 0);
-		assertThat(liste.notes()).containsExactly(13, 60, 100, 100, 0, 25);
-		assertThat(prouve.notes()).containsExactly(50, 60, 100, 100, 100, 25);
+		assertThat(liste.notes()).containsExactly(25, 60, 100, 100, 0, 50);
+		assertThat(prouve.notes()).containsExactly(50, 60, 100, 100, 100, 50);
 		assertThat(prouve.exigences().getFirst().citations().getFirst().section()).isEqualTo("Expérience · Sillage");
 		assertThat(liste.details().getFirst().lignesCalcul()).contains(
-				new RapportAnalyse.LigneCalcul("Seulement listées", "1", "× 0,25", "0,25"));
+				new RapportAnalyse.LigneCalcul("Partielles", "1", "× 0,5", "0,5"));
+	}
+
+	@Test
+	void deuxPreuvesEtDeuxPartiellesSurCinqDonnentSoixantePourCent() {
+		var grille = List.of("SQL", "Airflow", "Docker", "Git", "SCRUM").stream()
+				.map(terme -> outil(terme, Importance.OBLIGATOIRE)).toList();
+		var analyse = analyser(grille, """
+				{"experiences":[{"realisations":["Migration SQL."]}],
+				 "projets":[{"description":"Orchestré avec Airflow."}],
+				 "competences":[{"elements":["Docker","Git"]}]}
+				""", "Data Engineer");
+
+		var cles = analyse.details().getFirst();
+		assertThat(cles.poids()).isEqualTo(45);
+		assertThat(cles.note()).isEqualTo(60);
+		assertThat(cles.points()).isEqualTo(27);
+		assertThat(cles.total()).isEqualTo("3 sur 5 exigences");
+		assertThat(cles.segments()).containsExactly("PROUVEE", "PROUVEE", "PARTIELLE", "PARTIELLE", "MANQUANTE");
+		assertThat(cles.legende()).containsExactly(
+				new RapportAnalyse.Ligne("PROUVEE", 2, "Prouvées"),
+				new RapportAnalyse.Ligne("PARTIELLE", 2, "Partielles"),
+				new RapportAnalyse.Ligne("MANQUANTE", 1, "Manquantes"));
+		assertThat(cles.lignesCalcul()).containsExactly(
+				new RapportAnalyse.LigneCalcul("Prouvées", "2", "× 1", "2"),
+				new RapportAnalyse.LigneCalcul("Partielles", "2", "× 0,5", "1"),
+				new RapportAnalyse.LigneCalcul("Manquantes", "1", "× 0", "0"));
+		assertThat(CalculScore.gain(analyse.exigences(), analyse.exigences().getLast())).isEqualTo(9);
+		assertThat(CalculScore.gain(analyse.exigences(), analyse.exigences().get(2))).isEqualTo(5);
+		var atouts = analyse.details().getLast();
+		assertThat(atouts.poids()).isZero();
+		assertThat(atouts.note()).isZero();
+		assertThat(atouts.points()).isZero();
+		assertThat(atouts.total()).isEqualTo("Aucun atout demandé par l'offre");
 	}
 
 	@Test
@@ -72,12 +105,12 @@ class CalculScoreTests {
 				 "profil":"Rédaction", "projets":[{"titre":"Campagne Canva","description":"Lancée en 2021."},
 				 {"description":"Envoyé 12 invitations."}, {"description":"Créé un calendrier."}]}
 				""", "Chargé(e) de communication digitale – stage H/F");
-		assertThat(analyse.notes()).containsExactly(50, 67, 85, 67, 83, 100);
-		assertThat(analyse.details()).extracting(Critere::points).containsExactly(18, 13, 13, 7, 8, 10);
+		assertThat(analyse.notes()).containsExactly(50, 67, 85, 67, 83, 0);
+		assertThat(analyse.details()).extracting(Critere::points).containsExactly(23, 13, 13, 7, 8, 0);
 		assertThat(analyse.details().get(4).segments()).containsExactly("PROUVEE", "VIDE", "VIDE");
 		assertThat(analyse.details().get(4).objectif()).isEqualTo(40);
-		assertThat(CalculScore.total(analyse.details())).isEqualTo(69);
-		assertThat(CalculScore.gain(analyse.exigences(), analyse.exigences().getLast())).isEqualTo(11);
+		assertThat(CalculScore.total(analyse.details())).isEqualTo(64);
+		assertThat(CalculScore.gain(analyse.exigences(), analyse.exigences().getLast())).isEqualTo(14);
 		assertThat(CalculScore.niveau(49)).isEqualTo(Niveau.A_RETRAVAILLER);
 		assertThat(CalculScore.niveau(50)).isEqualTo(Niveau.A_RENFORCER);
 		assertThat(CalculScore.niveau(74)).isEqualTo(Niveau.A_RENFORCER);
@@ -87,7 +120,7 @@ class CalculScoreTests {
 	@Test
 	void noteLesCriteresVidesEtBorneLesPenalitesEtLesResultats() {
 		var vide = analyser(List.of(), "{}", "Logisticien");
-		assertThat(vide.notes()).containsExactly(100, 100, 55, 0, 0, 100);
+		assertThat(vide.notes()).containsExactly(100, 100, 55, 0, 0, 0);
 		assertThat(vide.details().get(4).total()).isEqualTo("Aucune réalisation ni projet à évaluer");
 		var contenu = json.readTree("""
 				{"identite":{"titre":"Logisticien","email":"a@example.test","telephone":"0100000000"},

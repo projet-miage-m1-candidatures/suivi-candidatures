@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 record RapportAnalyse(Long id, Instant dateCreation, Cv cv, Offre offre, int score, Niveau niveau,
 		String resume, List<String> pointsForts, List<String> manques, List<Exigence> exigences,
 		List<MotCle> motsCles, List<Action> actions, List<Reecriture> reecritures, List<Question> questions,
@@ -12,7 +14,11 @@ record RapportAnalyse(Long id, Instant dateCreation, Cv cv, Offre offre, int sco
 	enum Niveau { PRET, A_RENFORCER, A_RETRAVAILLER }
 	enum Categorie { COMPETENCE, OUTIL, EXPERIENCE, FORMATION, LANGUE, SAVOIR_ETRE, METHODE, AUTRE }
 	enum Importance { OBLIGATOIRE, SOUHAITEE }
-	enum Statut { PROUVEE, PARTIELLE, LISTEE, MANQUANTE }
+	enum Statut {
+		PROUVEE,
+		@JsonAlias("LISTEE") PARTIELLE,
+		MANQUANTE
+	}
 	enum Priorite { HAUTE, MOYENNE, BASSE }
 	enum Lien { MODIFIER_CV, AJOUTER_PROJET, REECRITURE }
 	enum Gravite { BLOQUANT, GENANT }

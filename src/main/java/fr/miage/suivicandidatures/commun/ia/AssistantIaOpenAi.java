@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -33,13 +35,18 @@ class AssistantIaOpenAi implements AssistantIa {
 
 	@Override
 	public String generer(String consignes, String demande) {
-		return generer(consignes, demande, false);
+		return generer(consignes, demande, false, false);
+	}
+
+	@Override
+	public String genererJson(String consignes, String demande) {
+		return generer(consignes, demande, false, true);
 	}
 
 	@Override
 	public String genererAvecImages(String consignes, List<Partie> demande) {
 		List<Map<String, ?>> contenu = demande.stream().map(AssistantIaOpenAi::coderPartie).toList();
-		return generer(consignes, contenu, true);
+		return generer(consignes, contenu, true, false);
 	}
 
 	private static Map<String, ?> coderPartie(Partie partie) {
@@ -50,14 +57,15 @@ class AssistantIaOpenAi implements AssistantIa {
 		};
 	}
 
-	private String generer(String consignes, Object demande, boolean avecImages) {
+	private String generer(String consignes, Object demande, boolean avecImages, boolean json) {
 		if (proprietes.cle() == null || proprietes.cle().isBlank()) {
 			throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "L'assistant IA n'est pas configuré");
 		}
 
 		Requete corps = new Requete(proprietes.modele(), List.of(
 				Map.of("role", "system", "content", consignes),
-				Map.of("role", "user", "content", demande)));
+				Map.of("role", "user", "content", demande)),
+				json ? Map.of("type", "json_object") : null);
 
 		JsonNode reponse;
 		try {
@@ -95,7 +103,7 @@ class AssistantIaOpenAi implements AssistantIa {
 
 		String texte = reponse == null ? null : reponse.path("choices").path(0)
 				.path("message").path("content").stringValue(null);
-		if (texte == null || texte.isBlank()) {
+		if (!json && (texte == null || texte.isBlank())) {
 			throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "L'assistant IA a renvoyé une réponse vide");
 		}
 		return texte;
@@ -116,7 +124,8 @@ class AssistantIaOpenAi implements AssistantIa {
 		LOG.warn("OpenAI HTTP {}", statutHttp);
 	}
 
-	private record Requete(String model, List<Map<String, Object>> messages) {
+	private record Requete(String model, List<Map<String, Object>> messages,
+			@JsonProperty("response_format") @JsonInclude(JsonInclude.Include.NON_NULL) Map<String, String> responseFormat) {
 
 		@Override
 		public String toString() {

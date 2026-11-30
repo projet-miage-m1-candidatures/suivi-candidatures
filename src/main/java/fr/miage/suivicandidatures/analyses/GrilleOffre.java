@@ -4,16 +4,26 @@ import static fr.miage.suivicandidatures.analyses.VerificationAnalyse.reponseIll
 import static fr.miage.suivicandidatures.analyses.VerificationAnalyse.texte;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Categorie;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Importance;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
 
 final class GrilleOffre {
+
+	private static final Logger LOG = LoggerFactory.getLogger(GrilleOffre.class);
+	private static final int MAX_TERMES_OFFRE = 4;
+	private static final int MAX_VARIANTES = 6;
+	private static final String BORD_MOT = "[\\p{L}\\p{N}]";
 
 	static final List<Integer> NIVEAUX_ETUDES = List.of(-1, 0, 2, 3, 5, 8);
 	static final List<String> NIVEAUX_LANGUE = List.of("A1", "A2", "B1", "B2", "C1", "C2");
@@ -23,99 +33,236 @@ final class GrilleOffre {
 
 	static List<Exigence> verifier(JsonNode reponse, String offre) {
 		JsonNode brutes = reponse.path("exigences");
-		if (!brutes.isArray() || brutes.size() < 3 || brutes.size() > 15) {
+		List<Exigence> exigences = new ArrayList<>();
+		if (brutes.isArray()) {
+			for (int i = 0; i < brutes.size(); i++) {
+				int index = i + 1;
+				if (index > 15) {
+					ignorer(index, "limite de 15 exigences");
+					continue;
+				}
+				Exigence exigence = lire(brutes.path(i), offre, index);
+				if (exigence != null) {
+					ajouterExigence(exigences, exigence, index);
+				}
+			}
+		}
+		if (exigences.size() < 3) {
+			LOG.warn("Grille : moins de 3 exigences valides à l’extraction ({})", exigences.size());
 			throw reponseIllisible();
 		}
-		List<Exigence> exigences = brutes.valueStream().map(brute -> lire(brute, offre)).toList();
-		long libelles = exigences.stream().map(e -> RechercheTerme.normaliser(e.libelle())).distinct().count();
-		if (libelles != exigences.size()
-				|| exigences.stream().filter(e -> e.categorie() == Categorie.SAVOIR_ETRE).count() > 3) {
-			throw reponseIllisible();
-		}
-		return exigences;
+		return List.copyOf(exigences);
 	}
 
-	private static Exigence lire(JsonNode brute, String offre) {
+	private static Exigence lire(JsonNode brute, String offre, int index) {
 		String libelle = texte(brute, "libelle");
-		Categorie categorie = enumValide(Categorie.class, brute, "categorie");
-		Importance importance = enumValide(Importance.class, brute, "importance");
-		Integer annees = entier(brute, "anneesMin");
-		Integer etudes = entier(brute, "niveauEtudesMin");
-		String niveau = option(brute, "niveauMin", NIVEAUX_LANGUE);
-		String permis = option(brute, "permis", PERMIS);
-		List<String> domaines = termes(brute.path("domaines"), 4, new HashSet<>());
-		if (libelle.isEmpty() || libelle.length() > 120 || categorie == Categorie.METHODE || categorie == Categorie.AUTRE
-				|| annees != null && (categorie != Categorie.EXPERIENCE || annees < 1)
-				|| etudes != null && (categorie != Categorie.FORMATION || !NIVEAUX_ETUDES.contains(etudes))
-				|| niveau != null && categorie != Categorie.LANGUE
-				|| (!domaines.isEmpty() || permis != null) && categorie != Categorie.FORMATION
-				|| etudes != null && permis != null) {
-			throw reponseIllisible();
+		if (RechercheTerme.normaliser(libelle).isEmpty()) {
+			ignorer(index, "libellé vide");
+			return null;
 		}
+		Categorie categorie = enumValide(Categorie.class, brute, "categorie");
+		if (categorie == null || categorie == Categorie.METHODE || categorie == Categorie.AUTRE) {
+			ignorer(index, "catégorie inconnue ou historique");
+			return null;
+		}
+		Importance importance = enumValide(Importance.class, brute, "importance");
+		if (importance == null) {
+			ignorer(index, "importance inconnue");
+			return null;
+		}
+		if (libelle.codePointCount(0, libelle.length()) > 120) {
+			libelle = libelle.substring(0, libelle.offsetByCodePoints(0, 120)).strip();
+			corriger(index, "libellé tronqué à 120 caractères");
+		}
+
+		boolean formation = categorie == Categorie.FORMATION;
+		Integer annees = entier(brute, "anneesMin", index, n -> categorie == Categorie.EXPERIENCE && n > 0);
+		String permis = option(brute, "permis", index, code -> formation && PERMIS.contains(code));
+		Integer etudes = entier(brute, "niveauEtudesMin", index, n -> formation && permis == null && NIVEAUX_ETUDES.contains(n));
+		String niveau = option(brute, "niveauMin", index, code -> categorie == Categorie.LANGUE && NIVEAUX_LANGUE.contains(code));
+		List<String> domaines = new ArrayList<>();
+		if (formation) {
+			Set<String> dejaVus = new HashSet<>();
+			lireTermes(brute, "domaines", index, terme -> ajouter(terme, domaines, dejaVus, 4, "domaines", index));
+		} else {
+			JsonNode valeur = brute.path("domaines");
+			if (!valeur.isMissingNode() && !valeur.isNull() && !(valeur.isArray() && valeur.isEmpty())) {
+				corriger(index, "domaines hors de la catégorie FORMATION");
+			}
+		}
+
 		Set<String> dejaVus = new HashSet<>();
 		List<String> exacts = new ArrayList<>();
 		List<String> variantes = new ArrayList<>();
-		for (String terme : termes(brute.path("termesOffre"), 4, dejaVus)) {
-			(new RechercheTerme(terme).trouve(offre) ? exacts : variantes).add(terme);
-		}
-		for (String variante : termes(brute.path("variantes"), 6, dejaVus)) {
-			if (!new RechercheTerme(variante).trouve(offre)) {
-				variantes.add(variante);
+		lireTermes(brute, "termesOffre", index, terme -> {
+			boolean court = termeCourt(terme);
+			if (court && new RechercheTerme(terme).trouve(offre)) {
+				ajouter(terme, exacts, dejaVus, MAX_TERMES_OFFRE, "termesOffre", index);
+			} else if (ajouter(terme, variantes, dejaVus, MAX_VARIANTES, "variantes", index)) {
+				corriger(index, court ? "terme absent de l’offre déplacé dans variantes"
+						: "terme trop long déplacé dans variantes");
 			}
-		}
-		if (variantes.size() > 6 || exacts.isEmpty() && annees == null) {
-			throw reponseIllisible();
+		});
+		lireTermes(brute, "variantes", index, terme -> {
+			if (exacts.size() < MAX_TERMES_OFFRE && termeCourt(terme) && new RechercheTerme(terme).trouve(offre)) {
+				if (ajouter(terme, exacts, dejaVus, MAX_TERMES_OFFRE, "termesOffre", index)) {
+					corriger(index, "variante présente dans l’offre déplacée dans termesOffre");
+				}
+			} else {
+				ajouter(terme, variantes, dejaVus, MAX_VARIANTES, "variantes", index);
+			}
+		});
+		if (exacts.isEmpty() && annees == null
+				&& variantes.stream().noneMatch(t -> !termeCourt(t) && new RechercheTerme(t).trouve(offre))) {
+			ignorer(index, "aucun terme exact dans l’offre");
+			return null;
 		}
 		return new Exigence(libelle, categorie, importance, List.copyOf(exacts), List.copyOf(variantes),
-				annees, niveau, etudes, domaines, permis);
+				annees, niveau, etudes, List.copyOf(domaines), permis);
 	}
 
-	private static List<String> termes(JsonNode noeud, int max, Set<String> dejaVus) {
-		if (noeud.isMissingNode() || noeud.isNull()) {
-			return List.of();
-		}
-		if (!noeud.isArray() || noeud.size() > max) {
-			throw reponseIllisible();
-		}
-		return noeud.valueStream().map(v -> {
-			String terme = v.stringValue("").strip();
-			String normalise = RechercheTerme.normaliser(terme);
-			if (normalise.isEmpty() || terme.length() > 60 || !dejaVus.add(normalise)) {
-				throw reponseIllisible();
+	private static boolean termeCourt(String terme) {
+		return terme.codePointCount(0, terme.length()) <= 30 && RechercheTerme.normaliser(terme).split(" ").length <= 3;
+	}
+
+	private static void ajouterExigence(List<Exigence> exigences, Exigence nouvelle, int index) {
+		int taille = exigences.size();
+		int position = taille;
+		for (int i = 0; i < exigences.size();) {
+			if (seRecoupent(exigences.get(i), nouvelle)) {
+				nouvelle = fusionner(exigences.remove(i), nouvelle);
+				position = Math.min(position, i);
+				i = 0;
+			} else {
+				i++;
 			}
-			return terme;
-		}).toList();
+		}
+		if (position < taille) {
+			corriger(index, "fusionnée avec une autre exigence");
+		} else {
+			String libelle = RechercheTerme.normaliser(nouvelle.libelle());
+			if (exigences.stream().anyMatch(e -> RechercheTerme.normaliser(e.libelle()).equals(libelle))) {
+				ignorer(index, "libellé en double");
+				return;
+			}
+			if (nouvelle.categorie() == Categorie.SAVOIR_ETRE
+					&& exigences.stream().filter(e -> e.categorie() == Categorie.SAVOIR_ETRE).count() == 3) {
+				ignorer(index, "limite de 3 savoir-être");
+				return;
+			}
+		}
+		exigences.add(position, nouvelle);
 	}
 
-	private static Integer entier(JsonNode noeud, String champ) {
+	private static boolean seRecoupent(Exigence a, Exigence b) {
+		if (!technique(a.categorie()) || !technique(b.categorie())) {
+			return false;
+		}
+		List<String> termesB = termesNormalises(b).toList();
+		return termesNormalises(a).anyMatch(t -> termesB.stream().anyMatch(u -> contient(t, u) || contient(u, t)));
+	}
+
+	private static boolean technique(Categorie categorie) {
+		return categorie == Categorie.OUTIL || categorie == Categorie.COMPETENCE;
+	}
+
+	private static Stream<String> termesNormalises(Exigence exigence) {
+		return Stream.concat(exigence.termesOffre().stream(), exigence.variantes().stream()).map(RechercheTerme::normaliser);
+	}
+
+	private static boolean contient(String expression, String terme) {
+		return Pattern.compile("(?<!" + BORD_MOT + ")" + Pattern.quote(terme) + "(?!" + BORD_MOT + ")")
+				.matcher(expression).find();
+	}
+
+	private static Exigence fusionner(Exigence a, Exigence b) {
+		Exigence courte = a.libelle().length() <= b.libelle().length() ? a : b;
+		Importance importance = a.importance() == Importance.OBLIGATOIRE ? a.importance() : b.importance();
+		List<String> exacts = distincts(Stream.concat(a.termesOffre().stream(), b.termesOffre().stream())).toList();
+		List<String> variantes = distincts(Stream.concat(exacts.stream(),
+				Stream.concat(a.variantes().stream(), b.variantes().stream())))
+				.skip(Math.min(exacts.size(), MAX_TERMES_OFFRE)).limit(MAX_VARIANTES).toList();
+		return new Exigence(courte.libelle(), courte.categorie(), importance,
+				exacts.stream().limit(MAX_TERMES_OFFRE).toList(), variantes, null, null, null, List.of(), null);
+	}
+
+	private static Stream<String> distincts(Stream<String> termes) {
+		Set<String> dejaVus = new HashSet<>();
+		return termes.filter(t -> dejaVus.add(RechercheTerme.normaliser(t)));
+	}
+
+	private static void lireTermes(JsonNode brute, String champ, int index, Consumer<String> lire) {
+		JsonNode noeud = brute.path(champ);
+		if (noeud.isMissingNode() || noeud.isNull()) {
+			return;
+		}
+		if (!noeud.isArray()) {
+			corriger(index, champ + " ignoré car ce n’est pas un tableau");
+			return;
+		}
+		for (JsonNode valeur : noeud) {
+			String terme = valeur.stringValue("").strip();
+			if (RechercheTerme.normaliser(terme).isEmpty() || terme.codePointCount(0, terme.length()) > 60) {
+				corriger(index, champ + " : terme vide, non textuel ou trop long ignoré");
+			} else {
+				lire.accept(terme);
+			}
+		}
+	}
+
+	private static boolean ajouter(String terme, List<String> destination, Set<String> dejaVus, int limite,
+			String champ, int index) {
+		if (destination.size() == limite) {
+			corriger(index, champ + " : terme ignoré car la limite est atteinte");
+			return false;
+		}
+		if (!dejaVus.add(RechercheTerme.normaliser(terme))) {
+			corriger(index, champ + " : terme en double ignoré");
+			return false;
+		}
+		destination.add(terme);
+		return true;
+	}
+
+	private static Integer entier(JsonNode noeud, String champ, int index, Predicate<Integer> valide) {
 		JsonNode valeur = noeud.path(champ);
 		if (valeur.isMissingNode() || valeur.isNull()) {
 			return null;
 		}
-		if (!valeur.isIntegralNumber() || !valeur.canConvertToInt()) {
-			throw reponseIllisible();
+		if (valeur.isIntegralNumber() && valeur.canConvertToInt() && valide.test(valeur.intValue())) {
+			return valeur.intValue();
 		}
-		return valeur.intValue();
+		corriger(index, champ + " invalide ou incompatible avec l’exigence");
+		return null;
 	}
 
-	private static String option(JsonNode noeud, String champ, Collection<String> valeurs) {
+	private static String option(JsonNode noeud, String champ, int index, Predicate<String> valide) {
 		JsonNode valeur = noeud.path(champ);
 		if (valeur.isMissingNode() || valeur.isNull()) {
 			return null;
 		}
 		String code = texte(noeud, champ);
-		if (!valeurs.contains(code)) {
-			throw reponseIllisible();
+		if (valide.test(code)) {
+			return code;
 		}
-		return code;
+		corriger(index, champ + " inconnu ou incompatible avec l’exigence");
+		return null;
 	}
 
 	private static <T extends Enum<T>> T enumValide(Class<T> type, JsonNode noeud, String champ) {
 		try {
 			return Enum.valueOf(type, texte(noeud, champ));
 		} catch (IllegalArgumentException erreur) {
-			throw reponseIllisible();
+			return null;
 		}
+	}
+
+	private static void ignorer(int index, String raison) {
+		LOG.warn("Grille : exigence {} ignorée ({})", index, raison);
+	}
+
+	private static void corriger(int index, String raison) {
+		LOG.warn("Grille : exigence {} corrigée ({})", index, raison);
 	}
 
 	record Exigence(String libelle, Categorie categorie, Importance importance,

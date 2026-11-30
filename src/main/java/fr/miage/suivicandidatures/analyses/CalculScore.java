@@ -36,11 +36,16 @@ final class CalculScore {
 
 	static List<Critere> calculer(List<Exigence> exigences, List<GrilleOffre.Exigence> grille, Ats ats,
 			String intitule, JsonNode cv) {
+		int poidsAtouts = poidsAtouts(exigences);
+		Critere atouts = poidsAtouts == 0
+				? critere("ATOUTS", "Atouts", 0, 0, List.of(), List.of(), List.of(),
+						"Aucun atout demandé par l'offre", List.of(), null)
+				: exigences("ATOUTS", "Atouts", poidsAtouts, exigences, Importance.SOUHAITEE);
 		return List.of(
-				exigences("EXIGENCES", "Exigences clés", POIDS_EXIGENCES, exigences, Importance.OBLIGATOIRE),
+				exigences("EXIGENCES", "Exigences clés", POIDS_EXIGENCES + POIDS_ATOUTS - poidsAtouts,
+						exigences, Importance.OBLIGATOIRE),
 				motsCles(exigences, grille), ats(ats), intitule(ats.fiche().titre(), intitule),
-				resultats(ats, cv),
-				exigences("ATOUTS", "Atouts", POIDS_ATOUTS, exigences, Importance.SOUHAITEE));
+				resultats(ats, cv), atouts);
 	}
 
 	static int total(List<Critere> details) {
@@ -55,22 +60,40 @@ final class CalculScore {
 	}
 
 	static int gain(List<Exigence> exigences, Exigence cible) {
+		if (!evaluable(cible)) {
+			return 0;
+		}
 		List<Statut> statuts = statuts(exigences, cible.importance());
-		long total = statuts.size() * 4L;
-		long unites = statuts.stream().mapToInt(CalculScore::quarts).sum();
-		int poids = cible.importance() == Importance.OBLIGATOIRE ? POIDS_EXIGENCES : POIDS_ATOUTS;
-		return points(ratio(unites + 4 - quarts(cible.statut()), total), poids) - points(ratio(unites, total), poids);
+		long total = statuts.size() * 2L;
+		long unites = statuts.stream().mapToInt(CalculScore::demiUnites).sum();
+		int poidsAtouts = poidsAtouts(exigences);
+		int poids = cible.importance() == Importance.OBLIGATOIRE ? POIDS_EXIGENCES + POIDS_ATOUTS - poidsAtouts : poidsAtouts;
+		return points(ratio(unites + 2 - demiUnites(cible.statut()), total), poids) - points(ratio(unites, total), poids);
+	}
+
+	static boolean evaluable(Exigence exigence) {
+		return exigence.categorie() != Categorie.SAVOIR_ETRE;
+	}
+
+	static boolean compteDansLesMotsCles(Exigence exigence, GrilleOffre.Exigence definition) {
+		return evaluable(exigence) && !exigence.termesOffre().isEmpty() && exigence.categorie() != Categorie.LANGUE
+				&& definition.permis() == null && definition.niveauEtudesMin() == null;
+	}
+
+	private static int poidsAtouts(List<Exigence> exigences) {
+		return exigences.stream().filter(CalculScore::evaluable).anyMatch(e -> e.importance() == Importance.SOUHAITEE)
+				? POIDS_ATOUTS : 0;
 	}
 
 	private static List<Statut> statuts(List<Exigence> exigences, Importance importance) {
-		return exigences.stream().filter(e -> e.importance() == importance).map(Exigence::statut).sorted().toList();
+		return exigences.stream().filter(CalculScore::evaluable).filter(e -> e.importance() == importance)
+				.map(Exigence::statut).sorted().toList();
 	}
 
-	private static int quarts(Statut statut) {
+	private static int demiUnites(Statut statut) {
 		return switch (statut) {
-			case PROUVEE -> 4;
-			case PARTIELLE -> 2;
-			case LISTEE -> 1;
+			case PROUVEE -> 2;
+			case PARTIELLE -> 1;
 			case MANQUANTE -> 0;
 		};
 	}
@@ -85,17 +108,16 @@ final class CalculScore {
 				String nom = switch (statut) {
 					case PROUVEE -> "Prouvées";
 					case PARTIELLE -> "Partielles";
-					case LISTEE -> "Seulement listées";
 					case MANQUANTE -> "Manquantes";
 				};
 				legende.add(new Ligne(statut.name(), nombre, nom));
-				lignes.add(ligne(nom, nombre, quarts(statut) / 4.0));
+				lignes.add(ligne(nom, nombre, demiUnites(statut) / 2.0));
 			}
 		}
-		int unites = statuts.stream().mapToInt(CalculScore::quarts).sum();
+		int unites = statuts.stream().mapToInt(CalculScore::demiUnites).sum();
 		String total = statuts.isEmpty() ? "Aucune exigence à évaluer"
-				: decimal(unites / 4.0) + " sur " + statuts.size() + " exigences";
-		return critere(code, libelle, poids, ratio(unites, statuts.size() * 4L),
+				: decimal(unites / 2.0) + " sur " + statuts.size() + " exigences";
+		return critere(code, libelle, poids, ratio(unites, statuts.size() * 2L),
 				statuts.stream().map(Statut::name).toList(), legende, lignes, total, List.of(), null);
 	}
 
@@ -107,7 +129,7 @@ final class CalculScore {
 		List<String> absents = new ArrayList<>();
 		for (int i = 0; i < exigences.size(); i++) {
 			Exigence e = exigences.get(i);
-			if (e.termesOffre().isEmpty() || e.categorie() == Categorie.LANGUE || grille.get(i).permis() != null) {
+			if (!compteDansLesMotsCles(e, grille.get(i))) {
 				continue;
 			}
 			boolean obligatoire = e.importance() == Importance.OBLIGATOIRE;

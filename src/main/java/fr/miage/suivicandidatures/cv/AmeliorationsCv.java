@@ -12,6 +12,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.StringJoiner;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -57,16 +58,29 @@ class AmeliorationsCv {
 
 	private final AssistantIa assistant;
 	private final JsonMapper json;
+	private final OffrePourAdaptation offres;
 
-	AmeliorationsCv(AssistantIa assistant, JsonMapper json) {
+	AmeliorationsCv(AssistantIa assistant, JsonMapper json, OffrePourAdaptation offres) {
 		this.assistant = assistant;
 		this.json = json;
+		this.offres = offres;
 	}
 
-	Propositions proposer(Cv cv, boolean enUnClic) {
+	Propositions proposer(Long candidatId, Cv cv, boolean enUnClic, Long analyse) {
 		JsonNode contenu = json.valueToTree(cv.getContenu());
-		String consignes = enUnClic ? CONSIGNES_PROPOSITIONS + PromptAmeliorationsCv.VARIANTE_EN_UN_CLIC : CONSIGNES_PROPOSITIONS;
-		JsonNode reponse = demander(consignes, Map.of("langue", cv.getLangue(), "contenu", contenu));
+		String consignes = CONSIGNES_PROPOSITIONS;
+		Map<String, Object> donnees = Map.of("langue", cv.getLangue(), "contenu", contenu);
+		Predicate<String> ajouteUnTermeAbsent = texte -> false;
+		if (analyse != null) {
+			var adaptation = offres.lire(candidatId, analyse, contenu);
+			consignes += PromptAmeliorationsCv.ADAPTATION_OFFRE;
+			donnees = Map.of("langue", cv.getLangue(), "contenu", contenu, "offre", adaptation.offre());
+			ajouteUnTermeAbsent = adaptation.ajouteUnTermeAbsent();
+		}
+		if (enUnClic) {
+			consignes += PromptAmeliorationsCv.VARIANTE_EN_UN_CLIC;
+		}
+		JsonNode reponse = demander(consignes, donnees);
 		JsonNode propositions = reponse.path("propositions");
 		if (!propositions.isArray()) {
 			throw reponseIllisible();
@@ -82,17 +96,19 @@ class AmeliorationsCv {
 				continue;
 			}
 			String avant = proposition.path("avant").stringValue(null);
-			String apres = verifierProposition(contenu, champ, chemin, avant,
-					proposition.path("apres").stringValue(""), nombres);
-			if (apres != null) {
-				String variante = enUnClic && MARQUEUR_NOMBRE.matcher(apres).find()
-						? proposition.path("apresSansChiffre").stringValue("") : "";
-				String apresSansChiffre = ContenuCv.sansEspacesAuxBords(variante).isEmpty() || variante.equals(avant)
-						|| contientNombreACompleter(variante, nombres) ? null : variante;
-				cheminsRetenus.add(chemin);
-				parSection.computeIfAbsent(champ.section(), section -> new ArrayList<>())
-						.add(new Proposition(chemin, avant, apres, proposition.path("raison").stringValue(""), apresSansChiffre));
+			String textePropose = proposition.path("apres").stringValue("");
+			String apres = verifierProposition(contenu, champ, chemin, avant, textePropose, nombres);
+			if (apres == null || ajouteUnTermeAbsent.test(textePropose)
+					|| (!apres.equals(textePropose) && ajouteUnTermeAbsent.test(apres))) {
+				continue;
 			}
+			String variante = enUnClic && MARQUEUR_NOMBRE.matcher(apres).find()
+					? proposition.path("apresSansChiffre").stringValue("") : "";
+			String apresSansChiffre = ContenuCv.sansEspacesAuxBords(variante).isEmpty() || variante.equals(avant)
+					|| contientNombreACompleter(variante, nombres) || ajouteUnTermeAbsent.test(variante) ? null : variante;
+			cheminsRetenus.add(chemin);
+			parSection.computeIfAbsent(champ.section(), section -> new ArrayList<>())
+					.add(new Proposition(chemin, avant, apres, proposition.path("raison").stringValue(""), apresSansChiffre));
 		}
 		List<Proposition> retenues = parSection.values().stream().flatMap(List::stream).limit(MAX_PROPOSITIONS).toList();
 		return new Propositions(retenues, filtrerConseils(reponse.path("conseils"), retenues, contenu));

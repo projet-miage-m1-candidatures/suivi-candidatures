@@ -91,8 +91,9 @@ class CvController {
 
 	@PostMapping("/{id}/ameliorations")
 	AmeliorationsCv.Propositions proposerAmeliorations(@PathVariable Long id,
-			@RequestParam(defaultValue = "false") boolean enUnClic) {
-		return ameliorations.proposer(service.lire(candidatCourant.id(), id), enUnClic);
+			@RequestParam(defaultValue = "false") boolean enUnClic, @RequestParam(required = false) Long analyse) {
+		Long candidatId = candidatCourant.id();
+		return ameliorations.proposer(candidatId, service.lire(candidatId, id), enUnClic, analyse);
 	}
 
 	@PostMapping("/{id}/ameliorations/reformuler")

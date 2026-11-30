@@ -35,14 +35,90 @@ class VerificationAnalyseTests {
 				});
 		assertThatThrownBy(() -> GrilleOffre.verifier(json.readTree(grille), "Permis B et organisation"))
 				.isInstanceOf(ApiException.class);
-		assertThatThrownBy(() -> GrilleOffre.verifier(json.readTree(grille.replace("Calc", "EXCEL")), offre))
-				.isInstanceOf(ApiException.class);
-		var quatre = json.readTree(grille.replace("OUTIL", "SAVOIR_ETRE").replace("FORMATION", "SAVOIR_ETRE")
-				.replace(",\"permis\":\"B\"", ""));
-		((tools.jackson.databind.node.ArrayNode) quatre.path("exigences")).addObject()
-				.put("libelle", "Autonomie").put("categorie", "SAVOIR_ETRE").put("importance", "SOUHAITEE")
-				.putArray("termesOffre").add("autonomie");
-		assertThatThrownBy(() -> GrilleOffre.verifier(quatre, offre + " et autonomie")).isInstanceOf(ApiException.class);
+		assertThat(GrilleOffre.verifier(json.readTree(grille.replace("Calc", "EXCEL")), offre))
+				.first().satisfies(e -> {
+					assertThat(e.termesOffre()).containsExactly("Excel");
+					assertThat(e.variantes()).isEmpty();
+				});
+	}
+
+	@Test
+	void conserveLesPremiersTermesValidesEtNettoieLesChampsInvalides() {
+		var grille = json.readTree("""
+				{"exigences":[
+				  {"libelle":"Outils du poste %s","categorie":"OUTIL","importance":"OBLIGATOIRE",
+				   "termesOffre":["", "Excel", "EXCEL", "%s", "Calc", "Numbers", "Tableau", "Metabase"],
+				   "variantes":["Excel","Metabase","Word","word","Writer","Pages","PowerPoint","Keynote","Impress","Visio"],
+				   "niveauMin":"B2","permis":"B","domaines":["bureautique"]},
+				  {"libelle":"Études","categorie":"FORMATION","importance":"OBLIGATOIRE",
+				   "termesOffre":["Diplôme"],"niveauEtudesMin":4,"permis":"INCONNU"},
+				  {"libelle":"Anglais","categorie":"LANGUE","importance":"SOUHAITEE","termesOffre":["anglais"],"niveauMin":"Z1"}
+				]}
+				""".formatted("X".repeat(120), "X".repeat(61)));
+		var exigences = GrilleOffre.verifier(grille, "Excel, Calc, Numbers, Tableau, Metabase, diplôme et anglais");
+		var outils = exigences.getFirst();
+		assertThat(outils.libelle()).hasSize(120);
+		assertThat(outils.termesOffre()).containsExactly("Excel", "Calc", "Numbers", "Tableau");
+		assertThat(outils.variantes()).containsExactly("Metabase", "Word", "Writer", "Pages", "PowerPoint", "Keynote");
+		assertThat(outils.domaines()).isEmpty();
+		assertThat(outils.niveauMin()).isNull();
+		assertThat(outils.permis()).isNull();
+		assertThat(exigences.get(1).niveauEtudesMin()).isNull();
+		assertThat(exigences.get(1).permis()).isNull();
+		assertThat(exigences.get(2).niveauMin()).isNull();
+	}
+
+	@Test
+	void fusionneLesTermesDansLesLimitesSansConfondreGitEtGitHub() {
+		var grille = json.readTree("""
+				{"exigences":[
+				  {"libelle":"Gestion des versions","categorie":"COMPETENCE","importance":"SOUHAITEE",
+				   "termesOffre":["Git","Git CLI","Git versioning","Dépôt Git"],"variantes":["Contrôle de versions","Historique"]},
+				  {"libelle":"Git","categorie":"OUTIL","importance":"OBLIGATOIRE",
+				   "termesOffre":["GIT","Branches","Rebase","Cherry-pick"],"variantes":["Commits","Tags"]},
+				  {"libelle":"GitHub","categorie":"OUTIL","importance":"OBLIGATOIRE","termesOffre":["GitHub"]},
+				  {"libelle":"Linux","categorie":"OUTIL","importance":"OBLIGATOIRE","termesOffre":["Linux"]}
+				]}
+				""");
+		var exigences = GrilleOffre.verifier(grille,
+				"Git, Git CLI, Git versioning, Dépôt Git, Branches, Rebase, Cherry-pick, GitHub et Linux.");
+		assertThat(exigences).extracting(GrilleOffre.Exigence::libelle).containsExactly("Git", "GitHub", "Linux");
+		var git = exigences.getFirst();
+		assertThat(git.categorie()).isEqualTo(RapportAnalyse.Categorie.OUTIL);
+		assertThat(git.importance()).isEqualTo(RapportAnalyse.Importance.OBLIGATOIRE);
+		assertThat(git.termesOffre()).containsExactly("Git", "Git CLI", "Git versioning", "Dépôt Git");
+		assertThat(git.variantes()).containsExactly("Branches", "Rebase", "Cherry-pick", "Contrôle de versions",
+				"Historique", "Commits");
+	}
+
+	@Test
+	void gardeDistinctesLesExigencesDeNiveauDontLesTermesSeRecoupent() {
+		var grille = json.readTree("""
+				{"exigences":[
+				  {"libelle":"Français oral","categorie":"LANGUE","importance":"OBLIGATOIRE",
+				   "termesOffre":["français"],"niveauMin":"B2"},
+				  {"libelle":"Français écrit","categorie":"LANGUE","importance":"OBLIGATOIRE",
+				   "termesOffre":["français écrit"],"niveauMin":"C1"},
+				  {"libelle":"Linux","categorie":"OUTIL","importance":"OBLIGATOIRE","termesOffre":["Linux"]}
+				]}
+				""");
+		var exigences = GrilleOffre.verifier(grille, "Français oral B2, français écrit C1 et Linux.");
+		assertThat(exigences).extracting(GrilleOffre.Exigence::libelle)
+				.containsExactly("Français oral", "Français écrit", "Linux");
+		assertThat(exigences.getFirst().niveauMin()).isEqualTo("B2");
+		assertThat(exigences.get(1).niveauMin()).isEqualTo("C1");
+	}
+
+	@Test
+	void conserveLesQuinzePremieresExigences() {
+		var grille = json.createObjectNode();
+		var exigences = grille.putArray("exigences");
+		for (int i = 1; i <= 16; i++) {
+			exigences.addObject().put("libelle", "Expérience " + i).put("categorie", "EXPERIENCE")
+					.put("importance", "OBLIGATOIRE").put("anneesMin", i);
+		}
+		assertThat(GrilleOffre.verifier(grille, "Offre fictive")).hasSize(15)
+				.last().satisfies(e -> assertThat(e.anneesMin()).isEqualTo(15));
 	}
 
 	@Test
@@ -92,7 +168,7 @@ class VerificationAnalyseTests {
 		var actions = VerificationAnalyse.calculerActions(exigences, grille);
 		assertThat(actions).extracting(Action::exigenceId).containsExactly("e3", "e4", "e2", "e1", "e5", "e6");
 		assertThat(actions.getFirst().priorite()).isEqualTo(Priorite.HAUTE);
-		assertThat(actions.get(2).priorite()).isEqualTo(Priorite.HAUTE);
+		assertThat(actions.get(2).priorite()).isEqualTo(Priorite.MOYENNE);
 		assertThat(actions.get(3).priorite()).isEqualTo(Priorite.MOYENNE);
 		assertThat(actions).allSatisfy(a -> assertThat(a.etape()).isEqualTo(2));
 
