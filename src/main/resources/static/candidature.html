@@ -311,7 +311,7 @@ function afficherEntete() {
 	const envoyee = c.statut !== "A_PREPARER";
 	const etapes = [
 		{ texte: analyses.length ? `CV analysé · ${analyses[0].score}/100` : "Mon CV", faite: analyses.length > 0 },
-		{ texte: "Lettre", faite: false },
+		{ texte: "Lettre", faite: lettre?.mots > 0 },
 		{ texte: envoyee ? `Envoyée le ${formaterDate(c.dateCandidature)}` : "Envoi", faite: envoyee },
 	];
 	$("[data-etapes]").replaceChildren(...etapes.flatMap((etape, i) => {
