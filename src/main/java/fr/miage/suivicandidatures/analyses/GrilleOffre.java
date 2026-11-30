@@ -119,6 +119,7 @@ final class GrilleOffre {
 				ajouter(terme, variantes, dejaVus, MAX_VARIANTES, "variantes", index);
 			}
 		});
+		retirerFragments(exacts, offre, index);
 		if (exacts.isEmpty() && annees == null
 				&& variantes.stream().noneMatch(t -> !termeCourt(t) && new RechercheTerme(t).trouve(offre))) {
 			ignorer(index, "aucun terme exact dans l’offre");
@@ -131,6 +132,26 @@ final class GrilleOffre {
 		}
 		return new Exigence(libelle, categorie, importance, List.copyOf(exacts), List.copyOf(variantes),
 				annees, niveau, etudes, List.copyOf(domaines), permis);
+	}
+
+	/**
+	 * Retire un terme que l'offre n'écrit qu'à l'intérieur d'un autre terme de l'exigence : « Compose » pour
+	 * « Docker Compose » prouverait aussi « Jetpack Compose ». « Docker », écrit seul ailleurs dans l'offre, reste.
+	 */
+	private static void retirerFragments(List<String> exacts, String offre, int index) {
+		List<String> fragments = exacts.stream().filter(terme -> terme.codePointCount(0, terme.length()) > 2)
+				.filter(terme -> {
+					List<String> englobants = exacts.stream().filter(autre -> !autre.equals(terme)
+							&& contient(RechercheTerme.normaliser(autre), RechercheTerme.normaliser(terme))).toList();
+					String reste = offre;
+					for (String autre : englobants) {
+						reste = new RechercheTerme(autre).effacer(reste);
+					}
+					return !englobants.isEmpty() && !new RechercheTerme(terme).trouve(reste);
+				}).toList();
+		if (exacts.removeAll(fragments)) {
+			corriger(index, "terme présent seulement dans un terme plus long retiré : " + String.join(", ", fragments));
+		}
 	}
 
 	static boolean categorieOutil(String terme) {

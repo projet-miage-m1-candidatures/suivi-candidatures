@@ -41,6 +41,11 @@ final class RechercheTerme {
 				|| FEMININ.matcher(texte).find() && motif.matcher(preparer(texte, sensibleCasse, true)).find();
 	}
 
+	/** Le texte préparé, sans les passages qui contiennent ce terme. */
+	String effacer(String texte) {
+		return motif.matcher(preparer(texte, sensibleCasse, false)).replaceAll(" ");
+	}
+
 	static String normaliser(String texte) {
 		return preparer(texte, false, false);
 	}

@@ -59,6 +59,20 @@ class VerificationAnalyseTests {
 	}
 
 	@Test
+	void retireUnTermeQueLOffreNEcritQueDansUnTermePlusLong() {
+		var grille = json.readTree("""
+				{"exigences":[
+				  {"libelle":"Docker","categorie":"OUTIL","importance":"OBLIGATOIRE",
+				   "termesOffre":["Docker","Docker Compose","Compose"]},
+				  {"libelle":"SQL","categorie":"OUTIL","importance":"OBLIGATOIRE","termesOffre":["SQL"]},
+				  {"libelle":"Python","categorie":"OUTIL","importance":"OBLIGATOIRE","termesOffre":["Python"]}
+				]}
+				""");
+		var exigences = GrilleOffre.verifier(grille, "Docker et Docker Compose, SQL, Python.");
+		assertThat(exigences.getFirst().termesOffre()).as("« Docker » est aussi écrit seul").containsExactly("Docker", "Docker Compose");
+	}
+
+	@Test
 	void conserveLesPremiersTermesValidesEtNettoieLesChampsInvalides() {
 		var grille = json.readTree("""
 				{"exigences":[
