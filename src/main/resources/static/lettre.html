@@ -76,6 +76,10 @@
 .exigences .non span{color:#4a5f86}
 .source{padding:10px 12px;border-radius:14px;background:#f1f6fd;font-size:13.5px;color:#33476b}
 .erreur{margin:0;padding:12px 16px;border-radius:16px;background:#fde3e0;color:#8a2a22;font-size:14.5px}
+/* « Tout réécrire » remplace la lettre : on le confirme dans la carte, pas avec une boîte du navigateur. */
+.confirmer-reecriture{display:flex;flex-direction:column;gap:12px;padding:14px 16px;border-radius:16px;background:#fdf0d5;color:#5a3d00;font-size:14px;line-height:1.5}
+.confirmer-reecriture p{margin:0}
+.confirmer-reecriture div{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
 </style>
 <script type="module" src="/authentification.js"></script>
 </head>
@@ -182,6 +186,10 @@
 <p class="petit-texte" data-ia-aide></p>
 <p class="source" data-source hidden></p>
 <button type="button" class="bouton" data-tout-reecrire hidden>↻ Tout réécrire</button>
+<div class="confirmer-reecriture" role="group" aria-label="Confirmer la réécriture" data-confirmer-reecriture hidden>
+<p><strong>Réécrire toute la lettre ?</strong> Votre texte actuel sera remplacé.</p>
+<div><button type="button" class="bouton" data-confirmer-oui>↻ Oui, tout réécrire</button><button type="button" class="lien" data-confirmer-non>Annuler</button></div>
+</div>
 <p class="erreur" role="alert" data-erreur-ia hidden></p>
 </section>
 </aside>
@@ -453,6 +461,7 @@ function afficherIa() {
 	$("[data-source]").hidden = !rapport;
 	if (rapport) $("[data-source]").textContent = `Source : CV « ${rapport.cv.titre} », analysé le ${dateAnalyse} (score ${rapport.score}).`;
 	// Après « Écrire moi-même », la feuille est vide : l'IA peut encore tout rédiger.
+	$("[data-confirmer-reecriture]").hidden = true;
 	$("[data-tout-reecrire]").hidden = !rapport || !(lettre || ecriture);
 	$("[data-tout-reecrire]").textContent = lettre ? "↻ Tout réécrire" : "✦ Rédiger toute la lettre";
 	$("[data-pdf]").hidden = !lettre;
@@ -464,7 +473,6 @@ function erreurIa(texte) {
 }
 
 async function reecrireTout(bouton) {
-	if (lettre && !confirm("Réécrire toute la lettre ? Votre texte actuel sera remplacé.")) return;
 	erreurIa("");
 	if (enAttente()) await enregistrer();
 	bouton.disabled = true;
@@ -487,7 +495,18 @@ async function reecrireTout(bouton) {
 		document.querySelectorAll("[data-partie]").forEach(p => p.classList.remove("en-cours"));
 	}
 }
-$("[data-tout-reecrire]").addEventListener("click", e => reecrireTout(e.currentTarget));
+function confirmerReecriture(ouverte) {
+	$("[data-confirmer-reecriture]").hidden = !ouverte;
+	$("[data-tout-reecrire]").hidden = ouverte;
+	$(ouverte ? "[data-confirmer-oui]" : "[data-tout-reecrire]").focus();
+}
+// Sans lettre, rien n'est perdu : l'IA rédige tout de suite.
+$("[data-tout-reecrire]").addEventListener("click", e => lettre ? confirmerReecriture(true) : reecrireTout(e.currentTarget));
+$("[data-confirmer-non]").addEventListener("click", () => confirmerReecriture(false));
+$("[data-confirmer-oui]").addEventListener("click", () => {
+	confirmerReecriture(false);
+	reecrireTout($("[data-tout-reecrire]"));
+});
 
 feuille.addEventListener("click", async evenement => {
 	const bouton = evenement.target.closest("[data-reecrire]");
