@@ -289,12 +289,6 @@ function afficherEntete() {
 	const meta = $("[data-meta]");
 	meta.replaceChildren(creer("b", "", c.entreprise));
 	for (const morceau of [c.lieu, contrat()]) if (morceau) meta.append(` · ${morceau}`);
-	if (aUneAnnonce()) {
-		const voir = creer("button", "lien", "voir l'offre");
-		voir.type = "button";
-		voir.addEventListener("click", ouvrirOffre);
-		meta.append(" · ", voir);
-	}
 
 	// Le statut actuel, puis ceux vers lesquels on peut passer (machine à états du serveur)
 	const choix = $("[data-statut]");
