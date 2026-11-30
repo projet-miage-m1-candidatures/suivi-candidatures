@@ -104,14 +104,13 @@
 .lettre .surtitre{color:#8a5a00}
 
 /* Envoi */
-.envoi{background:#0f2a5c;color:#fff}
-.envoi h2.petit{color:#fff}
-.envoi p{margin:0;font-size:15px;color:#d6e2f3;line-height:1.5}
-.envoi .lien{align-self:flex-start;color:#fff}
-.envoi .bouton{border-color:#fff}
-.envoyee-bloc{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:16px;background:rgba(255,255,255,.1)}
-.envoyee-bloc i{flex:0 0 28px;height:28px;border-radius:50%;background:#2f9e6b;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700}
-.envoyee-bloc b{color:#fff}
+/* Le même jaune que « Améliorer avec l'IA » (Mon CV) */
+.envoi{background:linear-gradient(160deg,#fffaf0 0%,#fff3d1 100%);border:1.5px solid #f3dfa0}
+.envoi p{margin:0;font-size:15px;color:#4a5f86;line-height:1.5}
+.envoi>.lien{align-self:flex-start}
+.envoyee-bloc{display:flex;gap:12px;align-items:center;padding:14px;border-radius:16px;background:#fff}
+.envoyee-bloc i{flex:0 0 28px;height:28px;border-radius:50%;background:#2f9e6b;color:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700}
+.envoyee-bloc b{color:#0f2a5c}
 
 /* Historique : frise verticale, de la plus ancienne étape à la plus récente */
 .frise{list-style:none;margin:0;padding:0}
@@ -495,7 +494,7 @@ function afficherEnvoi() {
 		return lien;
 	};
 	if (c.statut === "A_PREPARER") {
-		const bouton = creer("button", "bouton", "J'ai postulé");
+		const bouton = creer("button", "bouton sombre", "J'ai postulé");
 		bouton.type = "button";
 		bouton.addEventListener("click", () => changerStatut({ statut: "EN_ATTENTE" }, bouton));
 		const boutons = creer("div", "boutons");
