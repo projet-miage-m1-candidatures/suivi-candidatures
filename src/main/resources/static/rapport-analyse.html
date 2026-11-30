@@ -57,17 +57,6 @@ body:has(.fenetre-offre[open]){overflow:hidden}
 .onglets a[aria-current="page"]{background:#0f2a5c;color:#fff}
 .onglets a span{padding:0 7px;border-radius:999px;background:#e3edfc;color:#1d4fa8;font-size:12.5px;font-weight:700}
 .onglets a[aria-current="page"] span{background:rgba(255,255,255,.2);color:#fff}
-/* « Adapter mon CV avec l'IA » : même bouton jaune et même menu que « Améliorer avec l'IA » dans Mon CV */
-.adapter-ia{position:relative;margin-left:auto}
-.adapter-ia>button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:#fff8e0;color:#5a3d00;font-family:inherit;font-size:14.5px;font-weight:600;cursor:pointer;white-space:nowrap}
-.adapter-ia>button:hover{background:#ffefb8}
-.adapter-ia>button:disabled{opacity:.5;cursor:default}
-.adapter-ia>button svg{transition:transform .15s}
-.adapter-ia>button[aria-expanded=true] svg{transform:rotate(180deg)}
-.menu-adapter{position:absolute;right:0;top:calc(100% + 6px);z-index:15;min-width:290px;padding:6px;border-radius:14px;background:#fff;box-shadow:0 12px 32px rgba(15,42,92,.2)}
-.menu-adapter button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#0f2a5c;font-family:inherit;font-size:14.5px;font-weight:700;text-align:left;cursor:pointer}
-.menu-adapter button:hover{background:#f1f6fd}
-.menu-adapter button span{font-size:12.5px;font-weight:500;color:#4a5f86}
 [data-panneau]{display:flex;flex-direction:column;gap:24px}
 .panneau{padding:0;gap:0;overflow:hidden}
 .panneau-tete{display:flex;flex-direction:column;gap:14px;padding:26px 28px 20px}
@@ -447,24 +436,7 @@ function onglets(courant) {
 	return `<nav class="onglets" aria-label="Parties du rapport">${ONGLETS.map(({ code, libelle }) => {
 		const compte = compteOnglet(code);
 		return `<a href="#${code}"${code === courant ? ` aria-current="page"` : ""}>${libelle}${compte === undefined ? "" : ` <span>${compte}</span>`}</a>`;
-	}).join("")}${boutonAdapter()}</nav>`;
-}
-
-// Ouvre Mon CV en mode IA, avec l'offre de ce rapport : « ia=etape » (étape par étape) ou « ia=clic » (en un clic).
-const CHEVRON = `<svg aria-hidden="true" viewBox="0 0 12 8" width="11" height="8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1.5l5 5 5-5"/></svg>`;
-function boutonAdapter() {
-	const sansCv = !cvAdapte();
-	return `<div class="adapter-ia"><button type="button" data-menu-adapter aria-haspopup="true" aria-expanded="false"${sansCv ? ` disabled title="Le CV analysé a été supprimé."` : ""}>✦ Adapter mon CV avec l'IA${CHEVRON}</button>
-<div class="menu-adapter" role="menu" aria-label="Adapter mon CV avec l'IA" hidden>
-<button type="button" role="menuitem" data-adapter="etape">Adapter étape par étape<span>Vous acceptez ou refusez chaque proposition.</span></button>
-<button type="button" role="menuitem" data-adapter="clic">Adapter en un clic<span>Comparez avant et après, puis gardez une copie.</span></button></div></div>`;
-}
-
-function fermerMenuAdapter() {
-	const bouton = $("[data-menu-adapter]");
-	if (!bouton) return;
-	bouton.setAttribute("aria-expanded", "false");
-	$(".menu-adapter").hidden = true;
+	}).join("")}</nav>`;
 }
 
 function panneau(courant) {
@@ -779,13 +751,6 @@ function afficherPanneau() {
 }
 
 window.addEventListener("hashchange", () => { if (rapport) afficherPanneau(); });
-document.addEventListener("click", evenement => { if (!evenement.target.closest(".adapter-ia")) fermerMenuAdapter(); });
-document.addEventListener("keydown", evenement => {
-	if (evenement.key === "Escape" && $(".menu-adapter") && !$(".menu-adapter").hidden) {
-		fermerMenuAdapter();
-		$("[data-menu-adapter]").focus();
-	}
-});
 
 page.addEventListener("change", evenement => {
 	const caseAction = evenement.target.closest("[data-action-faite]");
@@ -799,20 +764,6 @@ page.addEventListener("change", evenement => {
 });
 
 page.addEventListener("click", async evenement => {
-	const menuAdapter = evenement.target.closest("[data-menu-adapter]");
-	if (menuAdapter) {
-		const ouvrir = menuAdapter.getAttribute("aria-expanded") !== "true";
-		menuAdapter.setAttribute("aria-expanded", String(ouvrir));
-		$(".menu-adapter").hidden = !ouvrir;
-		if (ouvrir) $(".menu-adapter button").focus();
-		return;
-	}
-	const adapter = evenement.target.closest("[data-adapter]");
-	if (adapter) {
-		window.location.assign(`creer-cv.html?id=${encodeURIComponent(cvAdapte())}&rapport=${encodeURIComponent(rapport.id)}&ia=${adapter.dataset.adapter}`);
-		return;
-	}
-	fermerMenuAdapter();
 	if (evenement.target.closest("[data-voir-offre]")) {
 		ouvrirOffre();
 		return;

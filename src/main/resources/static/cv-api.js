@@ -66,12 +66,8 @@ export async function importerCv(fichier) {
 }
 
 // Relecture par l'IA : propositions { chemin, avant, apres, raison } sur le CV enregistré. Rien n'est modifié côté serveur.
-// analyseId : adapter le CV à l'offre de ce rapport d'analyse (« Adapter mon CV avec l'IA »).
-export async function proposerAmeliorations(id, enUnClic = false, analyseId = null) {
-	const parametres = new URLSearchParams();
-	if (enUnClic) parametres.set("enUnClic", "true");
-	if (analyseId) parametres.set("analyse", analyseId);
-	return requeteCv("POST", `/${encodeURIComponent(id)}/ameliorations${parametres.size ? `?${parametres}` : ""}`);
+export async function proposerAmeliorations(id, enUnClic = false) {
+	return requeteCv("POST", `/${encodeURIComponent(id)}/ameliorations${enUnClic ? "?enUnClic=true" : ""}`);
 }
 
 // Nouvelle version d'une proposition. consigne : PLUS_COURT, AUTRE_VERSION ou SANS_CHIFFRE.

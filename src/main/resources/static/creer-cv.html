@@ -1275,7 +1275,7 @@ const RIEN_A_AMELIORER = "L'IA n'a rien trouvé à améliorer : votre CV est dé
 // Un seul appel pour les deux façons d'améliorer. On ne garde que ce qui correspond encore au CV affiché,
 // dans l'ordre des sections.
 async function demanderPropositions(enUnClic = false) {
-	const { propositions = [], conseils = [] } = await proposerAmeliorations(etat.cv.id, enUnClic, analyseAdaptee);
+	const { propositions = [], conseils = [] } = await proposerAmeliorations(etat.cv.id, enUnClic);
 	return {
 		propositions: propositions
 			.filter(p => CHEMINS_IA.test(p?.chemin ?? "") && texteActuel(p.chemin) === (p.avant ?? "") && rempli(p.apres) && p.apres !== p.avant)
@@ -2347,9 +2347,6 @@ function adresseRapport(relancer = false) {
 	return `rapport-analyse.html?${retour}`;
 }
 
-// Venu de « Adapter mon CV avec l'IA » dans un rapport : l'IA reçoit l'offre de ce rapport (« ?rapport=ID&ia=etape|clic »).
-const modeAdaptation = ["etape", "clic"].includes(parametres.get("ia")) ? parametres.get("ia") : null;
-const analyseAdaptee = modeAdaptation ? rapportId : null;
 let cvDuRapport = null; // CV sur lequel porte le rapport, pour savoir s'il faut relancer l'analyse au retour
 // « ?etape=verification » ou « ?etape=3 » (lien « À compléter » de Mes CV) ouvre directement cette étape.
 const etapeDemandee = parametres.get("etape");
@@ -2411,18 +2408,11 @@ if (rapportId && etat.cv.id) {
 	lienAnalyser.setAttribute("aria-current", "page");
 	$("nav.fil").innerHTML = `<a href="analyser-cv.html">Analyser un CV</a><span aria-hidden="true">›</span>`
 		+ `<a href="${echapper(adresseRapport())}" data-fil-rapport>Rapport d'analyse</a><span aria-hidden="true">›</span>`
-		+ `<span>${modeAdaptation ? "Adapter mon CV" : "Modifier mon CV"}</span>`;
+		+ `<span>Modifier mon CV</span>`;
 	lireAnalyse(rapportId).then(rapport => {
 		cvDuRapport = rapport.cv.id;
 		$("[data-fil-rapport]").textContent = [rapport.offre.intitule, rapport.offre.entreprise].filter(Boolean).join(" · ");
 	}).catch(() => { /* rapport supprimé : le lien garde son libellé générique */ });
-}
-// Lancement du mode demandé, une seule fois : « ia » est retiré de l'adresse pour qu'un rechargement ne relance rien.
-if (analyseAdaptee && etat.cv.id) {
-	parametres.delete("ia");
-	history.replaceState(null, "", `${window.location.pathname}?${parametres}`);
-	if (modeAdaptation === "clic") demarrerUnClic();
-	else demarrerIa();
 }
 </script>
 </body>

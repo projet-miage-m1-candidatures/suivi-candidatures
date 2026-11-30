@@ -45,8 +45,6 @@ class AmeliorationsCv {
 	private static final int MAX_CARACTERES_REPONSE = 500;
 	private static final int MAX_MOTS_TITRE_PROJET = 8;
 	private static final String CONSIGNES_PROPOSITIONS = PromptAmeliorationsCv.relecture();
-	private static final String CONSIGNES_ADAPTATION = PromptAmeliorationsCv.relecture(true)
-			+ PromptAmeliorationsCv.ADAPTATION_OFFRE;
 	private static final Pattern NOMBRE = Pattern.compile(
 			"(?:(?<valeur>(?:(?<![\\p{L}\\p{N}])[+−-])?\\p{Nd}++(?:\\h++\\p{Nd}{3}(?!\\p{Nd}))*+"
 					+ "(?:[.,]\\p{Nd}++)*+)|\\[nombre\\])(?<unite>\\h*%)?");
@@ -65,28 +63,16 @@ class AmeliorationsCv {
 
 	private final AssistantIa assistant;
 	private final JsonMapper json;
-	private final OffrePourAdaptation offres;
 
-	AmeliorationsCv(AssistantIa assistant, JsonMapper json, OffrePourAdaptation offres) {
+	AmeliorationsCv(AssistantIa assistant, JsonMapper json) {
 		this.assistant = assistant;
 		this.json = json;
-		this.offres = offres;
 	}
 
-	Propositions proposer(Long candidatId, Cv cv, boolean enUnClic, Long analyse) {
+	Propositions proposer(Cv cv, boolean enUnClic) {
 		JsonNode contenu = json.valueToTree(cv.getContenu());
-		boolean avecOffre = analyse != null;
-		String consignes = avecOffre ? CONSIGNES_ADAPTATION : CONSIGNES_PROPOSITIONS;
+		String consignes = enUnClic ? CONSIGNES_PROPOSITIONS + PromptAmeliorationsCv.VARIANTE_EN_UN_CLIC : CONSIGNES_PROPOSITIONS;
 		Map<String, Object> donnees = Map.of("langue", cv.getLangue(), "contenu", contenu);
-		Predicate<String> ajouteUnTermeAbsent = texte -> false;
-		if (avecOffre) {
-			var adaptation = offres.lire(candidatId, analyse, contenu);
-			donnees = Map.of("langue", cv.getLangue(), "contenu", contenu, "offre", adaptation.offre());
-			ajouteUnTermeAbsent = adaptation.ajouteUnTermeAbsent();
-		}
-		if (enUnClic) {
-			consignes += PromptAmeliorationsCv.VARIANTE_EN_UN_CLIC;
-		}
 		JsonNode reponse = demander(consignes, donnees, objet -> objet.path("propositions").isArray());
 		JsonNode propositions = reponse.path("propositions");
 
@@ -100,22 +86,21 @@ class AmeliorationsCv {
 				continue;
 			}
 			String avant = proposition.path("avant").stringValue(null);
-			String textePropose = proposition.path("apres").stringValue("");
-			String apres = verifierProposition(contenu, champ, chemin, avant, textePropose, nombres);
-			if (apres == null || ajouteUnTermeAbsent.test(textePropose)
-					|| (!apres.equals(textePropose) && ajouteUnTermeAbsent.test(apres))) {
+			String apres = verifierProposition(contenu, champ, chemin, avant,
+					proposition.path("apres").stringValue(""), nombres);
+			if (apres == null) {
 				continue;
 			}
 			String variante = enUnClic && MARQUEUR_NOMBRE.matcher(apres).find()
 					? proposition.path("apresSansChiffre").stringValue("") : "";
 			String apresSansChiffre = ContenuCv.sansEspacesAuxBords(variante).isEmpty() || variante.equals(avant)
-					|| contientNombreACompleter(variante, nombres) || ajouteUnTermeAbsent.test(variante) ? null : variante;
+					|| contientNombreACompleter(variante, nombres) ? null : variante;
 			cheminsRetenus.add(chemin);
 			parSection.computeIfAbsent(champ.section(), section -> new ArrayList<>())
 					.add(new Proposition(chemin, avant, apres, proposition.path("raison").stringValue(""), apresSansChiffre));
 		}
 		List<Proposition> retenues = parSection.values().stream().flatMap(List::stream).limit(MAX_PROPOSITIONS).toList();
-		return new Propositions(retenues, filtrerConseils(reponse.path("conseils"), retenues, contenu, avecOffre));
+		return new Propositions(retenues, filtrerConseils(reponse.path("conseils"), retenues, contenu));
 	}
 
 	static String verifierProposition(JsonNode contenu, String chemin, String avant, String apres) {
@@ -257,8 +242,7 @@ class AmeliorationsCv {
 		return new Reformulation(apres, reponse.path("raison").stringValue(""));
 	}
 
-	private static List<Conseil> filtrerConseils(JsonNode conseils, List<Proposition> propositions, JsonNode contenu,
-			boolean avecOffre) {
+	private static List<Conseil> filtrerConseils(JsonNode conseils, List<Proposition> propositions, JsonNode contenu) {
 		if (!conseils.isArray()) {
 			return List.of();
 		}
@@ -267,7 +251,7 @@ class AmeliorationsCv {
 		for (Proposition proposition : propositions) {
 			textesProposes.add(ContenuCv.sansEspacesAuxBords(proposition.apres()));
 			textesProposes.add(ContenuCv.sansEspacesAuxBords(proposition.raison()));
-			if (!avecOffre && MARQUEUR_NOMBRE.matcher(proposition.apres()).find()) {
+			if (MARQUEUR_NOMBRE.matcher(proposition.apres()).find()) {
 				cheminsAvecNombre.add(proposition.chemin());
 			}
 		}
@@ -289,7 +273,7 @@ class AmeliorationsCv {
 				continue;
 			}
 			retenus.add(new Conseil(section, message, cible));
-			if (!avecOffre && retenus.size() == MAX_CONSEILS) {
+			if (retenus.size() == MAX_CONSEILS) {
 				break;
 			}
 		}
