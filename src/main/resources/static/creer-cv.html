@@ -1018,7 +1018,7 @@ function panneauIa() {
 	const ia = etat.ia;
 	if (ia.chargement) {
 		return `<div class="ia-tete"><span class="surtitre">✦ Améliorer avec l'IA</span><h2>Relecture en cours…</h2></div>
-<p class="aide" style="margin:0">L'IA relit chaque section de votre CV. Cela peut prendre une minute ou deux.</p>
+<p class="aide" style="margin:0">L'IA relit chaque section de votre CV. Cela peut prendre 15 secondes.</p>
 <div class="barre attente-ia" role="progressbar" aria-label="Relecture en cours"><span></span></div>
 <p class="aide" style="margin:0">Rien ne sera modifié sans votre accord : vous accepterez ou refuserez chaque proposition.</p>
 <button type="button" class="bouton" style="align-self:flex-start" data-quitter-ia>Annuler</button>`;
@@ -1380,8 +1380,8 @@ function afficherProgression(pourcent) {
 function ouvrirFenetreUnClic(autreVersion) {
 	const fenetre = fenetreUnClic();
 	fenetre.querySelector("[data-message-un-clic]").textContent = autreVersion
-		? "L'IA prépare une autre version de votre CV. Cela peut prendre une minute ou deux."
-		: "L'IA relit votre CV et prépare une version améliorée. Cela peut prendre une minute ou deux.";
+		? "L'IA prépare une autre version de votre CV. Cela peut prendre 15 secondes."
+		: "L'IA relit votre CV et prépare une version améliorée. Cela peut prendre 15 secondes.";
 	const debut = performance.now();
 	afficherProgression(0);
 	clearInterval(minuteurUnClic);
