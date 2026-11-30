@@ -53,15 +53,6 @@ button,input,select,textarea{font-family:inherit}
 .fenetre p{margin:0;font-size:14.5px;color:#4a5f86}
 .barre{height:8px;border-radius:999px;background:#e3edfc;overflow:hidden}
 .barre span{display:block;height:100%;border-radius:inherit;background:#2a64cc;transition:width .6s ease}
-.etapes-analyse{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:15px}
-.etapes-analyse li{display:flex;align-items:center;gap:10px;color:#8093b3}
-.etapes-analyse li:before{content:"";flex:none;width:18px;height:18px;box-sizing:border-box;border-radius:50%;border:2px solid #bcd3f5}
-.etapes-analyse li.faite{color:#14573f}
-.etapes-analyse li.faite:before{border:0;background:#3a9a6a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.6 2.6L12 5.5' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
-.etapes-analyse li.en-cours{color:#0f2a5c;font-weight:700}
-.etapes-analyse li.en-cours:before{border-color:#d3e1f6;border-top-color:#2a64cc;animation:tourner 1s linear infinite}
-@keyframes tourner{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.etapes-analyse li.en-cours:before{animation:none}}
 
 /* Calque affiché pendant un glisser-déposer de CV (import) */
 .depot{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(15,42,92,.55);color:#fff;font-size:22px;font-weight:700;pointer-events:none}

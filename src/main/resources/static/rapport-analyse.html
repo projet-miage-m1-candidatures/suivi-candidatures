@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/commun.css">
 <link rel="stylesheet" href="/analyse.css">
+<link rel="stylesheet" href="/progression.css">
 <style>
 /* Polices : Instrument Serif pour le titre de page, les titres de carte et les grands chiffres ; Instrument Sans pour le reste (analyse.css donne déjà le Serif à .carte h2 et .vue-tete h2) */
 .entete h1,.sc-tete h2,.sc-titre,.sc-carte-tete h3{font-family:'Instrument Serif',Georgia,serif;font-weight:400;line-height:1.1}
@@ -61,8 +62,6 @@
 
 /* Plan d'action */
 .barre.verte span{background:#3a9a6a}
-.progression-tete{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:-8px;font-size:14px;font-weight:600;color:#0f2a5c}
-.progression-tete strong{font-size:18px;font-variant-numeric:tabular-nums}
 .actions{list-style:none;margin:0;padding:0}
 .actions li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px 16px;padding:20px 28px;border-top:1px solid #e3edfc}
 .actions li.faite{background:#f8fbff}
@@ -181,42 +180,44 @@
 .sc-c1{background:#0f2a5c}.sc-c2{background:#2a64cc}.sc-c3{background:#5b8fe6}.sc-c4{background:#2f9e6b}.sc-c5{background:#8fd0b0}.sc-c6{background:#e0a526}
 .sc-reperes{display:flex;flex-wrap:wrap;gap:8px 18px;padding-top:14px;border-top:1px solid #eef3fb;font-size:13.5px;color:#4a5f86}
 .sc-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.sc-grille:not(:has(.sc-pied[open])){grid-auto-rows:1fr;align-items:stretch}
 @media (max-width:900px){.sc-grille{grid-template-columns:minmax(0,1fr)}}
-.sc-carte{gap:16px;padding:26px 28px 24px;border-radius:24px}
+.sc-carte{container-type:inline-size;gap:12px;padding:22px clamp(16px,2vw,28px) 20px;border-radius:24px}
 .sc-carte-tete{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .sc-carte-tete h3{margin:0;font-size:26px}
 .sc-carte-tete span{display:block;margin-top:2px;font-size:13px;color:#4a5f86}
 .sc-note{line-height:1;text-align:right;white-space:nowrap}
 .sc-note b{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:46px}
 .sc-note small{font-size:15px;color:#4a5f86}
-.sc-segments{display:flex;gap:4px;height:10px}
-.sc-segments span{flex:1;min-width:0;border-radius:4px;background:#e8eef8}
+.sc-barre{height:6px;border-radius:999px;background:#e8eef8}
+.sc-barre span{display:block;height:100%;border-radius:inherit}
 .sc-PROUVEE{background:#2f9e6b!important}.sc-PARTIELLE{background:#e0a526!important}.sc-LISTEE{background:#8fb3ec!important}.sc-MANQUANTE{background:#f1b9c1!important}.sc-VIDE{background:#e8eef8!important;border:1px solid #d6e2f3}
-.sc-reglette{position:relative;margin-top:14px}
-.sc-objectif{position:absolute;top:-6px;bottom:-6px;width:2px;border-radius:2px;background:#0f2a5c}
-.sc-objectif:after{content:"objectif";position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:11.5px;font-weight:600;color:#4a5f86}
-.sc-legende-c{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;color:#33476b}
-.sc-legende-c span{display:inline-flex;align-items:center;gap:7px}
-.sc-legende-c i{width:8px;height:8px;border-radius:50%;background:#e8eef8}
+.sc-legende-c{display:flex;flex-wrap:wrap;gap:4px 8px;min-height:1.5em;font-size:13.5px;color:#33476b}
+.sc-legende-c span{white-space:nowrap}
+.sc-legende-c i{display:inline-block;vertical-align:1px;width:6px;height:6px;margin-right:4px;border-radius:50%;background:#e8eef8}
 .sc-legende-c b{color:#0f2a5c}
-.sc-detail{margin:0;font-size:13.5px;color:#4a5f86}
+@container (max-width:280px){
+	.sc-legende-c{column-gap:6px}
+	.sc-legende-c i{display:none}
+	.sc-legende-c span+span::before{content:"· "}
+}
+.sc-detail{margin:0;font-size:13.5px;color:#4a5f86;overflow-wrap:anywhere}
 .sc-detail b{font-weight:600;color:#a02738}
 .sc-conseil{margin:0;padding:10px 14px;border-radius:12px;background:#fff8e6;font-size:13.5px;color:#5a3d00}
-.sc-pied{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-top:14px;border-top:1px solid #eef3fb}
-.sc-pied details{flex:1;min-width:0}
-.sc-pied summary{list-style:none;cursor:pointer;font-size:14px;font-weight:700;color:#1d4fa8;text-decoration:underline;text-underline-offset:3px}
+.sc-pied{margin-top:auto;padding-top:10px;border-top:1px solid #eef3fb}
+.sc-pied summary{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;list-style:none;cursor:pointer;font-size:14px}
 .sc-pied summary::-webkit-details-marker{display:none}
-.sc-pied details[open] summary{margin-bottom:12px}
-details[open] .sc-voir,details:not([open]) .sc-cacher{display:none}
+.sc-voir,.sc-cacher{font-weight:700;color:#1d4fa8;text-decoration:underline;text-underline-offset:3px}
+.sc-pied[open] .sc-voir,.sc-pied:not([open]) .sc-cacher{display:none}
 .sc-contribution{white-space:nowrap;font-size:14px;color:#4a5f86}
 .sc-contribution b{font-size:15px;color:#0f2a5c}
-.sc-calcul{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px 14px;max-width:440px;font-size:14px;color:#33476b;font-variant-numeric:tabular-nums}
+.sc-details{display:grid;gap:12px;margin-top:12px}
+.sc-calcul{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px 14px;max-width:440px;font-size:14px;color:#33476b;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .sc-calcul .d{text-align:right;color:#4a5f86}
 .sc-calcul .r{text-align:right;font-weight:700;color:#0f2a5c}
 .sc-calcul .tot{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;padding-top:8px;border-top:1px dashed #d6e2f3;font-weight:600;color:#0f2a5c}
-.sc-calcul .part{grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;color:#4a5f86}
+.sc-calcul .part{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;color:#4a5f86}
 .sc-calcul ul{grid-column:1/-1;margin:0;padding-left:18px}
-.sc-note-bas{padding:16px 20px;border-radius:18px;border:1.5px dashed #bcd3f5;background:rgba(255,255,255,.6);font-size:14px;color:#33476b}
 </style>
 <script type="module" src="/authentification.js"></script>
 </head>
@@ -264,14 +265,7 @@ details[open] .sc-voir,details:not([open]) .sc-cacher{display:none}
 <div class="fenetre" role="dialog" aria-modal="true" aria-labelledby="titre-fenetre">
 <h2 id="titre-fenetre">Nouvelle analyse en cours</h2>
 <p>Nous vérifions une nouvelle fois chaque élément de votre CV face à l'offre. Patientez quelques secondes : le nouveau rapport s'ouvre tout seul.</p>
-<div class="progression-tete"><span data-etape-relance>Lecture de votre CV</span><strong data-pourcentage>0 %</strong></div>
-<div class="barre" role="progressbar" aria-label="Avancement de l'analyse" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-barre-relance style="width:0;transition:width .25s linear"></span></div>
-<ol class="etapes-analyse" data-etapes-relance>
-<li>Lecture de votre CV</li>
-<li>Lecture de l'offre et de ses exigences</li>
-<li>Recherche des preuves dans votre CV</li>
-<li>Calcul du score et du plan d'action</li>
-</ol>
+<div data-progression-relance></div>
 </div>
 </div>
 <div class="notification" role="status" data-notification hidden></div>
@@ -282,6 +276,7 @@ import { adresseWeb, echapper, ETAPES, evaluerCv } from "./cv-rendu.js";
 import { lireCv } from "./cv-api.js";
 import { appelerApi } from "./api.js";
 import { ouvrirOffre as ouvrirFenetreOffre } from "./fenetre-offre.js";
+import { progression } from "./progression.js";
 import { lireAnalyse, supprimerAnalyse, creerAnalyse, demandeDeRelance, NIVEAUX, copieRetenue, oublierCopie } from "./analyse-api.js";
 
 const $ = selecteur => document.querySelector(selecteur);
@@ -663,23 +658,23 @@ function detailScore() {
 	const pile = criteres.map((c, i) => `<span class="sc-c${i + 1}" style="width:${c.points}%"></span>`).join("");
 	const legende = criteres.map((c, i) => `<span><i class="sc-c${i + 1}"></i>${echapper(c.libelle)} <b>${c.points}</b> / ${c.poids}</span>`).join("");
 	const cartes = criteres.map(c => {
-		const segments = c.segments?.length
-			? c.segments.map(statut => `<span class="sc-${echapper(statut)}"></span>`).join("")
-			: `<span class="sc-PROUVEE" style="flex:${c.note}"></span>${c.note < 100 ? `<span class="sc-MANQUANTE" style="flex:${100 - c.note}"></span>` : ""}`;
-		const barre = c.objectif
-			? `<div class="sc-reglette" aria-hidden="true"><div class="sc-segments">${segments}</div><span class="sc-objectif" style="left:calc(${c.objectif}% - 1px)"></span></div>`
-			: `<div class="sc-segments" aria-hidden="true">${segments}</div>`;
-		const legendeCarte = c.legende?.length ? `<div class="sc-legende-c">${c.legende.map(l => `<span><i class="sc-${echapper(l.statut)}"></i><b>${l.nombre}</b> ${echapper(accorder(l.libelle.toLowerCase(), l.nombre))}</span>`).join("")}</div>` : "";
+		const couleurBarre = c.note >= 75 ? "PROUVEE" : c.note >= 50 ? "PARTIELLE" : "MANQUANTE";
+		let resume = (c.legende ?? []).map(l => `<span><i class="sc-${echapper(l.statut)}"></i><b>${l.nombre}</b> ${echapper(accorder(l.libelle.toLowerCase(), l.nombre))}</span>`).join("");
 		let detail = "";
 		if (c.code === "MOTS_CLES" && c.details?.length) {
 			detail = `<p class="sc-detail">Absents tels quels : ${c.details.map(t => `<b>${echapper(t)}</b>`).join(", ")}</p>`;
 		} else if (c.code === "ATS") {
+			const nombre = c.details?.length;
+			if (nombre) resume = `${nombre} problème${nombre > 1 ? "s" : ""} de lecture`;
+			else if (c.note === 100) resume = "Aucun problème de lecture";
 			detail = `<p class="sc-detail">${c.details?.length ? `${c.details.map(echapper).join(" · ")}. ` : "Aucun problème de lecture. "}Le détail est dans l'onglet « Lecture ATS ».</p>`;
 		} else if (c.code === "INTITULE" && c.details?.length) {
 			const mots = suffixe => c.details.filter(d => d.endsWith(suffixe)).map(d => `« ${echapper(d.slice(0, -suffixe.length))} »`);
 			const repris = mots(" (repris)"), absents = mots(" (absent)");
 			detail = `<p class="sc-detail">${repris.length ? `Repris : ${repris.join(", ")}` : ""}${repris.length && absents.length ? " · " : ""}${absents.length ? `absents : ${absents.join(", ")}` : ""}</p>`
 				+ (c.note < 100 ? `<p class="sc-conseil">Les recruteurs filtrent d'abord sur l'intitulé : reprenez ses mots dans le titre de votre CV, s'il vous correspond.</p>` : "");
+		} else if (c.code === "RESULTATS" && c.objectif != null) {
+			detail = `<p class="sc-detail">Objectif de résultats chiffrés : ${c.objectif} %.</p>`;
 		}
 		const lignes = c.lignesCalcul?.length
 			? c.lignesCalcul.map(l => `<span>${echapper(l.libelle)}</span><span class="d">${echapper(l.nombre)}</span><span class="d">${echapper(l.coefficient)}</span><span class="r">${echapper(l.valeur)}</span>`).join("")
@@ -687,12 +682,12 @@ function detailScore() {
 			: `<ul>${(c.calcul ?? []).map(l => `<li>${echapper(l)}</li>`).join("")}</ul>`;
 		return `<article class="carte sc-carte">
 <div class="sc-carte-tete"><div><h3>${echapper(c.libelle)}</h3><span>compte pour ${c.poids} % du score</span></div><div class="sc-note"><b>${c.note}</b><small> / 100</small></div></div>
-${barre}
-${legendeCarte}
-${detail}
-<div class="sc-pied"><details><summary><span class="sc-voir">Afficher le calcul</span><span class="sc-cacher">Masquer le calcul</span></summary>
-<div class="sc-calcul">${lignes}<div class="part"><span>Part dans le score : ${c.note} % × ${c.poids}</span><span>${c.points} ${pluriel(c.points)}</span></div></div></details>
-<span class="sc-contribution"><b>${c.points}</b> ${pluriel(c.points)} sur ${c.poids}</span></div>
+<div class="sc-barre" aria-hidden="true"><span class="sc-${couleurBarre}" style="width:${c.note}%"></span></div>
+<div class="sc-legende-c">${resume}</div>
+<details class="sc-pied"><summary><span class="sc-voir">Afficher le calcul</span><span class="sc-cacher">Masquer le calcul</span>
+<span class="sc-contribution"><b>${c.points}</b> ${pluriel(c.points)} sur ${c.poids}</span></summary>
+<div class="sc-details">${detail}
+<div class="sc-calcul">${lignes}<div class="part"><span>Part dans le score : ${c.note} % × ${c.poids}</span><span>${c.points} ${pluriel(c.points)}</span></div></div></div></details>
 </article>`;
 	}).join("");
 	const date = rapport.dateCalcul ? ` Calcul du ${formatDate.format(new Date(rapport.dateCalcul))}.` : "";
@@ -704,8 +699,7 @@ ${detail}
 <div class="sc-legende">${legende}</div>
 <div class="sc-reperes"><span><span class="pastille pret">75 et plus</span> prêt à envoyer</span><span><span class="pastille renforcer">50 à 74</span> à renforcer</span><span><span class="pastille retravailler">moins de 50</span> à retravailler</span></div>
 </section>
-<div class="sc-grille">${cartes}</div>
-<p class="sc-note-bas"><b>Pourquoi le score ne bouge plus au hasard :</b> la liste des exigences de l'offre est créée une seule fois puis réutilisée à chaque analyse de la même offre. Chaque niveau (prouvée, partielle, listée, manquante) est déterminé par la recherche des termes dans votre CV. Ajouter une compétence demandée ne peut que faire monter la note.</p>`;
+<div class="sc-grille">${cartes}</div>`;
 }
 
 // ----- Affichage et événements -----
@@ -775,24 +769,6 @@ page.addEventListener("click", async evenement => {
 	}
 });
 
-// Avancement indicatif : le serveur ne répond qu'une fois, à la fin. La barre monte vite au début puis ralentit
-// sans jamais dépasser 95 % ; elle passe à 100 % quand le nouveau rapport est prêt.
-function suivreRelance() {
-	const etapes = [...document.querySelectorAll("[data-etapes-relance] li")];
-	const debut = performance.now();
-	const afficher = pourcentage => {
-		const valeur = Math.round(pourcentage);
-		const indice = Math.min(etapes.length - 1, Math.floor(pourcentage / 100 * etapes.length));
-		$("[data-barre-relance]").style.width = `${valeur}%`;
-		$("[data-pourcentage]").textContent = `${valeur} %`;
-		$("[data-fenetre] [role=progressbar]").setAttribute("aria-valuenow", String(valeur));
-		$("[data-etape-relance]").textContent = valeur === 100 ? "Ouverture du nouveau rapport" : etapes[indice].textContent;
-		etapes.forEach((li, i) => { li.className = valeur === 100 || i < indice ? "faite" : i === indice ? "en-cours" : ""; });
-	};
-	afficher(0);
-	const minuteur = setInterval(() => afficher(95 * (1 - Math.exp(-(performance.now() - debut) / 9000))), 250);
-	return { terminer: () => { clearInterval(minuteur); afficher(100); }, arreter: () => clearInterval(minuteur) };
-}
 
 // Revenu d'une copie (« ?cvRelance=ID ») : c'est la copie qu'on adapte, pas le CV d'origine.
 function cvAdapte() {
@@ -810,7 +786,7 @@ const normaliser = texte => (texte ?? "").trim().toLowerCase();
 function zoneCandidature() {
 	if (candidature === undefined) return "";
 	const erreur = erreurCandidature ? `<p class="erreur" role="alert">${echapper(erreurCandidature)}</p>` : "";
-	if (candidature) return `<a class="bouton bouton-principal" href="candidature.html?id=${encodeURIComponent(candidature.id)}">Ouvrir ma candidature →</a>`;
+	if (candidature) return `<a class="bouton bouton-principal" href="atelier-cv.html?candidature=${encodeURIComponent(candidature.id)}">Adapter mon CV à l'offre →</a><a class="lien" href="candidature.html?id=${encodeURIComponent(candidature.id)}">Ouvrir ma candidature</a>`;
 	return `<span class="candidater-question">L'offre vous plaît ?</span><button type="button" class="bouton bouton-principal" data-candidater>Préparer ma candidature →</button>${erreur}`;
 }
 
@@ -866,7 +842,13 @@ function boutonRelance(classe) {
 
 async function relancer() {
 	$("[data-fenetre]").hidden = false;
-	const suivi = suivreRelance();
+	const suivi = progression($("[data-progression-relance]"), { libelle: "Avancement de l'analyse", etapes: [
+		{ texte: "Lecture de votre CV", seuil: 0 },
+		{ texte: "Lecture de l'offre et de ses exigences", seuil: 15 },
+		{ texte: "Recherche des preuves dans votre CV", seuil: 45 },
+		{ texte: "Calcul du score et du plan d'action", seuil: 75 },
+	] });
+	suivi.demarrer();
 	try {
 		const demande = demandeDeRelance(rapport);
 		const nouveau = await creerAnalyse({ ...demande, cvId: cvRelance ?? demande.cvId });
