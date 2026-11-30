@@ -5,6 +5,7 @@ import { appelerApi } from "/api.js";
 import { apiCandidatures, messageErreur } from "/candidatures-outils.js";
 import { afficherCv, normaliserContenu } from "/cv-rendu.js";
 import { creerAnalyse, demandeDeRelance, NIVEAUX } from "/analyse-api.js";
+import { integrerReponse } from "/cv-api.js";
 
 const $ = selecteur => document.querySelector(selecteur);
 const id = new URLSearchParams(location.search).get("candidature");
@@ -15,6 +16,8 @@ const PRIORITES = { HAUTE: "Priorité haute", MOYENNE: "Priorité moyenne", BASS
 // Listes dont chaque élément est une ligne de la feuille : Entrée en ajoute une, Effacer sur une ligne vide la retire.
 const LIGNE = /^(experiences\.\d+\.realisations|savoirEtre|centresInteret)\.(\d+)$/;
 const CHAMP_EXPERIENCE = /^(experiences\.\d+)\.(poste|entreprise|lieu|description)$/;
+// Champs que l'IA sait rédiger à partir d'une réponse (AmeliorationsCv.Champ) : seules destinations proposées.
+const CHAMP_IA = /^(profil|experiences\.\d+\.(description|realisations\.\d+)|projets\.\d+\.description)$/;
 
 let candidature;
 let rapport = null; // dernière analyse de la candidature
@@ -55,6 +58,11 @@ const parent = chemin => {
 	const cles = chemin.split(".");
 	const cle = cles.pop();
 	return [cles.reduce((objet, k) => objet[k], cv.contenu), cle];
+};
+
+const valeur = chemin => {
+	const [objet, cle] = parent(chemin);
+	return objet?.[cle];
 };
 
 function ecrire(chemin, texte) {
@@ -223,11 +231,14 @@ function basculer(exigenceId, faite) {
 	try { localStorage.setItem(cleFaites(), JSON.stringify([...ensemble])); } catch { /* reste coché jusqu'au rechargement */ }
 }
 
+const termes = exigence => [exigence.libelle, ...(exigence.termesOffre ?? []), ...(exigence.variantes ?? [])].map(normaliser).filter(t => t.length > 1);
+const citent = exigence => [...article.querySelectorAll("[data-chemin]")]
+	.filter(champ => termes(exigence).some(t => normaliser(champ.textContent).includes(t)));
+
 // Surligne les textes de la feuille qui citent l'exigence (ses termes ou leurs variantes).
 function reperer(exigence, defiler = true) {
 	article.querySelectorAll(".cv-cible").forEach(champ => champ.classList.remove("cv-cible"));
-	const termes = [exigence.libelle, ...(exigence.termesOffre ?? []), ...(exigence.variantes ?? [])].map(normaliser).filter(t => t.length > 1);
-	const trouves = [...article.querySelectorAll("[data-chemin]")].filter(champ => termes.some(t => normaliser(champ.textContent).includes(t)));
+	const trouves = citent(exigence);
 	trouves.forEach(champ => champ.classList.add("cv-cible"));
 	if (defiler) {
 		if (trouves.length) trouves[0].scrollIntoView({ behavior: "smooth", block: "center" });
@@ -269,13 +280,183 @@ function afficherPlan() {
 			}
 			corps.append(mots);
 		}
-		const voir = creer("button", "lien reperer", "Repérer sur la feuille");
+		const liens = creer("div", "liens-action");
+		const voir = creer("button", "lien", "Repérer sur la feuille");
 		voir.type = "button";
 		voir.addEventListener("click", () => { cible = exigence; reperer(exigence); });
-		corps.append(voir);
+		const aider = creer("button", "lien", "✦ M'aider avec l'IA");
+		aider.type = "button";
+		aider.setAttribute("aria-expanded", "false");
+		const panneau = aideIa(exigence, () => {
+			coche.checked = true;
+			basculer(exigence.id, true);
+			li.classList.add("faite");
+		});
+		panneau.hidden = true;
+		aider.addEventListener("click", () => {
+			panneau.hidden = !panneau.hidden;
+			aider.setAttribute("aria-expanded", String(!panneau.hidden));
+			if (!panneau.hidden) {
+				panneau.dispatchEvent(new Event("ouvrir"));
+				panneau.querySelector("textarea").focus();
+			}
+		});
+		liens.append(voir, aider);
+		corps.append(liens, panneau);
 		li.append(coche, corps);
 		return li;
 	}));
+}
+
+// ---------- Aide de l'IA : une question, la réponse du candidat, une proposition avant / après ----------
+
+// Question du rapport pour cette exigence, sinon une question qui fait dire ce qui a été fait (jamais un oui seul).
+function questionPour(exigence) {
+	const duRapport = rapport.questions?.find(q => q.exigenceId === exigence.id)?.questions?.join(" ");
+	const outil = ["OUTIL", "COMPETENCE", "METHODE"].includes(exigence.categorie);
+	const question = duRapport || (outil
+		? `Avez-vous utilisé « ${exigence.libelle} » ? Si oui, pour quoi faire, et avec quel résultat ?`
+		: `Avez-vous une expérience de « ${exigence.libelle} » ? Si oui, où, et avec quel résultat ?`);
+	return question.slice(0, 300);
+}
+
+// Où écrire : d'abord les lignes qui citent déjà l'exigence (on les renforce), puis une nouvelle réalisation
+// dans chaque expérience, la description de chaque projet, le résumé.
+function destinations(exigence) {
+	const court = texte => texte.length > 50 ? `${texte.slice(0, 50)}…` : texte;
+	const options = citent(exigence).filter(champ => CHAMP_IA.test(champ.dataset.chemin) && champ.textContent.trim())
+		.map(champ => ({ chemin: champ.dataset.chemin, libelle: `Renforcer « ${court(champ.textContent.trim())} »` }));
+	const c = cv.contenu;
+	c.experiences.forEach((e, i) => options.push({ chemin: `experiences.${i}.realisations.${e.realisations.length}`,
+		libelle: `Nouvelle réalisation · ${[e.poste, e.entreprise].filter(Boolean).join(" — ") || `expérience ${i + 1}`}` }));
+	c.projets.forEach((p, i) => options.push({ chemin: `projets.${i}.description`, libelle: `Description du projet · ${p.titre || `projet ${i + 1}`}` }));
+	options.push({ chemin: "profil", libelle: "Résumé du profil" });
+	return options.filter((o, i) => options.findIndex(x => x.chemin === o.chemin) === i);
+}
+
+// L'IA peut citer un chemin du contenu (« experiences.0.realisations.2 ») : on le dit en mots.
+function enMots(texte) {
+	const c = cv.contenu;
+	const nom = (liste, i, cle) => c[liste]?.[i]?.[cle] ? `« ${c[liste][i][cle]} »` : `n° ${Number(i) + 1}`;
+	return (texte ?? "").replace(/\b(experiences|projets|formations)\.(\d+)\.(realisations|description|poste)(?:\.\d+)?\b/g,
+		(tout, liste, i, champ) => {
+			if (liste === "experiences") return champ === "realisations" ? `une réalisation de l'expérience ${nom(liste, i, "poste")}`
+				: `la description de l'expérience ${nom(liste, i, "poste")}`;
+			if (liste === "projets") return `la description du projet ${nom(liste, i, "titre")}`;
+			return `la formation ${nom(liste, i, "diplome")}`;
+		});
+}
+
+// Une zone de saisie grandit avec son texte.
+function ajuster(zone) {
+	zone.style.height = "auto";
+	zone.style.height = `${zone.scrollHeight + 2}px`;
+}
+
+function aideIa(exigence, quandAjoute) {
+	const panneau = creer("div", "aide-ia");
+	const question = questionPour(exigence);
+	const reponse = creer("textarea");
+	Object.assign(reponse, { rows: 3, maxLength: 500, placeholder: "Ce que vous avez vraiment fait : où, avec quoi, pour quel résultat (avec un chiffre si vous l'avez)." });
+	reponse.setAttribute("aria-label", "Votre réponse");
+	reponse.addEventListener("input", () => ajuster(reponse));
+	const ou = creer("select");
+	ou.setAttribute("aria-label", "Où l'écrire dans le CV");
+	const proposer = creer("button", "bouton bouton-bleu petit", "Proposer une formulation");
+	proposer.type = "button";
+	const pasFait = creer("button", "lien", "Je ne l'ai pas fait");
+	pasFait.type = "button";
+	const resultat = creer("div", "aide-resultat");
+	const boutons = creer("div", "aide-boutons");
+	boutons.append(proposer, pasFait);
+	const etiquette = creer("label", "aide-ou", "Où l'écrire");
+	etiquette.append(ou);
+	panneau.append(creer("p", "aide-question", question), reponse, etiquette, boutons, resultat);
+
+	// Les destinations suivent la feuille (une réalisation ajoutée décale l'indice de la suivante).
+	const remplir = () => ou.replaceChildren(...destinations(exigence).map(d => new Option(d.libelle, d.chemin)));
+	panneau.addEventListener("ouvrir", remplir);
+	remplir();
+
+	pasFait.addEventListener("click", () => {
+		panneau.hidden = true;
+		notifier("D'accord : on n'ajoute au CV que ce que vous avez vraiment fait.");
+	});
+
+	proposer.addEventListener("click", async () => {
+		const texte = reponse.value.trim();
+		if (!texte) return reponse.focus();
+		const chemin = ou.value;
+		proposer.disabled = true;
+		proposer.textContent = "L'IA rédige… (quelques secondes)";
+		resultat.replaceChildren();
+		try {
+			if (enAttente()) enregistrer();
+			await enCours; // l'IA vérifie le texte actuel du champ sur le CV enregistré
+			const avant = valeur(chemin) ?? "";
+			const proposition = await integrerReponse(cv.id, { chemin, avant, question, reponse: texte });
+			montrer(proposition, chemin, avant);
+		} catch (probleme) {
+			resultat.replaceChildren(creer("p", "erreur", probleme.message || "L'IA n'a pas pu répondre. Réessayez."));
+		} finally {
+			proposer.disabled = false;
+			proposer.textContent = "Proposer une formulation";
+		}
+	});
+
+	function montrer({ apres, raison }, chemin, avant) {
+		if (apres === avant) {
+			resultat.replaceChildren(creer("p", "aide-info", enMots(raison) || "Rien à ajouter avec cette réponse : précisez ce que vous avez fait."));
+			return;
+		}
+		const nouvelle = avant === "";
+		const texteApres = creer("textarea", "aide-apres");
+		Object.assign(texteApres, { rows: 3, value: apres });
+		texteApres.setAttribute("aria-label", "Proposition, modifiable");
+		const nombre = creer("p", "aide-info", "Remplacez [nombre] par votre vrai chiffre, ou retirez-le.");
+		const accepter = creer("button", "bouton bouton-bleu petit", nouvelle ? "Ajouter au CV" : "Remplacer dans le CV");
+		accepter.type = "button";
+		const refuser = creer("button", "lien", "Refuser");
+		refuser.type = "button";
+		texteApres.addEventListener("input", () => ajuster(texteApres));
+		const verifier = () => {
+			const marque = texteApres.value.includes("[nombre]");
+			nombre.hidden = !marque;
+			accepter.disabled = marque || !texteApres.value.trim();
+		};
+		texteApres.addEventListener("input", verifier);
+		verifier();
+
+		accepter.addEventListener("click", () => {
+			// Le CV a pu changer pendant la rédaction : on n'écrase pas un texte modifié entre-temps.
+			if ((valeur(chemin) ?? "") !== avant) {
+				resultat.replaceChildren(creer("p", "erreur", "Ce passage du CV a changé entre-temps : proposez à nouveau."));
+				return;
+			}
+			ecrire(chemin, texteApres.value.trim());
+			afficherFeuille();
+			article.querySelector(`[data-chemin="${chemin}"]`)?.classList.add("cv-ajoute");
+			article.querySelector(`[data-chemin="${chemin}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+			planifier();
+			quandAjoute();
+			reponse.value = "";
+			resultat.replaceChildren();
+			remplir();
+			panneau.hidden = true;
+			notifier("Ajouté au CV. Relancez l'analyse pour mesurer le gain.");
+		});
+		refuser.addEventListener("click", () => resultat.replaceChildren());
+
+		const comparaison = creer("div", "aide-comparaison");
+		comparaison.append(creer("span", "aide-etiquette", "Avant"), creer("p", nouvelle ? "aide-avant nouvelle" : "aide-avant", nouvelle ? "Nouvelle ligne dans le CV" : avant),
+			creer("span", "aide-etiquette", "Après"), texteApres);
+		const actions = creer("div", "aide-boutons");
+		actions.append(accepter, refuser);
+		resultat.replaceChildren(comparaison, ...(raison ? [creer("p", "aide-info", enMots(raison))] : []), nombre, actions);
+		ajuster(texteApres);
+	}
+
+	return panneau;
 }
 
 function afficherOutils() {
