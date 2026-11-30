@@ -120,6 +120,18 @@ class LettrePdfTests {
 	}
 
 	@Test
+	void lApercuEstLaFeuilleDuPdfSansLesReglagesDImpression() {
+		analyse("FR");
+		LettreMotivation lettre = lettre("<script>alert(1)</script> & SQL");
+
+		String apercu = pdf.apercu(candidature, lettre, JOUR);
+
+		assertThat(apercu).contains("<article class=\"lettre-feuille\"", "--l-police: &#39;Gelasio&#39;", "Inès Garnier",
+				"Lyon, le 30 novembre 2026", "&lt;script&gt;alert(1)&lt;/script&gt; &amp; SQL")
+				.doesNotContain("@page", "<script>");
+	}
+
+	@Test
 	void laDateGardeSeulementLaVilleDuCv() {
 		assertThat(LettrePdf.date("Lyon (69)", JOUR, false)).isEqualTo("Lyon, le 30 novembre 2026");
 		assertThat(LettrePdf.date("Paris, France", JOUR, true)).isEqualTo("Paris, 30 November 2026");

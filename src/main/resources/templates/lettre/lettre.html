@@ -3,7 +3,7 @@
 	<meta charset="UTF-8" />
 	<title th:text="${titre}"></title>
 	<style type="text/css" th:utext="${css}"></style>
-	<style type="text/css">
+	<style type="text/css" th:if="${pdf}">
 		/* PDF : les marges de la feuille deviennent celles de la page, et la lettre peut passer sur une deuxième page. */
 		@page { size: A4; margin: 20mm 22mm; }
 		body { margin: 0; }

@@ -119,9 +119,18 @@ class LettreService {
 	/** PDF de la lettre, daté du jour (heure de Paris). */
 	LettrePdf.Fichier pdf(Long candidatureId) {
 		Candidature c = candidatures.trouver(candidatureId);
-		LettreMotivation lettre = lettres.findByCandidatureId(candidatureId)
+		return pdf.generer(c, redigee(candidatureId), LocalDate.now(ZoneId.of("Europe/Paris")));
+	}
+
+	/** La feuille du PDF en HTML, pour la vignette de « Mes lettres ». */
+	String apercu(Long candidatureId) {
+		Candidature c = candidatures.trouver(candidatureId);
+		return pdf.apercu(c, redigee(candidatureId), LocalDate.now(ZoneId.of("Europe/Paris")));
+	}
+
+	private LettreMotivation redigee(Long candidatureId) {
+		return lettres.findByCandidatureId(candidatureId)
 				.orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "Rédigez d'abord la lettre."));
-		return pdf.generer(c, lettre, LocalDate.now(ZoneId.of("Europe/Paris")));
 	}
 
 	private Source source(Candidature c) {

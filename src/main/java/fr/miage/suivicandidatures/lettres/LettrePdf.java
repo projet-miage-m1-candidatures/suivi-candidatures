@@ -53,6 +53,21 @@ class LettrePdf {
 	}
 
 	Fichier generer(Candidature c, LettreMotivation lettre, LocalDate jour) {
+		Rendu rendu = rendu(c, lettre, jour, true);
+		String nom = "Lettre-" + MoteurPdf.nomDeFichier(rendu.entete().nom(), "Candidat") + "-"
+				+ MoteurPdf.nomDeFichier(c.getEntreprise(), "Entreprise") + ".pdf";
+		return new Fichier(nom, moteur.generer(rendu.html(), rendu.police()));
+	}
+
+	/** La même feuille que le PDF, en HTML pour l'écran (vignettes de « Mes lettres ») : la page A4 garde ses marges. */
+	String apercu(Candidature c, LettreMotivation lettre, LocalDate jour) {
+		return rendu(c, lettre, jour, false).html();
+	}
+
+	private record Rendu(String html, Entete entete, PoliceCv police) {
+	}
+
+	private Rendu rendu(Candidature c, LettreMotivation lettre, LocalDate jour, boolean pourPdf) {
 		Long candidat = c.getUtilisateurId();
 		Optional<Source> source = analyses.parId(candidat, lettre.getAnalyseId())
 				.or(() -> analyses.derniere(candidat, c.getOffreId(), c.getIntitule(), c.getEntreprise()));
@@ -64,15 +79,14 @@ class LettrePdf {
 		String html = rendre(c, lettre.contenu(), entete, anglais, police,
 				Objects.requireNonNullElse(propre.couleur(), entete.couleur()),
 				Objects.requireNonNullElse(propre.taille(), entete.taille()),
-				Objects.requireNonNullElse(propre.interligne(), entete.interligne()), jour);
-		String nom = "Lettre-" + MoteurPdf.nomDeFichier(entete.nom(), "Candidat") + "-"
-				+ MoteurPdf.nomDeFichier(c.getEntreprise(), "Entreprise") + ".pdf";
-		return new Fichier(nom, moteur.generer(html, police));
+				Objects.requireNonNullElse(propre.interligne(), entete.interligne()), jour, pourPdf);
+		return new Rendu(html, entete, police);
 	}
 
 	String rendre(Candidature c, ContenuLettre contenu, Entete entete, boolean anglais, PoliceCv police,
-			CouleurCv couleur, TailleCv taille, InterligneCv interligne, LocalDate jour) {
+			CouleurCv couleur, TailleCv taille, InterligneCv interligne, LocalDate jour, boolean pourPdf) {
 		Context contexte = new Context(anglais ? Locale.ENGLISH : Locale.FRENCH);
+		contexte.setVariable("pdf", pourPdf);
 		contexte.setVariable("langue", anglais ? "en" : "fr");
 		contexte.setVariable("titre", (anglais ? "Cover letter – " : "Lettre de motivation – ") + c.getEntreprise());
 		contexte.setVariable("css", css);

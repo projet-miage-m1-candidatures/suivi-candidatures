@@ -41,6 +41,12 @@ class LettreController {
 				.body(fichier.contenu());
 	}
 
+	/** La même feuille en HTML, pour la vignette de « Mes lettres » ; 409 tant que la lettre n'est pas rédigée. */
+	@GetMapping(value = "/apercu", produces = MediaType.TEXT_HTML_VALUE)
+	String apercu(@PathVariable Long id) {
+		return service.apercu(id);
+	}
+
 	/** L'IA rédige toute la lettre à partir de la dernière analyse (409 s'il n'y en a pas). */
 	@PostMapping
 	LettreResponse generer(@PathVariable Long id) {
