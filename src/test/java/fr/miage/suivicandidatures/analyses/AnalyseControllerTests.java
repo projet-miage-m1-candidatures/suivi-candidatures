@@ -548,7 +548,7 @@ class AnalyseControllerTests {
 		assertThat(rapport.detailScore().getFirst().segments()).hasSize(9);
 		assertThat(rapport.detailScore().get(1).segments()).hasSize(8);
 		assertThat(rapport.detailScore().getLast().points()).isZero();
-		assertThat(rapport.detailScore().getLast().total()).isEqualTo("Aucun atout demandé par l'offre");
+		assertThat(rapport.detailScore().getLast().total()).isEqualTo("Aucune compétence souhaitée dans l'offre");
 		assertThat(rapport.ats().fiche().titre()).isEqualTo(titreCv);
 		assertThat(rapport.detailScore().get(3).details()).containsExactly("data (repris)", "engineer (absent)");
 	}

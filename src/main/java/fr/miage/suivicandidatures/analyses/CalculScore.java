@@ -28,7 +28,7 @@ final class CalculScore {
 
 	/**
 	 * Poids de base, dans l'ordre des critères : exigences clés, mots exacts, lisibilité ATS, intitulé, résultats,
-	 * atouts. Un critère sans rien à évaluer (offre sans atout, sans mot-clé…) sort du calcul : son poids est réparti
+	 * compétences souhaitées. Un critère sans rien à évaluer (offre sans compétence souhaitée, sans mot-clé…) sort du calcul : son poids est réparti
 	 * sur les autres au prorata, pour que le total reste sur 100 sans donner de points gratuits.
 	 */
 	private static final int[] POIDS = { 45, 10, 15, 10, 10, 10 };
@@ -57,13 +57,13 @@ final class CalculScore {
 			String intitule, JsonNode cv) {
 		List<Mesure> mesures = List.of(exigences("EXIGENCES", "Exigences clés", exigences, Importance.OBLIGATOIRE),
 				motsCles(exigences, grille), ats(ats), intitule(ats.fiche().titre(), intitule), resultats(ats, cv),
-				exigences("ATOUTS", "Atouts", exigences, Importance.SOUHAITEE));
+				exigences("ATOUTS", "Compétences souhaitées", exigences, Importance.SOUHAITEE));
 		int[] poids = repartir(mesures.stream().map(Mesure::evaluable).toList());
 		return IntStream.range(0, mesures.size()).mapToObj(i -> critere(mesures.get(i), poids[i])).toList();
 	}
 
 	/**
-	 * Points gagnés si l'exigence devenait prouvée avec les mots de l'offre : exigences, atouts et mots exacts
+	 * Points gagnés si l'exigence devenait prouvée avec les mots de l'offre : exigences, compétences souhaitées et mots exacts
 	 * sont recalculés. Les autres critères ne changent pas (ils sont supposés évaluables).
 	 */
 	static int gain(List<Exigence> exigences, List<GrilleOffre.Exigence> grille, Exigence cible) {
@@ -163,7 +163,7 @@ final class CalculScore {
 			}
 		}
 		int unites = statuts.stream().mapToInt(CalculScore::demiUnites).sum();
-		String vide = importance == Importance.SOUHAITEE ? "Aucun atout demandé par l'offre" : "Aucune exigence à évaluer";
+		String vide = importance == Importance.SOUHAITEE ? "Aucune compétence souhaitée dans l'offre" : "Aucune exigence à évaluer";
 		String total = statuts.isEmpty() ? vide : decimal(unites / 2.0) + " sur " + statuts.size() + " exigences";
 		return new Mesure(code, libelle, !statuts.isEmpty(), ratio(unites, statuts.size() * 2L),
 				statuts.stream().map(Statut::name).toList(), legende, lignes, total, List.of(), null);
@@ -195,7 +195,7 @@ final class CalculScore {
 		}
 		int poidsTrouves = 2 * obligatoiresTrouves + souhaitesTrouves;
 		List<LigneCalcul> lignes = Stream.of(ligne("Exigences clés trouvées", obligatoiresTrouves, 2),
-				ligne("Atouts trouvés", souhaitesTrouves, 1)).filter(l -> !l.nombre().equals("0")).toList();
+				ligne("Compétences souhaitées trouvées", souhaitesTrouves, 1)).filter(l -> !l.nombre().equals("0")).toList();
 		String total = poidsTotal == 0 ? "Aucun mot-clé à évaluer" : poidsTrouves + " sur " + poidsTotal + " (pondérés)";
 		return binaire("MOTS_CLES", "Mots-clés exacts", poidsTotal > 0, ratio(poidsTrouves, poidsTotal),
 				trouves, "Trouvés", "Absents", total, absents.stream().distinct().toList(), null, lignes);

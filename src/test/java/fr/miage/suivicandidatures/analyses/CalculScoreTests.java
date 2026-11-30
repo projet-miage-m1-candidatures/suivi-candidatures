@@ -77,7 +77,7 @@ class CalculScoreTests {
 		assertThat(atouts.poids()).isZero();
 		assertThat(atouts.note()).isZero();
 		assertThat(atouts.points()).isZero();
-		assertThat(atouts.total()).isEqualTo("Aucun atout demandé par l'offre");
+		assertThat(atouts.total()).isEqualTo("Aucune compétence souhaitée dans l'offre");
 	}
 
 	@Test

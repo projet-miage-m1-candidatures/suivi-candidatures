@@ -201,6 +201,9 @@
 	.sc-legende-c i{display:none}
 	.sc-legende-c span+span::before{content:"· "}
 }
+.sc-resume{margin:0;font-size:14px;line-height:1.5;color:#33476b}
+.sc-regles{margin:0;padding-left:18px;display:grid;gap:6px;font-size:13.5px;line-height:1.5;color:#33476b}
+.sc-regles b{color:#0f2a5c}
 .sc-detail{margin:0;font-size:13.5px;color:#4a5f86;overflow-wrap:anywhere}
 .sc-detail b{font-weight:600;color:#a02738}
 .sc-conseil{margin:0;padding:10px 14px;border-radius:12px;background:#fff8e6;font-size:13.5px;color:#5a3d00}
@@ -295,6 +298,79 @@ const ONGLETS = [
 	{ code: "ats", libelle: "Lecture ATS" },
 	{ code: "score", libelle: "Détail du score" },
 ];
+// Détail du score : une phrase visible sous le titre, les règles exactes sous « Voir le détail ».
+// Les textes suivent CalculScore, EvaluationExigences et RechercheTerme : à modifier avec eux.
+const CRITERES = {
+	EXIGENCES: {
+		titre: "Exigences clés",
+		resume: "Ce que l'offre exige : outils, compétences, diplôme, années d'expérience, langues. Une exigence vaut plus quand votre CV montre que vous l'avez pratiquée.",
+		regles: [
+			"<b>D'où vient la liste :</b> l'IA lit l'offre une seule fois et relève chaque élément présenté comme obligatoire, avec les mots de l'offre et jusqu'à 6 synonymes (« PostgreSQL » → « Postgres »).",
+			"<b>Prouvée, 1 point :</b> le mot ou un synonyme apparaît dans une expérience (poste, description, réalisations) ou un projet (titre, description).",
+			"<b>Partielle, ½ point :</b> il apparaît seulement dans le profil, le titre du CV, les compétences, la formation ou les certifications, ou la phrase indique un apprentissage (« notions », « en cours », « je me forme »).",
+			"<b>Manquante, 0 point :</b> il n'apparaît nulle part.",
+			"<b>Diplôme :</b> le niveau demandé, dans le domaine demandé s'il y en a un. Un niveau en dessous ou un autre domaine : partielle.",
+			"<b>Années d'expérience :</b> on additionne la durée des expériences qui prouvent la compétence, sans compter deux fois les périodes qui se chevauchent. La moitié de la durée : partielle.",
+			"<b>Langue :</b> le niveau de la rubrique Langues (A1 à C2, TOEIC, IELTS, « courant »…). Un niveau en dessous : partielle.",
+			"<b>Ne compte pas :</b> le savoir-être (autonomie, rigueur…), qu'un CV ne peut pas prouver.",
+			"<b>Note :</b> points obtenus ÷ nombre d'exigences.",
+		],
+	},
+	MOTS_CLES: {
+		titre: "Mots-clés exacts",
+		resume: "Les mots écrits dans l'offre, retrouvés tels quels dans votre CV, comme le fait un logiciel de tri.",
+		regles: [
+			"On cherche les mots de l'offre, <b>pas les synonymes</b> : si l'offre écrit « PostgreSQL », « Postgres » ne compte pas.",
+			"On cherche <b>partout dans le CV</b>, toutes rubriques confondues : la rubrique Compétences suffit.",
+			"<b>Tel quel :</b> majuscules, accents, singulier ou pluriel et féminin ne changent rien (« Données » = « donnees »), mais le mot doit être entier : « Java » n'est pas trouvé dans « JavaScript ». Les sigles d'une ou deux lettres (« R », « C ») gardent leurs majuscules.",
+			"Une exigence clé trouvée vaut <b>2</b>, une compétence souhaitée <b>1</b>.",
+			"<b>Ne comptent pas :</b> savoir-être, langues, permis et niveau d'études, évalués ailleurs.",
+		],
+	},
+	ATS: {
+		titre: "Lisibilité ATS",
+		resume: "Un logiciel de recrutement (ATS) peut-il lire votre CV sans erreur ?",
+		regles: [
+			"On part de <b>100</b>.",
+			"<b>−30</b> par problème bloquant : adresse e-mail introuvable.",
+			"<b>−15</b> par problème gênant : modèle à deux colonnes, dates à des formats différents, téléphone introuvable.",
+			"Un CV créé ici est toujours du vrai texte, sans image ni tableau : ces règles-là sont toujours respectées.",
+		],
+	},
+	INTITULE: {
+		titre: "Intitulé du poste",
+		resume: "Les mots du titre de l'offre que l'on retrouve dans le titre de votre CV, la ligne sous votre nom.",
+		regles: [
+			"Seul le <b>titre du CV</b> compte, pas le reste du CV.",
+			"<b>Mots ignorés :</b> ceux de deux lettres ou moins, et le contrat ou le niveau (alternance, stage, CDI, CDD, freelance, junior, senior).",
+			"Titre de l'offre repris en entier : <b>100</b>. Sinon : mots repris ÷ mots comptés.",
+			"Même comparaison que pour les mots-clés exacts.",
+		],
+	},
+	RESULTATS: {
+		titre: "Résultats mesurables",
+		resume: "Vos réalisations montrent-elles des résultats chiffrés ?",
+		regles: [
+			"On compte <b>chaque réalisation</b> de vos expériences et <b>chaque description de projet</b>.",
+			"<b>Chiffrée :</b> un pourcentage, un montant (€), un facteur (×3), une évolution (+25, −40 %) ou un nombre suivi d'un nom (« 12 tableaux de bord », « 3 000 utilisateurs »).",
+			"<b>Ne comptent pas :</b> une année (2024), un niveau (M1, bac+5), une version (Python 3), une durée (« 2 ans »).",
+			"<b>Objectif :</b> 40 % de lignes chiffrées donne 100. Exemple : 3 sur 9, soit 33 %, donne 83.",
+		],
+	},
+	ATOUTS: {
+		titre: "Compétences souhaitées",
+		resume: "Les « plus » que l'offre mentionne sans les exiger : « idéalement », « apprécié », « un plus ».",
+		regles: [
+			"S'y ajoutent les outils cités <b>seulement dans la description des missions</b>.",
+			"<b>Pas du savoir-être :</b> ce sont des outils, compétences techniques, diplômes ou langues. Le savoir-être n'entre jamais dans le score, exigé ou souhaité.",
+			"<b>Même calcul que les exigences clés :</b> prouvée 1 point, partielle ½, manquante 0.",
+			"Si l'offre n'en cite aucune, ce critère disparaît et son poids est réparti sur les autres.",
+		],
+	},
+};
+// Les rapports enregistrés avant le renommage gardent « Atouts » : le titre vient d'ici.
+const titreCritere = c => CRITERES[c.code]?.titre ?? c.libelle;
+
 const STATUTS = {
 	PROUVEE: { libelle: "Prouvée", pluriel: "Prouvées", icone: `<path d="M3.5 8.5l3 3 6-7"/>` },
 	PARTIELLE: { libelle: "Partielle", pluriel: "Partielles", icone: `<path d="M4 8h8"/>` },
@@ -656,7 +732,7 @@ function detailScore() {
 	// Les libellés du serveur sont au pluriel : « 1 partielle », « 1 absent » (mais « 1 repris »).
 	const accorder = (libelle, n) => n > 1 ? libelle : libelle.split(" ").map(mot => mot.length > 3 && mot.endsWith("s") && !mot.endsWith("is") ? mot.slice(0, -1) : mot).join(" ");
 	const pile = criteres.map((c, i) => `<span class="sc-c${i + 1}" style="width:${c.points}%"></span>`).join("");
-	const legende = criteres.map((c, i) => `<span><i class="sc-c${i + 1}"></i>${echapper(c.libelle)} <b>${c.points}</b> / ${c.poids}</span>`).join("");
+	const legende = criteres.map((c, i) => `<span><i class="sc-c${i + 1}"></i>${echapper(titreCritere(c))} <b>${c.points}</b> / ${c.poids}</span>`).join("");
 	const cartes = criteres.map(c => {
 		const couleurBarre = c.note >= 75 ? "PROUVEE" : c.note >= 50 ? "PARTIELLE" : "MANQUANTE";
 		let resume = (c.legende ?? []).map(l => `<span><i class="sc-${echapper(l.statut)}"></i><b>${l.nombre}</b> ${echapper(accorder(l.libelle.toLowerCase(), l.nombre))}</span>`).join("");
@@ -680,13 +756,15 @@ function detailScore() {
 			? c.lignesCalcul.map(l => `<span>${echapper(l.libelle)}</span><span class="d">${echapper(l.nombre)}</span><span class="d">${echapper(l.coefficient)}</span><span class="r">${echapper(l.valeur)}</span>`).join("")
 				+ `<div class="tot"><span>${echapper(c.total ?? "")}</span><span>${c.note} / 100</span></div>`
 			: `<ul>${(c.calcul ?? []).map(l => `<li>${echapper(l)}</li>`).join("")}</ul>`;
+		const description = CRITERES[c.code];
 		return `<article class="carte sc-carte">
-<div class="sc-carte-tete"><div><h3>${echapper(c.libelle)}</h3><span>compte pour ${c.poids} % du score</span></div><div class="sc-note"><b>${c.note}</b><small> / 100</small></div></div>
+<div class="sc-carte-tete"><div><h3>${echapper(titreCritere(c))}</h3><span>compte pour ${c.poids} % du score</span></div><div class="sc-note"><b>${c.note}</b><small> / 100</small></div></div>
+${description ? `<p class="sc-resume">${description.resume}</p>` : ""}
 <div class="sc-barre" aria-hidden="true"><span class="sc-${couleurBarre}" style="width:${c.note}%"></span></div>
 <div class="sc-legende-c">${resume}</div>
-<details class="sc-pied"><summary><span class="sc-voir">Afficher le calcul</span><span class="sc-cacher">Masquer le calcul</span>
+<details class="sc-pied"><summary><span class="sc-voir">Voir le détail</span><span class="sc-cacher">Masquer le détail</span>
 <span class="sc-contribution"><b>${c.points}</b> ${pluriel(c.points)} sur ${c.poids}</span></summary>
-<div class="sc-details">${detail}
+<div class="sc-details">${description ? `<ul class="sc-regles">${description.regles.map(r => `<li>${r}</li>`).join("")}</ul>` : ""}${detail}
 <div class="sc-calcul">${lignes}<div class="part"><span>Part dans le score : ${c.note} % × ${c.poids}</span><span>${c.points} ${pluriel(c.points)}</span></div></div></div></details>
 </article>`;
 	}).join("");
@@ -787,7 +865,7 @@ function zoneCandidature() {
 	if (candidature === undefined) return "";
 	const erreur = erreurCandidature ? `<p class="erreur" role="alert">${echapper(erreurCandidature)}</p>` : "";
 	if (candidature) return `<a class="bouton bouton-principal" href="atelier-cv.html?candidature=${encodeURIComponent(candidature.id)}">Adapter mon CV à l'offre →</a><a class="lien" href="candidature.html?id=${encodeURIComponent(candidature.id)}">Ouvrir ma candidature</a>`;
-	return `<span class="candidater-question">L'offre vous plaît ?</span><button type="button" class="bouton bouton-principal" data-candidater>Préparer ma candidature →</button>${erreur}`;
+	return `<span class="candidater-question">L'offre vous plaît ?</span><button type="button" class="bouton bouton-principal" data-candidater>Préparer ma candidature</button>${erreur}`;
 }
 
 function afficherCandidature() {
