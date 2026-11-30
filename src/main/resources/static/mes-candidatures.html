@@ -7,6 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/commun.css">
+<link rel="stylesheet" href="/analyse.css">
+<link rel="stylesheet" href="/choix-offre.css">
 <style>
 body{margin:0;font-family:'Instrument Sans',system-ui,sans-serif;color:#0f2a5c;background:#f1f6fd}
 a{text-decoration:none;color:inherit}
@@ -16,6 +18,9 @@ button{font-family:inherit}
 input,select{font-family:inherit}
 [hidden]{display:none !important}
 dialog::backdrop{background:rgba(15,42,92,.45)}
+/* Fenêtre « Nouvelle candidature » : celle d'« Analyser un CV » (choix-offre.js), avec le seul bloc de l'offre */
+.fenetre-candidature{width:min(760px,calc(100% - 32px))}
+.fenetre-candidature .bloc h3{font-size:16px}
 .mc-filtre{min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:14px;font-weight:600;cursor:pointer}
 .mc-filtre[aria-pressed="true"]{border-color:#0f2a5c;background:#0f2a5c;color:#fff}
 .mc-liste{list-style:none;margin-block:0;padding:0;background:#fff;border-radius:28px;box-shadow:0 12px 40px rgba(15,42,92,.07);overflow:visible}
@@ -123,44 +128,21 @@ textarea.mc-saisie{min-height:120px;padding:12px 16px;border-radius:20px;resize:
 </main>
 
 <!-- ===== Fenêtre « Ajouter une candidature » ===== -->
-<dialog data-fenetre-ajout aria-labelledby="titre-ajout" style="box-sizing:border-box;width:min(640px,calc(100% - 32px));max-height:calc(100% - 32px);padding:0;border:0;border-radius:28px;color:#0f2a5c;box-shadow:0 24px 60px rgba(15,42,92,.25)">
-<form data-formulaire-ajout novalidate style="display:flex;flex-direction:column;gap:16px;padding:30px">
-<div>
-<h2 id="titre-ajout" style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:38px;line-height:1.1">Ajouter une candidature</h2>
-<p style="margin:6px 0 0;font-size:15px;color:#4a5f86">Collez le lien de l'annonce pour remplir le formulaire, ou remplissez-le à la main.</p>
+<dialog class="fenetre-analyse fenetre-candidature" aria-labelledby="titre-ajout" data-fenetre-ajout>
+<div class="vue" data-vue="nouvelle">
+<div class="vue-tete"><h2 id="titre-ajout">Nouvelle candidature</h2><button type="button" class="fermer" aria-label="Fermer" data-fermer>✕</button></div>
+<div class="vue-corps">
+<section class="bloc" aria-labelledby="titre-bloc-offre">
+<h3 id="titre-bloc-offre">L'offre à laquelle vous postulez</h3>
+<div data-choix-offre></div>
+</section>
 </div>
-
-<div data-bloc-interessantes hidden class="mc-champ">
-<label for="offre-interessante">Choisir parmi mes offres intéressantes</label>
-<select id="offre-interessante" class="mc-saisie"></select>
+<div class="vue-pied">
+<p class="manque" data-manque-ajout></p>
+<p class="erreur" role="alert" data-erreur-ajout hidden></p>
+<div class="actions"><button type="button" class="lien" data-fermer>Annuler</button><button type="button" class="bouton bouton-principal" data-valider-ajout disabled>Ajouter la candidature</button></div>
 </div>
-
-<div style="display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:20px;background:#f1f6fd">
-<label for="lien-annonce" style="font-size:14px;font-weight:700">Remplir avec le lien de l'annonce <span style="font-weight:500;color:#4a5f86">(France Travail, Indeed, Welcome to the Jungle…)</span></label>
-<div style="display:flex;flex-wrap:wrap;gap:10px">
-<input id="lien-annonce" type="url" inputmode="url" placeholder="https://…" class="mc-saisie" style="flex:1 1 260px;width:auto">
-<button type="button" data-remplir class="mc-bouton" style="border:0;background:#2a64cc;color:#fff;min-height:48px">Remplir</button>
 </div>
-<p data-message-remplir role="status" aria-live="polite" hidden style="margin:0;padding:10px 14px;border-radius:14px;font-size:14px"></p>
-</div>
-
-<div style="display:flex;flex-wrap:wrap;gap:14px 18px">
-<div class="mc-champ" style="flex:1 1 240px"><label for="champ-intitule">Intitulé du poste *</label><input id="champ-intitule" name="intitule" required maxlength="200" class="mc-saisie"></div>
-<div class="mc-champ" style="flex:1 1 240px"><label for="champ-entreprise">Entreprise *</label><input id="champ-entreprise" name="entreprise" required maxlength="200" class="mc-saisie"></div>
-<div class="mc-champ" style="flex:1 1 240px"><label for="champ-lieu">Lieu</label><input id="champ-lieu" name="lieu" maxlength="200" class="mc-saisie"></div>
-<div class="mc-champ" style="flex:1 1 240px"><label for="champ-url">Lien de l'annonce</label><input id="champ-url" name="urlOffre" type="url" maxlength="1000" class="mc-saisie"></div>
-<div class="mc-champ" style="flex:1 1 100%"><label for="champ-description">Description de l'offre</label><textarea id="champ-description" name="descriptionOffre" maxlength="10000" class="mc-saisie" aria-describedby="compteur-description"></textarea>
-<span id="compteur-description" data-compteur-description style="align-self:flex-end;font-size:12.5px;font-weight:500;color:#4a5f86">0 / 10 000 caractères</span></div>
-</div>
-
-<p data-erreur-ajout role="alert" hidden style="margin:0;color:#a02738;font-size:14px"></p>
-
-<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-top:16px;border-top:1px solid #e3edfc">
-<span style="flex:1 1 220px;font-size:13.5px;color:#4a5f86">La candidature est créée avec le statut « À préparer ».</span>
-<button type="button" data-fermer-ajout class="mc-bouton mc-contour">Annuler</button>
-<button type="submit" data-valider-ajout class="mc-bouton mc-jaune">Ajouter la candidature</button>
-</div>
-</form>
 </dialog>
 
 </div>

@@ -1,8 +1,10 @@
 // Page « Mes candidatures » : une ligne par candidature (son dossier : candidature.html?id=),
-// statut modifiable depuis sa pastille, corbeille et fenêtre « Ajouter une candidature ».
+// statut modifiable depuis sa pastille, corbeille et fenêtre « Nouvelle candidature ».
 import { appelerApi } from "./api.js";
+import { listerOffresGardees } from "./analyse-api.js";
+import { choixOffre } from "./choix-offre.js";
 import {
-	apiCandidatures, formaterDate, lienSur, lireDate, messageErreur, statuts,
+	apiCandidatures, formaterDate, lireDate, messageErreur, statuts,
 } from "./candidatures-outils.js";
 
 const etat = { filtre: "", candidatures: [], menuOuvert: null, aSupprimer: null };
@@ -272,158 +274,64 @@ async function supprimerCandidature(c, bouton, zoneErreur) {
 	}
 }
 
-// ---------- Fenêtre « Ajouter une candidature » ----------
+// ---------- Fenêtre « Nouvelle candidature » ----------
+// La même que celle d'« Analyser un CV » (choix-offre.js) : un lien, un texte ou une offre gardée, puis une fiche.
+// Une candidature n'a besoin que du poste et de l'entreprise ; le texte de l'annonce est facultatif.
 
 const ajout = {
 	dialogue: $("[data-fenetre-ajout]"),
-	formulaire: $("[data-formulaire-ajout]"),
-	blocInteressantes: $("[data-bloc-interessantes]"),
-	interessantes: $("#offre-interessante"),
-	lien: $("#lien-annonce"),
-	remplir: $("[data-remplir]"),
-	messageRemplir: $("[data-message-remplir]"),
-	intitule: $("#champ-intitule"),
-	entreprise: $("#champ-entreprise"),
-	lieu: $("#champ-lieu"),
-	url: $("#champ-url"),
-	description: $("#champ-description"),
-	compteur: $("[data-compteur-description]"),
+	manque: $("[data-manque-ajout]"),
 	erreur: $("[data-erreur-ajout]"),
 	valider: $("[data-valider-ajout]"),
-	offres: [],
-	offreId: null,
 };
 
-function majCompteur() {
-	ajout.compteur.textContent = `${ajout.description.value.length.toLocaleString("fr-FR")} / 10 000 caractères`;
-}
-ajout.description.addEventListener("input", majCompteur);
-ajout.entreprise.addEventListener("input", () => ajout.entreprise.classList.remove("a-completer"));
-
-function messageRemplir(texte, succes) {
-	ajout.messageRemplir.textContent = texte;
-	ajout.messageRemplir.hidden = !texte;
-	ajout.messageRemplir.style.background = succes ? "#ddf3ea" : "#fde3e0";
-	ajout.messageRemplir.style.color = succes ? "#14573f" : "#8a2a22";
+// Offres gardées pas encore suivies dans une candidature.
+async function offresSansCandidature() {
+	const [offres, reponse] = await Promise.all([listerOffresGardees(), appelerApi("GET", apiCandidatures)]);
+	if (!reponse.ok) return offres;
+	const suivies = new Set((await reponse.json()).map(c => c.offreId).filter(Boolean));
+	return offres.filter(o => !suivies.has(o.id));
 }
 
-function remplirAvec(offre) {
-	ajout.offreId = offre.id ?? null;
-	ajout.intitule.value = (offre.titre ?? "").slice(0, 200);
-	ajout.entreprise.value = (offre.entreprise ?? "").slice(0, 200);
-	ajout.lieu.value = (offre.lieu ?? "").slice(0, 200);
-	ajout.url.value = lienSur(offre.url) ?? "";
-	ajout.description.value = (offre.description ?? "").slice(0, 10000);
-	ajout.entreprise.classList.toggle("a-completer", !ajout.entreprise.value);
-	ajout.entreprise.placeholder = ajout.entreprise.value ? "" : "À compléter";
-	majCompteur();
-}
+const offre = choixOffre({
+	fenetre: ajout.dialogue,
+	zone: $("[data-choix-offre]"),
+	texteObligatoire: false,
+	introGardees: "Les offres que vous avez gardées dans « Offres » et pas encore suivies ici.",
+	offresGardees: offresSansCandidature,
+	surChangement: () => {
+		afficherMessage(ajout.erreur, "");
+		ajout.manque.textContent = !offre.offre ? "Ajoutez l'offre à laquelle vous postulez."
+			: offre.prete() ? "La candidature sera créée avec le statut « À préparer »." : `Complétez ${offre.manque()}.`;
+		ajout.valider.disabled = !offre.prete();
+	},
+});
 
-async function ouvrirAjout() {
-	ajout.formulaire.reset();
-	ajout.offreId = null;
-	ajout.entreprise.classList.remove("a-completer");
-	ajout.entreprise.placeholder = "";
-	messageRemplir("", true);
-	afficherMessage(ajout.erreur, "");
-	majCompteur();
-	ajout.blocInteressantes.hidden = true;
+function ouvrirAjout() {
+	offre.vider();
+	ajout.dialogue.querySelectorAll("[data-vue]").forEach(vue => { vue.hidden = vue.dataset.vue !== "nouvelle"; });
 	ajout.dialogue.showModal();
-	ajout.lien.focus();
-	try {
-		// Offres qui intéressent le candidat (glissées à droite ou importées) et pas encore utilisées
-		const [reponseOffres, reponseCandidatures] = await Promise.all([
-			appelerApi("GET", "/api/v1/offres?choix=GARDEE"),
-			appelerApi("GET", apiCandidatures),
-		]);
-		if (!reponseOffres.ok || !reponseCandidatures.ok) return;
-		const dejaUtilisees = new Set((await reponseCandidatures.json()).map(c => c.offreId).filter(Boolean));
-		ajout.offres = (await reponseOffres.json()).filter(o => !dejaUtilisees.has(o.id));
-		if (!ajout.offres.length) return;
-		ajout.interessantes.replaceChildren(new Option("— Choisir une offre —", ""),
-			...ajout.offres.map(o => new Option([o.titre, o.entreprise].filter(Boolean).join(" · "), String(o.id))));
-		ajout.blocInteressantes.hidden = false;
-	} catch {
-		// la liste des offres intéressantes est un raccourci : la fenêtre reste utilisable sans elle
-	}
+	$("[data-lien]").focus();
 }
-
-ajout.interessantes.addEventListener("change", () => {
-	const offre = ajout.offres.find(o => String(o.id) === ajout.interessantes.value);
-	if (!offre) return;
-	remplirAvec(offre);
-	messageRemplir(ajout.entreprise.value ? "Formulaire rempli avec l'offre choisie."
-		: "Formulaire rempli avec l'offre choisie. Elle ne précisait pas l'entreprise : complétez ce champ.", true);
-});
-
-ajout.remplir.addEventListener("click", async () => {
-	const lien = ajout.lien.value.trim();
-	if (!lienSur(lien)) {
-		messageRemplir("Collez un lien complet, commençant par https://", false);
-		ajout.lien.focus();
-		return;
-	}
-	ajout.remplir.disabled = true;
-	messageRemplir("Lecture de l'annonce…", true);
-	try {
-		// Import de l'offre (fonctionnalité Offres) : elle est enregistrée et gardée pour le candidat
-		const reponse = await appelerApi("POST", "/api/v1/offres/import", { url: lien });
-		if (reponse.status === 401) return;
-		if (!reponse.ok) throw new Error(await messageErreur(reponse, "Impossible de lire cette annonce. Remplissez le formulaire à la main."));
-		remplirAvec(await reponse.json());
-		if (!ajout.url.value) ajout.url.value = lien;
-		messageRemplir(ajout.entreprise.value ? "Formulaire rempli avec l'annonce."
-			: "Formulaire rempli avec l'annonce. Elle ne précisait pas l'entreprise : complétez ce champ.", true);
-		(ajout.entreprise.value ? ajout.valider : ajout.entreprise).focus();
-	} catch (erreur) {
-		messageRemplir(erreur.message, false);
-	} finally {
-		ajout.remplir.disabled = false;
-	}
-});
-
-ajout.lien.addEventListener("keydown", evenement => {
-	if (evenement.key === "Enter") {
-		evenement.preventDefault();
-		ajout.remplir.click();
-	}
-});
 
 $("[data-ouvrir-ajout]").addEventListener("click", ouvrirAjout);
-$("[data-fermer-ajout]").addEventListener("click", () => ajout.dialogue.close());
+ajout.dialogue.addEventListener("click", evenement => {
+	if (evenement.target.closest("[data-fermer]")) ajout.dialogue.close();
+});
 
-ajout.formulaire.addEventListener("submit", async evenement => {
-	evenement.preventDefault();
-	afficherMessage(ajout.erreur, "");
-	if (!ajout.intitule.value.trim() || !ajout.entreprise.value.trim()) {
-		afficherMessage(ajout.erreur, "L'intitulé du poste et l'entreprise sont obligatoires.");
-		(ajout.intitule.value.trim() ? ajout.entreprise : ajout.intitule).focus();
-		return;
-	}
-	const url = ajout.url.value.trim();
-	if (url && !lienSur(url)) {
-		afficherMessage(ajout.erreur, "Le lien de l'annonce doit commencer par https://");
-		ajout.url.focus();
-		return;
-	}
-	if (ajout.valider.disabled) return;
+ajout.valider.addEventListener("click", async () => {
+	if (!offre.prete() || ajout.valider.disabled) return;
+	const { offreId, intitule, entreprise, lieu, url, texte } = offre.champs();
 	ajout.valider.disabled = true;
 	try {
 		const reponse = await appelerApi("POST", apiCandidatures, {
-			offreId: ajout.offreId ?? undefined,
-			intitule: ajout.intitule.value.trim(),
-			entreprise: ajout.entreprise.value.trim(),
-			lieu: ajout.lieu.value.trim() || undefined,
-			urlOffre: url || undefined,
-			descriptionOffre: ajout.description.value.trim() || undefined,
+			offreId, intitule, entreprise, lieu, urlOffre: url, descriptionOffre: texte,
 		});
 		if (reponse.status === 401) return;
 		if (!reponse.ok) throw new Error(await messageErreur(reponse));
-		const creee = await reponse.json();
-		window.location.assign(lienDossier(creee));
+		window.location.assign(lienDossier(await reponse.json()));
 	} catch (erreur) {
 		afficherMessage(ajout.erreur, erreur.message);
-	} finally {
 		ajout.valider.disabled = false;
 	}
 });
