@@ -395,7 +395,7 @@ mark.ia-acceptee{background:#d6f0e1;color:inherit}
 
 </div>
 <script type="module">
-import { lireAnalyse, retenirCopie } from "./analyse-api.js";
+import { lireAnalyse } from "./analyse-api.js";
 import { nouveauCv, lireCv, creerCv, enregistrerCv, telechargerPdf, proposerAmeliorations, reformulerProposition, integrerReponse } from "./cv-api.js";
 import { brancherImport, reprendreCvImporte } from "./cv-import.js";
 import { MODELES, POLICES, COULEURS, TAILLES, INTERLIGNES, reglages, PERMIS, ETAPES, ETAPES_FACULTATIVES, NIVEAUX_LANGUE, afficherCv, evaluerCv, bilanEntrees, sectionRemplie, sectionsEssentiellesManquantes, sectionsAvecEntreesIncompletes, trierChronologiquement, normaliserContenu, nomComplet, echapper, periode, formaterDate, adresseWeb } from "./cv-rendu.js";
@@ -1340,8 +1340,6 @@ async function demarrerIa() {
 // ----- Améliorer en un clic -----
 // La comparaison applique les reformulations prêtes à l'emploi. Les variantes à chiffrer restent disponibles pour la copie.
 
-// Une copie de copie ne devient pas « (amélioré) (amélioré) » ; le titre reste dans les 120 caractères permis.
-const titreCopie = () => `${etat.cv.titre.trim().replace(/(\s*\(amélioré\))+$/u, "").slice(0, 120 - " (amélioré)".length)} (amélioré)`;
 const ETAPES_UN_CLIC = ["Lecture de votre CV", "Recherche des formulations à améliorer", "Vérification des faits et des chiffres", "Préparation de la version améliorée"];
 const COCHE_FENETRE = `<svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>`;
 let minuteurUnClic;
@@ -1468,73 +1466,31 @@ function quitterUnClic() {
 	revenirA(null);
 }
 
-// Après « Garder cette version » : on informe une fois, puis on reste sur la copie.
-function ouvrirFenetreCopie(origine, titre) {
-	let fenetre = $("[data-fenetre-copie]");
-	if (!fenetre) {
-		fenetre = document.createElement("dialog");
-		fenetre.className = "fenetre-import";
-		fenetre.dataset.fenetreCopie = "";
-		fenetre.setAttribute("aria-labelledby", "titre-fenetre-copie");
-		document.body.append(fenetre);
-	}
-	fenetre.innerHTML = `<button type="button" class="fermer-import" aria-label="Fermer" data-fermer-copie>×</button>
-<h2 id="titre-fenetre-copie">Votre CV amélioré est prêt</h2>
-<p class="intro-import">Vous êtes maintenant sur la copie « ${echapper(titre)} ». Votre CV d'origine « ${echapper(origine)} » est conservé tel quel.${rapportId ? " Complétez-la, puis relancez l'analyse pour voir votre nouveau score." : ""}</p>
-<div class="actions-import">${rapportId
-		? `<a class="bouton-import" style="display:inline-flex;align-items:center;text-decoration:none" href="${echapper(adresseRapport(true))}">Relancer l'analyse</a>`
-		: `<a class="bouton-import" style="display:inline-flex;align-items:center;text-decoration:none" href="mes-cv.html">Voir mes CV</a>`}
-<button type="button" class="bouton-import principal" data-fermer-copie>J'ai compris</button></div>`;
-	fenetre.showModal();
-	fenetre.querySelector(".principal").focus();
-}
-
-async function garderVersion({ completer = false } = {}) {
+// « Appliquer à mon CV » : la version améliorée remplace le contenu du CV et elle est enregistrée tout de suite.
+// Pour garder l'original, le candidat le duplique depuis « Mes CV ».
+async function appliquerVersion() {
 	const u = etat.unClic;
 	if (!u?.contenu || u.enregistrement) return;
 	u.enregistrement = true;
 	afficherUnClic();
-	const origine = etat.cv.titre.trim();
-	const { langue, modele, police, couleur, taille, interligne } = etat.cv;
-	const copie = { titre: titreCopie(), langue, modele, police, couleur, taille, interligne, contenu: u.contenu, amelioreParIa: true };
-	try {
-		const { id } = await creerCv(copie);
-		etat.cv = { ...copie, id };
-		const adresse = new URLSearchParams({ id });
-		if (rapportId) {
-			adresse.set("rapport", rapportId);
-			retenirCopie(rapportId, id); // le rapport retrouvera la copie même si l'on y revient par le menu
-		}
-		history.replaceState(null, "", `?${adresse}`);
-		const lienRapport = $("[data-fil-rapport]");
-		if (lienRapport) lienRapport.href = adresseRapport();
-		// Venu d'un rapport : on y retourne et on relance l'analyse sur la copie, pour voir tout de suite le nouveau score.
-		if (rapportId && !completer) {
-			window.location.assign(adresseRapport(true));
-			return;
-		}
-		// Ce qui reste à compléter dans la copie : les suggestions avec un chiffre et les conseils de l'IA.
-		etat.suiteIa = u.chiffres.length || u.conseils.length ? { propositions: u.chiffres, conseils: u.conseils } : null;
-		etat.unClic = null;
-		etat.etape = ETAPES.length - 1;
-		afficherEnTete();
-		afficherUnClic();
-		afficherPanneau();
-		afficherApercu();
-		afficherStatut(`Sauvegarde automatique · ${FORMAT_SAUVEGARDE.format(new Date())}`, "ok");
-		// « Garder cette version et compléter » : la relecture guidée s'ouvre directement sur la copie.
-		if (completer && etat.suiteIa) {
-			const { propositions, conseils } = etat.suiteIa;
-			etat.suiteIa = null;
-			ouvrirRelecture(propositions, conseils);
-		}
-		window.scrollTo({ top: 0, behavior: "smooth" });
-		ouvrirFenetreCopie(origine, copie.titre);
-	} catch (erreur) {
+	const { contenu, amelioreParIa } = etat.cv;
+	etat.cv.contenu = u.contenu;
+	etat.cv.amelioreParIa = true; // le serveur date la première amélioration (« Mes CV »)
+	sauvegarde.revision += 1;
+	if (!(await sauvegarderMaintenant())) { // le message d'erreur est déjà affiché
+		Object.assign(etat.cv, { contenu, amelioreParIa });
+		sauvegarde.revisionEnregistree = sauvegarde.revision; // le serveur a toujours l'ancienne version
 		u.enregistrement = false;
 		afficherUnClic();
-		notifier(erreur.message || "La copie n'a pas pu être créée. Réessayez.");
+		return;
 	}
+	etat.unClic = null;
+	etat.etape = ETAPES.length - 1;
+	afficherUnClic();
+	afficherPanneau();
+	afficherApercu();
+	window.scrollTo({ top: 0, behavior: "smooth" });
+	notifier(`Votre CV a été mis à jour : ${pluriel(u.appliquees.length, "modification")} de l'IA.`);
 }
 
 function afficherUnClic() {
@@ -1553,8 +1509,8 @@ function afficherUnClic() {
 	$("[data-barre-un-clic]").innerHTML = `<span class="mode">✦ Améliorer en un clic</span><span class="resume-un-clic" role="status">${resumeVersion}</span>
 <button type="button" class="lien" style="align-self:center" data-quitter-un-clic>Annuler</button>
 <button type="button" class="bouton" data-autre-version${occupe}>↻ Générer une autre version</button>
-<button type="button" class="bouton bouton-jaune" data-garder-version${occupe}>${u.enregistrement ? "Création de la copie…" : "Garder cette version"}</button>`;
-	$("[data-note-un-clic]").textContent = `« Garder cette version » crée une copie « ${titreCopie()} »${rapportId ? " et relance l'analyse avec elle" : ""}. Votre CV « ${titre} » ne change pas.`;
+<button type="button" class="bouton bouton-jaune" data-appliquer-version${occupe}>${u.enregistrement ? "Enregistrement…" : "Appliquer à mon CV"}</button>`;
+	$("[data-note-un-clic]").textContent = `« Appliquer à mon CV » remplace le contenu de votre CV « ${titre} ». Pour garder l'original, dupliquez-le d'abord depuis Mes CV.`;
 	$("[data-sous-titre-origine]").textContent = `Votre CV « ${titre} », tel qu'il est enregistré`;
 	// Pendant une nouvelle génération, la version précédente reste affichée, estompée.
 	const affichee = u.chargement ? u.precedente : u;
@@ -1575,8 +1531,7 @@ function afficherUnClic() {
 		$("[data-chiffres-un-clic]").innerHTML = `<span class="alerte-ronde" aria-hidden="true">!</span>
 <div><strong>L'IA a amélioré votre CV avec les informations qu'il contient déjà.</strong>
 Vous pouvez encore enrichir votre CV en parcourant chaque section avec l’intelligence artificielle.</div>
-<div class="actions-suite"><button type="button" class="bouton" data-garder-version${occupe}>Garder cette version</button>
-<button type="button" class="bouton bouton-jaune" data-garder-completer${occupe}>Garder et parcourir section par section</button></div>`;
+<div class="actions-suite"><button type="button" class="bouton bouton-jaune" data-appliquer-version${occupe}>Appliquer à mon CV</button></div>`;
 	}
 }
 
@@ -2183,14 +2138,12 @@ document.addEventListener("click", async evenement => {
 		else demarrerIa();
 	} else if (d.autreVersion !== undefined) {
 		demarrerUnClic();
-	} else if (d.garderVersion !== undefined) {
-		garderVersion();
+	} else if (d.appliquerVersion !== undefined) {
+		appliquerVersion();
 	} else if (d.quitterUnClic !== undefined) {
 		quitterUnClic();
 	} else if (d.annulerGeneration !== undefined) {
 		annulerGeneration();
-	} else if (d.garderCompleter !== undefined) {
-		garderVersion({ completer: true });
 	} else if (d.completerChiffres !== undefined) {
 		const { propositions, conseils } = etat.suiteIa;
 		etat.suiteIa = null;
@@ -2198,8 +2151,6 @@ document.addEventListener("click", async evenement => {
 		window.scrollTo({ top: 0, behavior: "smooth" });
 	} else if (d.integrer) {
 		integrer(etat.ia.conseils[Number(d.integrer)]);
-	} else if (d.fermerCopie !== undefined) {
-		$("[data-fenetre-copie]").close();
 	} else if (d.validerRapide) {
 		validerRapide(d.validerRapide);
 	} else if (d.ouvrirAjoutIa !== undefined) {
