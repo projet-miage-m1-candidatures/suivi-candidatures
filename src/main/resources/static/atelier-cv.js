@@ -574,10 +574,12 @@ new ResizeObserver(() => {
 	$("[data-alerte-page]").hidden = article.offsetHeight <= 1123 + 1;
 }).observe(article);
 
-// La feuille garde la taille A4 et se réduit pour tenir dans la largeur (zoom garde la saisie et les clics justes).
+// La feuille A4 remplit la largeur de sa colonne (zoom garde la saisie et les clics justes),
+// jusqu'à 125 % sur grand écran pour rester lisible sans devenir énorme.
+const ZOOM_MAX = 1.25;
 const zoneFeuille = $(".feuille-zone");
 new ResizeObserver(() => {
-	$("[data-feuille]").style.zoom = Math.min(1, (zoneFeuille.clientWidth - 56) / 794);
+	$("[data-feuille]").style.zoom = Math.min(ZOOM_MAX, zoneFeuille.clientWidth / 794);
 }).observe(zoneFeuille);
 
 // ---------- Démarrage ----------

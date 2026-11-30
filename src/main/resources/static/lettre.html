@@ -41,7 +41,8 @@
 .reglages-source{margin-left:auto;font-size:13px;color:#4a5f86}
 
 /* Feuille (styles de la lettre : lettre-modele.css) */
-.feuille-zone{padding:28px;border-radius:28px;background:#e3ebf6;overflow:hidden}
+/* Pas de cadre gris : la feuille prend toute la largeur de sa colonne, sous la barre d'outils. */
+.feuille-zone{margin-top:10px}
 .lettre-feuille{margin:0 auto;box-shadow:0 18px 50px rgba(15,42,92,.18)}
 .auto{cursor:help}
 .partie{position:relative;margin-inline:-10px;padding:2px 10px;border-radius:8px;outline:1.5px dashed transparent;transition:outline-color .15s,background .15s}
@@ -565,10 +566,12 @@ function afficher() {
 	afficherIa();
 }
 
-// La feuille garde le format A4 et se réduit pour tenir dans la largeur (zoom garde la saisie et les clics justes).
+// La feuille A4 remplit la largeur de sa colonne (zoom garde la saisie et les clics justes),
+// jusqu'à 125 % sur grand écran pour rester lisible sans devenir énorme.
+const ZOOM_MAX = 1.25;
 const zoneFeuille = $(".feuille-zone");
 new ResizeObserver(() => {
-	feuille.style.zoom = Math.min(1, (zoneFeuille.clientWidth - 56) / feuille.offsetWidth);
+	feuille.style.zoom = Math.min(ZOOM_MAX, zoneFeuille.clientWidth / feuille.offsetWidth);
 }).observe(zoneFeuille);
 
 // Plus haute qu'une page A4 (rapport 297/210, quel que soit le zoom) : le PDF passera sur une deuxième page.
