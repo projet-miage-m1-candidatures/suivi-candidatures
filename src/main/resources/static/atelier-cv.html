@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="/commun.css">
 <link rel="stylesheet" href="/analyse.css">
 <link rel="stylesheet" href="/reglages-apercu.css">
+<link rel="stylesheet" href="/feuille-modifiable.css">
 <link rel="stylesheet" href="/cv-modeles.css">
 <style>
 /* Atelier : la copie du CV adaptée à l'offre, modifiable sur la feuille ; le plan d'action à droite. */
@@ -54,11 +55,6 @@
 .feuille-cv>article{min-height:1123px}
 /* Fin de chaque page A4 (1123 px) : ce qui passe dessous ira sur la page suivante du PDF. */
 .feuille-cv::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0 1121px,rgba(224,154,18,.75) 1121px 1123px)}
-.cv-champ{border-radius:3px;outline:1.5px dashed transparent;outline-offset:1px;transition:outline-color .15s,background .15s;cursor:text}
-.cv-champ:hover{outline-color:#bcd3f5}
-.cv-champ:focus{outline:1.5px solid #2a64cc;background:#f7faff}
-.cv-champ:empty{display:inline-block;min-width:10em}
-.cv-champ:empty::before{content:"Nouvelle ligne : décrivez une réalisation";color:#9aa8bf;font-style:italic}
 .cv-champ.cv-cible{background:#fff1c2;outline:1.5px solid #e0a526}
 .alerte-page{margin:0;padding:10px 12px;border-radius:14px;background:#fdf0d5;color:#5a3d00;font-size:13.5px;line-height:1.5}
 

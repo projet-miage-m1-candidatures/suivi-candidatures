@@ -5,6 +5,7 @@ import { appelerApi } from "/api.js";
 import { apiCandidatures, messageErreur } from "/candidatures-outils.js";
 import { afficherCv, echapper, evaluerCv, MODELES, normaliserContenu, reglages } from "/cv-rendu.js";
 import { barreReglages, basculerMenu, brancherReglages } from "/reglages-apercu.js";
+import { brancherFeuille, ecrireChemin, LIGNE, lireChemin, placerCurseur } from "/feuille-modifiable.js";
 import { creerAnalyse, demandeDeRelance, NIVEAUX } from "/analyse-api.js";
 import { integrerReponse } from "/cv-api.js";
 
@@ -14,9 +15,6 @@ const article = $("[data-feuille] article");
 const normaliser = texte => (texte ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 const COULEURS_NIVEAU = { PRET: "#3a9a6a", A_RENFORCER: "#e09a12", A_RETRAVAILLER: "#c2364a" };
 const PRIORITES = { HAUTE: "Priorité haute", MOYENNE: "Priorité moyenne", BASSE: "Priorité basse" };
-// Listes dont chaque élément est une ligne de la feuille : Entrée en ajoute une, Effacer sur une ligne vide la retire.
-const LIGNE = /^(experiences\.\d+\.realisations|savoirEtre|centresInteret)\.(\d+)$/;
-const CHAMP_EXPERIENCE = /^(experiences\.\d+)\.(poste|entreprise|lieu|description)$/;
 // Champs que l'IA sait rédiger à partir d'une réponse (AmeliorationsCv.Champ) : seules destinations proposées.
 const CHAMP_IA = /^(profil|experiences\.\d+\.(description|realisations\.\d+)|projets\.\d+\.description)$/;
 
@@ -57,21 +55,8 @@ async function lireJson(chemin) {
 
 // ---------- Contenu : lecture et écriture par chemin (« experiences.0.realisations.2 ») ----------
 
-const parent = chemin => {
-	const cles = chemin.split(".");
-	const cle = cles.pop();
-	return [cles.reduce((objet, k) => objet[k], cv.contenu), cle];
-};
-
-const valeur = chemin => {
-	const [objet, cle] = parent(chemin);
-	return objet?.[cle];
-};
-
-function ecrire(chemin, texte) {
-	const [objet, cle] = parent(chemin);
-	objet[cle] = cle === "elements" ? texte.split(",").map(t => t.trim()).filter(Boolean) : texte;
-}
+const valeur = chemin => lireChemin(cv.contenu, chemin);
+const ecrire = (chemin, texte) => ecrireChemin(cv.contenu, chemin, texte);
 
 // ---------- Feuille ----------
 
@@ -152,26 +137,21 @@ function afficherFeuille(focus) {
 	article.setAttribute("aria-label", "CV adapté à l'offre, modifiable");
 	resumerChangements();
 	if (cible) reperer(cible, false);
-	if (focus) {
-		const champ = article.querySelector(`[data-chemin="${focus}"]`);
-		if (champ) {
-			champ.focus();
-			getSelection().selectAllChildren(champ);
-			getSelection().collapseToEnd();
-		}
-	}
+	placerCurseur(article, focus);
 }
 
-article.addEventListener("input", evenement => {
-	const champ = evenement.target.closest("[data-chemin]");
-	if (!champ) return;
-	ecrire(champ.dataset.chemin, champ.innerText.replace(/\n+$/, ""));
-	planifier();
-	if (base) {
-		// Pendant la saisie, la feuille n'est pas redessinée (le curseur reste en place) :
-		// les mots surlignés du champ sont recalculés quand on le quitte.
+// Saisie sur la feuille (module partagé avec Mon CV) : pendant la frappe, la feuille n'est pas redessinée
+// (le curseur reste en place) ; les mots surlignés d'un champ sont recalculés quand on le quitte.
+brancherFeuille(article, {
+	contenu: () => cv.contenu,
+	saisie: () => {
+		planifier();
 		resumerChangements();
-	}
+	},
+	structure: focus => {
+		afficherFeuille(focus);
+		planifier();
+	},
 });
 
 article.addEventListener("focusout", evenement => {
@@ -184,36 +164,6 @@ article.addEventListener("focusout", evenement => {
 	champ.classList.toggle("cv-modifie", typeof marque === "string");
 	const texte = valeur(champ.dataset.chemin) ?? "";
 	champ.innerHTML = marque?.html ?? echapper(Array.isArray(texte) ? texte.join(", ") : texte);
-});
-
-article.addEventListener("keydown", evenement => {
-	const champ = evenement.target.closest("[data-chemin]");
-	if (!champ) return;
-	const chemin = champ.dataset.chemin;
-	const ligne = chemin.match(LIGNE);
-	if (evenement.key === "Enter") {
-		evenement.preventDefault(); // un champ du CV tient sur une ligne
-		const experience = chemin.match(CHAMP_EXPERIENCE);
-		if (!ligne && !experience) return;
-		const liste = ligne ? ligne[1] : `${experience[1]}.realisations`;
-		const position = ligne ? Number(ligne[2]) + 1 : 0;
-		parent(`${liste}.0`)[0].splice(position, 0, "");
-		afficherFeuille(`${liste}.${position}`);
-		planifier();
-	} else if (evenement.key === "Backspace" && ligne && champ.textContent === "") {
-		evenement.preventDefault();
-		const position = Number(ligne[2]);
-		parent(chemin)[0].splice(position, 1);
-		afficherFeuille(position > 0 ? `${ligne[1]}.${position - 1}` : null);
-		planifier();
-	}
-});
-
-// Collé depuis un autre logiciel : texte brut sur une ligne.
-article.addEventListener("paste", evenement => {
-	if (!evenement.target.closest("[data-chemin]")) return;
-	evenement.preventDefault();
-	document.execCommand("insertText", false, evenement.clipboardData.getData("text/plain").replace(/\s*\n\s*/g, " "));
 });
 
 function resumerChangements() {
