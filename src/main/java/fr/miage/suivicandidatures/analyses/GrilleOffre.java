@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Categorie;
@@ -23,6 +24,12 @@ final class GrilleOffre {
 	private static final Logger LOG = LoggerFactory.getLogger(GrilleOffre.class);
 	private static final int MAX_TERMES_OFFRE = 4;
 	private static final int MAX_VARIANTES = 6;
+	/** Mots de catégorie : ils ne prouvent pas un outil précis nommé par l'offre (« ETL » pour « BigL »). */
+	private static final Set<String> CATEGORIES_OUTIL = Stream.of("ETL", "ELT", "cloud", "BI", "data",
+			"big data", "base de données", "bases de données", "database", "databases", "SGBD", "BDD", "outil", "outils",
+			"logiciel", "logiciels", "framework", "frameworks", "langage", "langages", "plateforme", "tools", "software",
+			"data integration", "intégration de données", "DevOps", "CI/CD", "conteneurs", "containers")
+			.map(RechercheTerme::normaliser).collect(Collectors.toUnmodifiableSet());
 	private static final String BORD_MOT = "[\\p{L}\\p{N}]";
 
 	static final List<Integer> NIVEAUX_ETUDES = List.of(-1, 0, 2, 3, 5, 8);
@@ -117,8 +124,17 @@ final class GrilleOffre {
 			ignorer(index, "aucun terme exact dans l’offre");
 			return null;
 		}
+		if (categorie == Categorie.OUTIL && exacts.stream().anyMatch(t -> !categorieOutil(t))) {
+			if (exacts.removeIf(GrilleOffre::categorieOutil) | variantes.removeIf(GrilleOffre::categorieOutil)) {
+				corriger(index, "mot de catégorie retiré : l’offre nomme des outils précis");
+			}
+		}
 		return new Exigence(libelle, categorie, importance, List.copyOf(exacts), List.copyOf(variantes),
 				annees, niveau, etudes, List.copyOf(domaines), permis);
+	}
+
+	static boolean categorieOutil(String terme) {
+		return CATEGORIES_OUTIL.contains(RechercheTerme.normaliser(terme));
 	}
 
 	private static boolean termeCourt(String terme) {

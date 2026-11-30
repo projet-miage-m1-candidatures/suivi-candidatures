@@ -39,9 +39,11 @@ final class VerificationAnalyse {
 				.mapToObj(i -> {
 					Exigence e = exigences.get(i);
 					return new Action("a" + (i + 1), "", "", e.id(), priorite(e),
-							CalculScore.gain(exigences, e), etape(grille.get(i)), Lien.MODIFIER_CV);
+							CalculScore.gain(exigences, grille, e), etape(grille.get(i)), Lien.MODIFIER_CV);
 				})
-				.sorted(Comparator.comparingInt(Action::gain).reversed()).limit(MAX_ACTIONS).toList();
+				// Le plus de points d'abord ; à gain égal, la priorité la plus haute.
+				.sorted(Comparator.comparingInt(Action::gain).reversed().thenComparing(Action::priorite))
+				.limit(MAX_ACTIONS).toList();
 	}
 
 	static List<Action> redigerActions(JsonNode reponse, List<Action> actions, List<Exigence> exigences, String langue) {

@@ -174,7 +174,7 @@ class AnalyseControllerTests {
 				.andExpect(jsonPath("$.actions[0].exigenceId").value("e2"))
 				.andExpect(jsonPath("$.actions[0].etape").value(2))
 				.andExpect(jsonPath("$.actions[0].priorite").value("HAUTE"))
-				.andExpect(jsonPath("$.actions[0].gain").value(17))
+				.andExpect(jsonPath("$.actions[0].gain").value(27))
 				.andExpect(jsonPath("$.pointsForts.length()").value(0))
 				.andExpect(jsonPath("$.manques[0]").value("Le CV ne mentionne pas Spark."))
 				.andExpect(jsonPath("$.dateCalcul").isString())
@@ -523,7 +523,7 @@ class AnalyseControllerTests {
 					assertThat(terme.length()).isLessThanOrEqualTo(30);
 					assertThat(terme.split(" ")).hasSizeBetween(1, 3);
 				});
-		assertThat(rapport.exigences().getFirst().termesOffre()).containsExactly("GCP", "cloud");
+		assertThat(rapport.exigences().getFirst().termesOffre()).containsExactly("GCP");
 		assertThat(rapport.exigences().getFirst().variantes()).contains("Gestion de données Cloud (GCP)");
 		assertThat(rapport.exigences().get(7).citations()).extracting(RapportAnalyse.Citation::texte)
 				.containsExactly("En cours d'apprentissage : dbt");
@@ -539,12 +539,12 @@ class AnalyseControllerTests {
 		assertThat(rapport.exigences().get(8).commentaire()).isEqualTo("Illustrez le travail en équipe.");
 		assertThat(rapport.actions()).extracting(RapportAnalyse.Action::exigenceId)
 				.containsExactlyInAnyOrder("e1", "e3", "e4", "e5", "e7", "e8");
-		assertThat(rapport.actions().getFirst().gain()).isEqualTo(5);
+		assertThat(rapport.actions().getFirst().gain()).isEqualTo(6);
 		assertThat(rapport.motsCles()).extracting(RapportAnalyse.MotCle::terme)
 				.doesNotContain("Bac+5", "Esprit d'équipe", "rigueur", "esprit d'analyse");
-		assertThat(rapport.detailScore()).extracting(RapportAnalyse.Critere::poids).containsExactly(45, 20, 15, 10, 10, 0);
+		assertThat(rapport.detailScore()).extracting(RapportAnalyse.Critere::poids).containsExactly(50, 11, 17, 11, 11, 0);
 		assertThat(rapport.detailScore()).extracting(RapportAnalyse.Critere::note).containsExactly(61, 88, 100, 50, 0, 0);
-		assertThat(rapport.score()).isEqualTo(65);
+		assertThat(rapport.score()).isEqualTo(64);
 		assertThat(rapport.detailScore().getFirst().segments()).hasSize(9);
 		assertThat(rapport.detailScore().get(1).segments()).hasSize(8);
 		assertThat(rapport.detailScore().getLast().points()).isZero();

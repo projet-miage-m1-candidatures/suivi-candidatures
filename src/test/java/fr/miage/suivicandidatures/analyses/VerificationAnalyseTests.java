@@ -43,6 +43,22 @@ class VerificationAnalyseTests {
 	}
 
 	@Test
+	void retireLesMotsDeCategorieQuandLOffreNommeDesOutilsPrecis() {
+		var grille = json.readTree("""
+				{"exigences":[
+				  {"libelle":"Outils ETL","categorie":"OUTIL","importance":"OBLIGATOIRE",
+				   "termesOffre":["ETL","BigL","BigLoader","BDI"],"variantes":["cloud","Talend"]},
+				  {"libelle":"Cloud","categorie":"OUTIL","importance":"SOUHAITEE","termesOffre":["cloud"]},
+				  {"libelle":"SQL","categorie":"OUTIL","importance":"OBLIGATOIRE","termesOffre":["SQL"]}
+				]}
+				""");
+		var exigences = GrilleOffre.verifier(grille, "Outils ETL BigL, BigLoader et BDI ; SQL ; cloud apprécié.");
+		assertThat(exigences.getFirst().termesOffre()).containsExactly("BigL", "BigLoader", "BDI");
+		assertThat(exigences.getFirst().variantes()).containsExactly("Talend");
+		assertThat(exigences.get(1).termesOffre()).as("sans outil précis, la catégorie reste").containsExactly("cloud");
+	}
+
+	@Test
 	void conserveLesPremiersTermesValidesEtNettoieLesChampsInvalides() {
 		var grille = json.readTree("""
 				{"exigences":[

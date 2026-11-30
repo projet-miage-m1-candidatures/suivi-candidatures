@@ -2,12 +2,14 @@ package fr.miage.suivicandidatures.analyses;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Locale;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Ats;
@@ -24,11 +26,28 @@ import tools.jackson.databind.JsonNode;
 
 final class CalculScore {
 
-	private static final int POIDS_EXIGENCES = 35;
-	private static final int POIDS_ATOUTS = 10;
+	/**
+	 * Poids de base, dans l'ordre des critères : exigences clés, mots exacts, lisibilité ATS, intitulé, résultats,
+	 * atouts. Un critère sans rien à évaluer (offre sans atout, sans mot-clé…) sort du calcul : son poids est réparti
+	 * sur les autres au prorata, pour que le total reste sur 100 sans donner de points gratuits.
+	 */
+	private static final int[] POIDS = { 45, 10, 15, 10, 10, 10 };
+	private static final int EXIGENCES = 0, MOTS_CLES = 1, ATS = 2, INTITULE = 3, RESULTATS = 4, ATOUTS = 5;
 	private static final int OBJECTIF_RESULTATS = 40;
-	private static final Pattern NOMBRE = Pattern.compile("\\p{Nd}+(?:[,.]\\p{Nd}+)?");
+	// Un nombre isolé (pas collé à une lettre : « M1 », « Python3 », « bac+5 » ne comptent pas).
+	private static final Pattern NOMBRE = Pattern.compile(
+			"(?<![\\p{L}\\p{N}+])([+\\-−×x]?)(\\p{Nd}{1,3}(?:[\\u00a0\\u202f ]\\p{Nd}{3})+|\\p{Nd}+)(?:[,.]\\p{Nd}+)?",
+			Pattern.CASE_INSENSITIVE);
 	private static final Pattern ANNEE = Pattern.compile("(?:19[5-9]\\d|20\\d{2})");
+	private static final Pattern UNITE = Pattern.compile(
+			"^\\s?(?:%|‰|€|\\$|£|k€|m€|k\\b|m\\b|x\\b|×|fois\\b|times\\b|pts?\\b|points?\\b)", Pattern.CASE_INSENSITIVE);
+	// « 12 invitations », « 3 000 utilisateurs » : un nombre suivi d'un nom commun.
+	private static final Pattern NOM_COMPTE = Pattern.compile("^\\s+(\\p{Ll}[\\p{L}’'-]*)");
+	private static final Set<String> APRES_NON_RESULTAT = Set.of("an", "ans", "année", "années", "year", "years",
+			"et", "and", "ou", "or", "à", "a", "de", "du", "des", "en", "in", "to");
+	private static final Pattern AVANT_NON_RESULTAT = Pattern.compile(
+			"(?<!\\p{L})(?:bac|niveau|level|rncp|version|java|python|php|angular|vue|react|node|ios|android|windows|m|l|s)\\s*\\+?\\s*$",
+			Pattern.CASE_INSENSITIVE);
 	private static final Set<String> MOTS_INTITULE_IGNORES = Set.of("alternance", "apprentissage", "stage",
 			"stagiaire", "intern", "internship", "cdi", "cdd", "freelance", "junior", "senior");
 
@@ -36,16 +55,62 @@ final class CalculScore {
 
 	static List<Critere> calculer(List<Exigence> exigences, List<GrilleOffre.Exigence> grille, Ats ats,
 			String intitule, JsonNode cv) {
-		int poidsAtouts = poidsAtouts(exigences);
-		Critere atouts = poidsAtouts == 0
-				? critere("ATOUTS", "Atouts", 0, 0, List.of(), List.of(), List.of(),
-						"Aucun atout demandé par l'offre", List.of(), null)
-				: exigences("ATOUTS", "Atouts", poidsAtouts, exigences, Importance.SOUHAITEE);
-		return List.of(
-				exigences("EXIGENCES", "Exigences clés", POIDS_EXIGENCES + POIDS_ATOUTS - poidsAtouts,
-						exigences, Importance.OBLIGATOIRE),
-				motsCles(exigences, grille), ats(ats), intitule(ats.fiche().titre(), intitule),
-				resultats(ats, cv), atouts);
+		List<Mesure> mesures = List.of(exigences("EXIGENCES", "Exigences clés", exigences, Importance.OBLIGATOIRE),
+				motsCles(exigences, grille), ats(ats), intitule(ats.fiche().titre(), intitule), resultats(ats, cv),
+				exigences("ATOUTS", "Atouts", exigences, Importance.SOUHAITEE));
+		int[] poids = repartir(mesures.stream().map(Mesure::evaluable).toList());
+		return IntStream.range(0, mesures.size()).mapToObj(i -> critere(mesures.get(i), poids[i])).toList();
+	}
+
+	/**
+	 * Points gagnés si l'exigence devenait prouvée avec les mots de l'offre : exigences, atouts et mots exacts
+	 * sont recalculés. Les autres critères ne changent pas (ils sont supposés évaluables).
+	 */
+	static int gain(List<Exigence> exigences, List<GrilleOffre.Exigence> grille, Exigence cible) {
+		if (!evaluable(cible) || cible.statut() == Statut.PROUVEE) {
+			return 0;
+		}
+		List<Exigence> apres = exigences.stream().map(e -> e == cible ? prouvee(e) : e).toList();
+		return partDesExigences(apres, grille) - partDesExigences(exigences, grille);
+	}
+
+	private static int partDesExigences(List<Exigence> exigences, List<GrilleOffre.Exigence> grille) {
+		Mesure cles = exigences("EXIGENCES", "", exigences, Importance.OBLIGATOIRE);
+		Mesure mots = motsCles(exigences, grille);
+		Mesure atouts = exigences("ATOUTS", "", exigences, Importance.SOUHAITEE);
+		int[] poids = repartir(List.of(cles.evaluable(), mots.evaluable(), true, true, true, atouts.evaluable()));
+		return points(cles.note(), poids[EXIGENCES]) + points(mots.note(), poids[MOTS_CLES])
+				+ points(atouts.note(), poids[ATOUTS]);
+	}
+
+	private static Exigence prouvee(Exigence e) {
+		return new Exigence(e.id(), e.libelle(), e.categorie(), e.importance(), Statut.PROUVEE, e.citation(), e.source(),
+				List.of(), e.commentaire(), e.termesOffre(), e.variantes(), e.citations(), List.of());
+	}
+
+	/** Poids effectifs : ceux des critères non évaluables vont aux autres, au prorata (plus forts restes). */
+	static int[] repartir(List<Boolean> evaluables) {
+		int base = IntStream.range(0, POIDS.length).filter(evaluables::get).map(i -> POIDS[i]).sum();
+		int[] poids = new int[POIDS.length];
+		if (base == 0) {
+			return poids;
+		}
+		double[] restes = new double[POIDS.length];
+		int distribue = 0;
+		for (int i = 0; i < POIDS.length; i++) {
+			if (evaluables.get(i)) {
+				double exact = POIDS[i] * 100.0 / base;
+				poids[i] = (int) exact;
+				restes[i] = exact - poids[i];
+				distribue += poids[i];
+			}
+		}
+		Integer[] ordre = IntStream.range(0, POIDS.length).boxed().toArray(Integer[]::new);
+		Arrays.sort(ordre, Comparator.comparingDouble((Integer i) -> restes[i]).reversed());
+		for (int k = 0; distribue < 100; k++, distribue++) {
+			poids[ordre[k]]++;
+		}
+		return poids;
 	}
 
 	static int total(List<Critere> details) {
@@ -59,18 +124,6 @@ final class CalculScore {
 		return score >= 50 ? Niveau.A_RENFORCER : Niveau.A_RETRAVAILLER;
 	}
 
-	static int gain(List<Exigence> exigences, Exigence cible) {
-		if (!evaluable(cible)) {
-			return 0;
-		}
-		List<Statut> statuts = statuts(exigences, cible.importance());
-		long total = statuts.size() * 2L;
-		long unites = statuts.stream().mapToInt(CalculScore::demiUnites).sum();
-		int poidsAtouts = poidsAtouts(exigences);
-		int poids = cible.importance() == Importance.OBLIGATOIRE ? POIDS_EXIGENCES + POIDS_ATOUTS - poidsAtouts : poidsAtouts;
-		return points(ratio(unites + 2 - demiUnites(cible.statut()), total), poids) - points(ratio(unites, total), poids);
-	}
-
 	static boolean evaluable(Exigence exigence) {
 		return exigence.categorie() != Categorie.SAVOIR_ETRE;
 	}
@@ -78,11 +131,6 @@ final class CalculScore {
 	static boolean compteDansLesMotsCles(Exigence exigence, GrilleOffre.Exigence definition) {
 		return evaluable(exigence) && !exigence.termesOffre().isEmpty() && exigence.categorie() != Categorie.LANGUE
 				&& definition.permis() == null && definition.niveauEtudesMin() == null;
-	}
-
-	private static int poidsAtouts(List<Exigence> exigences) {
-		return exigences.stream().filter(CalculScore::evaluable).anyMatch(e -> e.importance() == Importance.SOUHAITEE)
-				? POIDS_ATOUTS : 0;
 	}
 
 	private static List<Statut> statuts(List<Exigence> exigences, Importance importance) {
@@ -98,7 +146,7 @@ final class CalculScore {
 		};
 	}
 
-	private static Critere exigences(String code, String libelle, int poids, List<Exigence> exigences, Importance importance) {
+	private static Mesure exigences(String code, String libelle, List<Exigence> exigences, Importance importance) {
 		List<Statut> statuts = statuts(exigences, importance);
 		List<Ligne> legende = new ArrayList<>();
 		List<LigneCalcul> lignes = new ArrayList<>();
@@ -115,13 +163,13 @@ final class CalculScore {
 			}
 		}
 		int unites = statuts.stream().mapToInt(CalculScore::demiUnites).sum();
-		String total = statuts.isEmpty() ? "Aucune exigence à évaluer"
-				: decimal(unites / 2.0) + " sur " + statuts.size() + " exigences";
-		return critere(code, libelle, poids, ratio(unites, statuts.size() * 2L),
+		String vide = importance == Importance.SOUHAITEE ? "Aucun atout demandé par l'offre" : "Aucune exigence à évaluer";
+		String total = statuts.isEmpty() ? vide : decimal(unites / 2.0) + " sur " + statuts.size() + " exigences";
+		return new Mesure(code, libelle, !statuts.isEmpty(), ratio(unites, statuts.size() * 2L),
 				statuts.stream().map(Statut::name).toList(), legende, lignes, total, List.of(), null);
 	}
 
-	private static Critere motsCles(List<Exigence> exigences, List<GrilleOffre.Exigence> grille) {
+	private static Mesure motsCles(List<Exigence> exigences, List<GrilleOffre.Exigence> grille) {
 		int obligatoiresTrouves = 0;
 		int souhaitesTrouves = 0;
 		int poidsTotal = 0;
@@ -149,11 +197,11 @@ final class CalculScore {
 		List<LigneCalcul> lignes = Stream.of(ligne("Exigences clés trouvées", obligatoiresTrouves, 2),
 				ligne("Atouts trouvés", souhaitesTrouves, 1)).filter(l -> !l.nombre().equals("0")).toList();
 		String total = poidsTotal == 0 ? "Aucun mot-clé à évaluer" : poidsTrouves + " sur " + poidsTotal + " (pondérés)";
-		return binaire("MOTS_CLES", "Mots-clés exacts", 20, ratio(poidsTrouves, poidsTotal),
+		return binaire("MOTS_CLES", "Mots-clés exacts", poidsTotal > 0, ratio(poidsTrouves, poidsTotal),
 				trouves, "Trouvés", "Absents", total, absents.stream().distinct().toList(), null, lignes);
 	}
 
-	private static Critere ats(Ats ats) {
+	private static Mesure ats(Ats ats) {
 		long bloquants = ats.problemes().stream().filter(p -> p.gravite() == Gravite.BLOQUANT).count();
 		long genants = ats.problemes().stream().filter(p -> p.gravite() == Gravite.GENANT).count();
 		List<LigneCalcul> lignes = new ArrayList<>();
@@ -165,11 +213,11 @@ final class CalculScore {
 			lignes.add(ligne("Problèmes gênants", genants, -15));
 		}
 		int note = (int) Math.max(0, 100 - 30 * bloquants - 15 * genants);
-		return critere("ATS", "Lisibilité ATS", 15, note, List.of(), List.of(), lignes, note + " sur 100",
+		return new Mesure("ATS", "Lisibilité ATS", true, note, List.of(), List.of(), lignes, note + " sur 100",
 				ats.problemes().stream().map(RapportAnalyse.Probleme::titre).toList(), null);
 	}
 
-	private static Critere intitule(String titreCv, String offre) {
+	private static Mesure intitule(String titreCv, String offre) {
 		String titre = titreCv == null ? "" : titreCv;
 		List<String> mots = RechercheTerme.mots(offre).stream().filter(mot -> {
 			String normalise = RechercheTerme.normaliser(mot);
@@ -187,26 +235,25 @@ final class CalculScore {
 		}
 		int note = complet ? 100 : mots.isEmpty() ? 0 : ratio(nombre, mots.size());
 		String total = nombre + " sur " + mots.size() + " mots de l’intitulé";
-		return binaire("INTITULE", "Intitulé du poste", 10, note, trouves, "Repris", "Absents", total, details, null,
+		return binaire("INTITULE", "Intitulé du poste", complet || !mots.isEmpty(), note, trouves, "Repris", "Absents", total, details, null,
 				lignesBinaires("Repris", "Absents", nombre, mots.size()));
 	}
 
-	private static Critere resultats(Ats ats, JsonNode cv) {
+	private static Mesure resultats(Ats ats, JsonNode cv) {
 		List<String> unites = Stream.concat(ats.experiences().stream().flatMap(e -> e.realisations().stream()),
 				cv.path("projets").valueStream().map(p -> VerificationAnalyse.texte(p, "description")))
 				.filter(Predicate.not(String::isBlank)).toList();
-		List<Boolean> chiffrees = unites.stream().map(unite -> NOMBRE.matcher(unite).results()
-				.anyMatch(n -> !ANNEE.matcher(n.group()).matches())).toList();
+		List<Boolean> chiffrees = unites.stream().map(CalculScore::chiffree).toList();
 		long nombre = chiffrees.stream().filter(Boolean::booleanValue).count();
 		int note = unites.isEmpty() ? 0 : Math.min(100, ratio(100 * nombre, OBJECTIF_RESULTATS * (long) unites.size()));
 		String total = unites.isEmpty() ? "Aucune réalisation ni projet à évaluer"
 				: nombre + " sur " + unites.size() + " unités chiffrées";
-		return binaire("RESULTATS", "Résultats mesurables", 10, note, chiffrees, "Chiffrées", "Non chiffrées",
+		return binaire("RESULTATS", "Résultats mesurables", true, note, chiffrees, "Chiffrées", "Non chiffrées",
 				total, List.of("Objectif de résultats chiffrés : " + OBJECTIF_RESULTATS + " %"), OBJECTIF_RESULTATS,
 				lignesBinaires("Chiffrées", "Non chiffrées", nombre, unites.size()));
 	}
 
-	private static Critere binaire(String code, String libelle, int poids, int note, List<Boolean> unites,
+	private static Mesure binaire(String code, String libelle, boolean evaluable, int note, List<Boolean> unites,
 			String libellePositif, String libelleNegatif, String total, List<String> details, Integer objectif,
 			List<LigneCalcul> lignes) {
 		String negatif = objectif == null ? "MANQUANTE" : "VIDE";
@@ -215,7 +262,34 @@ final class CalculScore {
 		int nombre = (int) unites.stream().filter(Boolean::booleanValue).count();
 		List<Ligne> legende = Stream.of(new Ligne("PROUVEE", nombre, libellePositif),
 				new Ligne(negatif, unites.size() - nombre, libelleNegatif)).filter(l -> l.nombre() > 0).toList();
-		return critere(code, libelle, poids, note, segments, legende, lignes, total, details, objectif);
+		return new Mesure(code, libelle, evaluable, note, segments, legende, lignes, total, details, objectif);
+	}
+
+	/**
+	 * Un résultat chiffré : un pourcentage, un montant, un facteur (« ×3 »), une évolution (« +25 », « −40 % »)
+	 * ou un nombre suivi d'un nom commun (« 12 invitations », « 3 000 utilisateurs »). Une année, un niveau
+	 * (« M1 », « bac+5 »), une version (« Python 3 ») ou une durée en années ne comptent pas.
+	 */
+	static boolean chiffree(String texte) {
+		var nombres = NOMBRE.matcher(texte);
+		while (nombres.find()) {
+			String apres = texte.substring(nombres.end());
+			if (UNITE.matcher(apres).find()) {
+				return true;
+			}
+			if (ANNEE.matcher(nombres.group(2)).matches()
+					|| AVANT_NON_RESULTAT.matcher(texte.substring(0, nombres.start())).find()) {
+				continue;
+			}
+			if (!nombres.group(1).isEmpty()) {
+				return true;
+			}
+			var nom = NOM_COMPTE.matcher(apres);
+			if (nom.find() && !APRES_NON_RESULTAT.contains(nom.group(1).toLowerCase(Locale.ROOT))) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static List<LigneCalcul> lignesBinaires(String positif, String negatif, long nombre, int total) {
@@ -223,18 +297,24 @@ final class CalculScore {
 				.filter(l -> !l.nombre().equals("0")).toList();
 	}
 
-	private static Critere critere(String code, String libelle, int poids, int note, List<String> segments,
-			List<Ligne> legende, List<LigneCalcul> lignes, String total, List<String> details, Integer objectif) {
+	private static Critere critere(Mesure m, int poids) {
+		int note = m.evaluable() ? m.note() : 0;
 		int points = points(note, poids);
 		List<String> calcul = new ArrayList<>();
-		for (LigneCalcul ligne : lignes) {
+		for (LigneCalcul ligne : m.lignes()) {
 			calcul.add(ligne.nombre() + " " + ligne.libelle().toLowerCase(Locale.ROOT) + " "
 					+ ligne.coefficient() + " = " + ligne.valeur());
 		}
-		calcul.add(total);
-		calcul.add(note + " / 100 × " + poids + " % → " + points + (points > 1 ? " points" : " point"));
-		return new Critere(code, libelle, poids, note, points, List.copyOf(calcul), segments, legende, lignes,
-				total, List.copyOf(details), objectif);
+		calcul.add(m.total());
+		calcul.add(m.evaluable() ? note + " / 100 × " + poids + " % → " + points + (points > 1 ? " points" : " point")
+				: "Non évalué : son poids est réparti sur les autres critères");
+		return new Critere(m.code(), m.libelle(), poids, note, points, List.copyOf(calcul), m.segments(), m.legende(),
+				m.lignes(), m.total(), List.copyOf(m.details()), m.objectif());
+	}
+
+	/** Un critère avant pondération ; evaluable = false s'il n'y a rien à mesurer. */
+	private record Mesure(String code, String libelle, boolean evaluable, int note, List<String> segments,
+			List<Ligne> legende, List<LigneCalcul> lignes, String total, List<String> details, Integer objectif) {
 	}
 
 	private static LigneCalcul ligne(String libelle, long nombre, double coefficient) {

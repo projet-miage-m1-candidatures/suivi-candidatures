@@ -58,9 +58,9 @@ class CalculScoreTests {
 				""", "Data Engineer");
 
 		var cles = analyse.details().getFirst();
-		assertThat(cles.poids()).isEqualTo(45);
+		assertThat(cles.poids()).isEqualTo(50);
 		assertThat(cles.note()).isEqualTo(60);
-		assertThat(cles.points()).isEqualTo(27);
+		assertThat(cles.points()).isEqualTo(30);
 		assertThat(cles.total()).isEqualTo("3 sur 5 exigences");
 		assertThat(cles.segments()).containsExactly("PROUVEE", "PROUVEE", "PARTIELLE", "PARTIELLE", "MANQUANTE");
 		assertThat(cles.legende()).containsExactly(
@@ -71,8 +71,8 @@ class CalculScoreTests {
 				new RapportAnalyse.LigneCalcul("Prouvées", "2", "× 1", "2"),
 				new RapportAnalyse.LigneCalcul("Partielles", "2", "× 0,5", "1"),
 				new RapportAnalyse.LigneCalcul("Manquantes", "1", "× 0", "0"));
-		assertThat(CalculScore.gain(analyse.exigences(), analyse.exigences().getLast())).isEqualTo(9);
-		assertThat(CalculScore.gain(analyse.exigences(), analyse.exigences().get(2))).isEqualTo(5);
+		assertThat(CalculScore.gain(analyse.exigences(), grille, analyse.exigences().getLast())).isEqualTo(12);
+		assertThat(CalculScore.gain(analyse.exigences(), grille, analyse.exigences().get(2))).isEqualTo(5);
 		var atouts = analyse.details().getLast();
 		assertThat(atouts.poids()).isZero();
 		assertThat(atouts.note()).isZero();
@@ -106,11 +106,11 @@ class CalculScoreTests {
 				 {"description":"Envoyé 12 invitations."}, {"description":"Créé un calendrier."}]}
 				""", "Chargé(e) de communication digitale – stage H/F");
 		assertThat(analyse.notes()).containsExactly(50, 67, 85, 67, 83, 0);
-		assertThat(analyse.details()).extracting(Critere::points).containsExactly(23, 13, 13, 7, 8, 0);
+		assertThat(analyse.details()).extracting(Critere::points).containsExactly(25, 7, 14, 7, 9, 0);
 		assertThat(analyse.details().get(4).segments()).containsExactly("PROUVEE", "VIDE", "VIDE");
 		assertThat(analyse.details().get(4).objectif()).isEqualTo(40);
-		assertThat(CalculScore.total(analyse.details())).isEqualTo(64);
-		assertThat(CalculScore.gain(analyse.exigences(), analyse.exigences().getLast())).isEqualTo(14);
+		assertThat(CalculScore.total(analyse.details())).isEqualTo(62);
+		assertThat(CalculScore.gain(analyse.exigences(), grille, analyse.exigences().getLast())).isEqualTo(21);
 		assertThat(CalculScore.niveau(49)).isEqualTo(Niveau.A_RETRAVAILLER);
 		assertThat(CalculScore.niveau(50)).isEqualTo(Niveau.A_RENFORCER);
 		assertThat(CalculScore.niveau(74)).isEqualTo(Niveau.A_RENFORCER);
@@ -120,7 +120,8 @@ class CalculScoreTests {
 	@Test
 	void noteLesCriteresVidesEtBorneLesPenalitesEtLesResultats() {
 		var vide = analyser(List.of(), "{}", "Logisticien");
-		assertThat(vide.notes()).containsExactly(100, 100, 55, 0, 0, 0);
+		assertThat(vide.notes()).containsExactly(0, 0, 55, 0, 0, 0);
+		assertThat(vide.details()).extracting(Critere::poids).containsExactly(0, 0, 43, 29, 28, 0);
 		assertThat(vide.details().get(4).total()).isEqualTo("Aucune réalisation ni projet à évaluer");
 		var contenu = json.readTree("""
 				{"identite":{"titre":"Logisticien","email":"a@example.test","telephone":"0100000000"},
@@ -135,6 +136,24 @@ class CalculScoreTests {
 		var atsBloque = new RapportAnalyse.Ats(ats.format(), ats.pages(), ats.mots(), problemes, ats.regles(), ats.fiche(),
 				ats.experiences(), ats.formations(), ats.langues(), ats.competences());
 		assertThat(CalculScore.calculer(List.of(), List.of(), atsBloque, "Logisticien", contenu).get(2).note()).isZero();
+	}
+
+	@Test
+	void repartitLePoidsDesCriteresSansRienAEvaluerSurLesAutres() {
+		assertThat(CalculScore.repartir(List.of(true, true, true, true, true, true))).containsExactly(45, 10, 15, 10, 10, 10);
+		assertThat(CalculScore.repartir(List.of(true, true, true, true, true, false))).containsExactly(50, 11, 17, 11, 11, 0);
+		assertThat(CalculScore.repartir(List.of(false, false, true, true, true, false))).containsExactly(0, 0, 43, 29, 28, 0);
+		assertThat(CalculScore.repartir(List.of(false, false, false, false, false, false))).containsOnly(0);
+	}
+
+	@Test
+	void unResultatChiffreEstUnVolumeUneEvolutionOuUnMontantPasUneAnneeNiUnNiveau() {
+		assertThat(List.of("Envoyé 12 invitations.", "Gagné +25 abonnés", "Réduit les coûts de −40 %",
+				"Servi 3 000 utilisateurs", "Accéléré ×3 le chargement", "Budget de 15 k€", "Taux de 98,5 %"))
+				.allMatch(CalculScore::chiffree);
+		assertThat(List.of("Lancée en 2021.", "Étudiant en M1 MIAGE", "Scripts en Python 3", "Niveau bac+5",
+				"2 ans d'expérience", "Version 2 et 3 du site", "Créé un calendrier."))
+				.noneMatch(CalculScore::chiffree);
 	}
 
 	private Analyse analyser(List<GrilleOffre.Exigence> grille, String contenu, String intitule) {

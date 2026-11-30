@@ -18,7 +18,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Repository
 class GrillesOffre {
 
-	static final String VERSION_GRILLE = "v3";
+	static final String VERSION_GRILLE = "v4";
 
 	private final JdbcTemplate jdbc;
 	private final JsonMapper json;

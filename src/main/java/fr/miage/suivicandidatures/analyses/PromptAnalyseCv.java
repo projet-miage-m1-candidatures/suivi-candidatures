@@ -26,7 +26,11 @@ final class PromptAnalyseCv {
 			- termesOffre : 1 à 4 termes courts et atomiques tirés du texte, de 1 à 3 mots et 30 caractères
 			  au plus chacun. N'utilise jamais une phrase entière. Par exemple, pour « Gestion de données Cloud
 			  (GCP), Linux, méthode Agile SCRUM. Formation : Bac +5 en école d'ingénieur ou université », extrais
-			  « GCP », « cloud », « SCRUM », « Agile », « Linux » et « Bac+5 » pour les exigences correspondantes.
+			  « GCP », « SCRUM », « Agile », « Linux » et « Bac+5 » pour les exigences correspondantes.
+			  Quand l'offre nomme des outils précis, garde seulement leurs noms : jamais le mot de catégorie
+			  (« ETL », « cloud », « base de données », « BI ») à côté, ni en terme ni en variante, car il
+			  prouverait l'exigence sans l'outil demandé. Pour « Outils ETL BigL, BigLoader et BDI », extrais
+			  « BigL », « BigLoader » et « BDI ».
 			  Pour LANGUE, prends les noms de langue sans le niveau. Pour une expérience qui demande une durée
 			  sans domaine, laisse le tableau vide.
 			- variantes : jusqu'à 6 expressions équivalentes absentes de l'offre, 60 caractères au plus.
