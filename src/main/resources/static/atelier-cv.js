@@ -540,7 +540,14 @@ function aideIa(exigence, quandAjoute) {
 
 const signe = n => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)}`;
 const comparable = () => reference !== null && rapport.cv.id === cv.id && reference.id !== rapport.id;
-const STATUTS = { PROUVEE: "Prouvée", PARTIELLE: "Partielle", MANQUANTE: "Manquante" };
+// Mêmes couleurs que le niveau du score : rouge, jaune, vert.
+const STATUTS = {
+	MANQUANTE: { libelle: "Manquante", classe: "retravailler" },
+	PARTIELLE: { libelle: "Partielle", classe: "renforcer" },
+	PROUVEE: { libelle: "Prouvée", classe: "pret" },
+};
+// Les rapports enregistrés avant le renommage gardent « Atouts » : le titre vient d'ici.
+const TITRES_CRITERE = { ATOUTS: "Compétences souhaitées" };
 
 function afficherComparaison() {
 	const carte = $("[data-carte-comparaison]");
@@ -563,7 +570,7 @@ function afficherComparaison() {
 		const ancien = avant.get(critere.code)?.points ?? 0;
 		if (!critere.poids && !ancien) continue;
 		const difference = critere.points - ancien;
-		table.append(creer("span", "", critere.libelle), creer("span", "n", String(ancien)), creer("span", "n", String(critere.points)),
+		table.append(creer("span", "", TITRES_CRITERE[critere.code] ?? critere.libelle), creer("span", "n", String(ancien)), creer("span", "n", String(critere.points)),
 			creer("span", `n ${difference > 0 ? "plus" : difference < 0 ? "moins" : ""}`, difference ? signe(difference) : "="));
 	}
 
@@ -572,11 +579,11 @@ function afficherComparaison() {
 	const changees = rapport.exigences.filter(e => statuts.has(normaliser(e.libelle)) && statuts.get(normaliser(e.libelle)) !== e.statut);
 	const liste = creer("ul", "cmp-exigences");
 	for (const e of changees) {
-		const ordre = { MANQUANTE: 0, PARTIELLE: 1, PROUVEE: 2 };
-		const mieux = ordre[e.statut] > ordre[statuts.get(normaliser(e.libelle))];
+		const pastille = statut => creer("span", `pastille ${(STATUTS[statut] ?? STATUTS.MANQUANTE).classe}`, (STATUTS[statut] ?? STATUTS.MANQUANTE).libelle);
+		const evolution = creer("span", "cmp-statuts");
+		evolution.append(pastille(statuts.get(normaliser(e.libelle))), creer("span", "", "→"), pastille(e.statut));
 		const li = creer("li");
-		li.append(creer("strong", "", e.libelle), creer("span", mieux ? "plus" : "moins",
-			`${STATUTS[statuts.get(normaliser(e.libelle))]} → ${STATUTS[e.statut]}`));
+		li.append(creer("strong", "", e.libelle), evolution);
 		liste.append(li);
 	}
 	zone.replaceChildren(score, table,

@@ -37,6 +37,8 @@
 .cv-champ.cv-modifie,.cv mark.cv-modifie{background:#d6f0e1;color:inherit}
 .cv mark.cv-retire{background:#fdecee;color:inherit;text-decoration:line-through;text-decoration-color:rgba(160,39,56,.5)}
 .vue-base .feuille-cv{box-shadow:0 18px 50px rgba(15,42,92,.1);opacity:.97}
+.comparaison{display:flex;flex-direction:column;gap:12px}
+.comparaison>p{margin:0}
 .cmp-score{display:flex;align-items:baseline;gap:10px;font-family:'Instrument Serif',Georgia,serif;font-size:34px;color:#0f2a5c}
 .cmp-score small{font-family:'Instrument Sans',system-ui,sans-serif;font-size:14px;font-weight:700}
 .cmp-table{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px 12px;font-size:13.5px;color:#33476b;font-variant-numeric:tabular-nums}
@@ -44,7 +46,8 @@
 .cmp-table .n{text-align:right}
 .plus{color:#2f7d5b;font-weight:700}.moins{color:#a02738;font-weight:700}
 .cmp-exigences{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
-.cmp-exigences li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.cmp-exigences li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.cmp-statuts{display:inline-flex;align-items:center;gap:6px;color:#4a5f86;white-space:nowrap}
 /* Pas de cadre gris : la feuille prend toute la largeur de sa colonne, sous la barre d'outils. */
 .feuille-zone{margin-top:10px}
 .feuille-cv{position:relative;width:794px;margin:0 auto;box-shadow:0 18px 50px rgba(15,42,92,.18)}
@@ -191,7 +194,7 @@
 
 <section class="carte" data-carte-comparaison hidden>
 <h2>Avant / après</h2>
-<div data-comparaison></div>
+<div class="comparaison" data-comparaison></div>
 </section>
 
 <section class="carte">
