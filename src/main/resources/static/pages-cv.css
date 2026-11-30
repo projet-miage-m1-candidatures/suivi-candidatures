@@ -1,0 +1,5 @@
+/* Feuilles A4 de l'aperçu (pages-cv.js) : chaque page est une feuille blanche séparée,
+   le CV est dessiné par-dessus, sans fond. */
+.fonds{position:absolute;inset:0}
+.fond-page{position:absolute;left:0;width:794px;height:1123px;background:#fff;box-shadow:0 12px 32px rgba(15,42,92,.16)}
+.fonds+article{position:relative;background:transparent}

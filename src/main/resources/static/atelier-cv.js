@@ -6,6 +6,7 @@ import { apiCandidatures, messageErreur } from "/candidatures-outils.js";
 import { afficherCv, echapper, evaluerCv, MODELES, normaliserContenu, reglages } from "/cv-rendu.js";
 import { barreReglages, basculerMenu, brancherReglages } from "/reglages-apercu.js";
 import { brancherFeuille, ecrireChemin, LIGNE, lireChemin, placerCurseur } from "/feuille-modifiable.js";
+import { dessinerPages, LARGEUR_PAGE } from "/pages-cv.js";
 import { creerAnalyse, demandeDeRelance, NIVEAUX } from "/analyse-api.js";
 import { integrerReponse } from "/cv-api.js";
 
@@ -131,14 +132,26 @@ function afficherFeuille(focus) {
 		afficherCv(article, base, montrer ? differences(base.contenu, cv.contenu, "cv-retire") : null);
 		article.setAttribute("aria-label", "CV de base, en lecture seule");
 		resumerChangements();
+		paginerFeuille();
 		return;
 	}
 	afficherCv(article, cv, montrer ? differences(cv.contenu, base.contenu, "cv-modifie") : null, { editable: true });
 	article.setAttribute("aria-label", "CV adapté à l'offre, modifiable");
 	resumerChangements();
 	if (cible) reperer(cible, false);
+	paginerFeuille();
 	placerCurseur(article, focus);
 }
+
+// Feuilles A4 séparées, coupées comme dans le PDF (même découpage que l'aperçu de Mon CV).
+function paginerFeuille() {
+	if (!article.offsetWidth) return; // atelier encore caché : on paginera à son affichage
+	const pages = dessinerPages($("[data-feuille]"));
+	const alerte = $("[data-alerte-page]");
+	alerte.hidden = pages <= 1;
+	alerte.textContent = `Votre CV tient sur ${pages} pages : le PDF aussi. Une seule page est l'idéal.`;
+}
+document.fonts?.ready.then(paginerFeuille);
 
 // Saisie sur la feuille (module partagé avec Mon CV) : pendant la frappe, la feuille n'est pas redessinée
 // (le curseur reste en place) ; les mots surlignés d'un champ sont recalculés quand on le quitte.
@@ -147,6 +160,7 @@ brancherFeuille(article, {
 	saisie: () => {
 		planifier();
 		resumerChangements();
+		paginerFeuille(); // ajoute seulement des sauts entre les blocs : le curseur reste en place
 	},
 	structure: focus => {
 		afficherFeuille(focus);
@@ -164,6 +178,7 @@ article.addEventListener("focusout", evenement => {
 	champ.classList.toggle("cv-modifie", typeof marque === "string");
 	const texte = valeur(champ.dataset.chemin) ?? "";
 	champ.innerHTML = marque?.html ?? echapper(Array.isArray(texte) ? texte.join(", ") : texte);
+	paginerFeuille();
 });
 
 function resumerChangements() {
@@ -656,18 +671,18 @@ function afficherOutils() {
 	$("[data-rapport]").href = `rapport-analyse.html?id=${encodeURIComponent(rapport.id)}`;
 }
 
-// Plus haute qu'une page A4 : le PDF passera sur une deuxième page.
-new ResizeObserver(() => {
-	$("[data-alerte-page]").hidden = article.offsetHeight <= 1123 + 1;
-}).observe(article);
-
 // La feuille A4 remplit la largeur de sa colonne (zoom garde la saisie et les clics justes),
 // jusqu'à 125 % sur grand écran pour rester lisible sans devenir énorme.
 const ZOOM_MAX = 1.25;
 const zoneFeuille = $(".feuille-zone");
-new ResizeObserver(() => {
-	$("[data-feuille]").style.zoom = Math.min(ZOOM_MAX, zoneFeuille.clientWidth / 794);
-}).observe(zoneFeuille);
+let largeurZone = 0;
+function ajusterFeuille() {
+	if (!zoneFeuille.clientWidth || zoneFeuille.clientWidth === largeurZone) return;
+	largeurZone = zoneFeuille.clientWidth;
+	$("[data-feuille]").style.zoom = Math.min(ZOOM_MAX, largeurZone / LARGEUR_PAGE);
+	paginerFeuille();
+}
+new ResizeObserver(ajusterFeuille).observe(zoneFeuille);
 
 // ---------- Démarrage ----------
 
@@ -752,6 +767,7 @@ async function demarrer() {
 	afficherReglages();
 	etatSauvegarde("ok", "", new Date(cv.dateModification));
 	document.querySelectorAll("[data-atelier]").forEach(e => { e.hidden = false; });
+	ajusterFeuille(); // la feuille est enfin mesurable : mise à l'échelle et découpage en pages
 	$("main").removeAttribute("aria-busy");
 	// Arrivée depuis le rapport, qui vient de créer la candidature en coulisse : on le dit une fois.
 	if (sessionStorage.getItem("candidature-creee") === id) {

@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="/commun.css">
 <link rel="stylesheet" href="/reglages-apercu.css">
 <link rel="stylesheet" href="/feuille-modifiable.css">
+<link rel="stylesheet" href="/pages-cv.css">
 <style>
 body{margin:0;font-family:'Instrument Sans',system-ui,sans-serif;color:#0f2a5c;background:#f1f6fd}
 a{text-decoration:none;color:inherit}
@@ -92,9 +93,6 @@ select:hover:not(:disabled){border-color:#9dbbea}
 .bureau{flex:1 1 auto;min-height:0;overflow:auto;padding:0 6px 24px}
 .cadre-feuille{position:relative;width:100%}
 .feuille{position:absolute;top:0;left:0;width:794px;min-height:1123px;transform-origin:top left}
-/* Chaque page A4 est une feuille blanche séparée ; le CV est dessiné par-dessus, sans fond. */
-.fond-page{position:absolute;left:0;width:794px;height:1123px;background:#fff;box-shadow:0 12px 32px rgba(15,42,92,.16)}
-.feuille>article{position:relative;background:transparent}
 /* L'aperçu est modifiable, mais reste fidèle au PDF : une ligne vide n'apparaît que le temps de l'écrire
    (« ligne-ouverte » : celle que la touche Entrée vient de créer, pour qu'elle puisse recevoir le curseur). */
 [data-feuille] li:not(.ligne-ouverte):has(> .cv-champ:empty:not(:focus)){display:none}
@@ -265,8 +263,8 @@ main.page{gap:16px;padding-top:22px}
 .reponse-conseil select{flex:1;min-width:0;min-height:40px;padding:0 10px;border-radius:12px;border:1.5px solid #f0d49a;background:#fff;color:#0f2a5c;font:inherit}
 .source-ia{margin-right:6px;color:#a35b00}
 .proposition .avant.vide p{font-style:italic}
-mark.ia-attente{background:#fffaf0;color:inherit;border-bottom:2px dotted #e09a12}
-mark.ia-acceptee{background:#d6f0e1;color:inherit}
+mark.ia-attente,.cv-champ.ia-attente{background:#fffaf0;color:inherit;border-bottom:2px dotted #e09a12}
+mark.ia-acceptee,.cv-champ.ia-acceptee{background:#d6f0e1;color:inherit}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Inter:wght@400;600;700&family=IBM+Plex+Sans:wght@400;600;700&family=Lato:wght@400;700&family=Open+Sans:wght@400;600;700&family=Roboto:wght@400;500;700&family=EB+Garamond:wght@400;600;700&family=Lora:wght@400;600;700&family=Source+Serif+4:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/cv-modeles.css">
@@ -378,6 +376,7 @@ import { brancherImport, reprendreCvImporte } from "./cv-import.js";
 import { progression } from "./progression.js";
 import { CHEVRON, barreReglages, basculerMenu, fermerMenus } from "./reglages-apercu.js";
 import { brancherFeuille, lireChemin, placerCurseur } from "./feuille-modifiable.js";
+import { dessinerPages } from "./pages-cv.js";
 import { MODELES, reglages, PERMIS, ETAPES, ETAPES_FACULTATIVES, NIVEAUX_LANGUE, afficherCv, evaluerCv, bilanEntrees, sectionRemplie, sectionsEssentiellesManquantes, sectionsAvecEntreesIncompletes, trierChronologiquement, normaliserContenu, nomComplet, echapper, periode, formaterDate, adresseWeb } from "./cv-rendu.js";
 
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -1741,53 +1740,14 @@ feuille.addEventListener("focusout", evenement => {
 
 // ----- Aperçu en pages A4 -----
 
-const HAUTEUR_PAGE = 1123;
-const ECART_PAGES = 32; // espace entre deux feuilles de l'aperçu, avant réduction
 const ICONE_OK = `<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 10"/></svg>`;
-
-// Mêmes règles que le PDF : un bloc qui dépasse en bas d'une page passe en haut de la suivante,
-// et une section qui commence en bas de page passe entière (filet, titre, premier bloc). Renvoie le nombre de pages.
-function paginer(article) {
-	article.querySelectorAll(".cv-saut").forEach(saut => saut.remove());
-	const style = getComputedStyle(article);
-	const margeHaut = parseFloat(style.paddingTop) || 0;
-	const margeBas = parseFloat(style.paddingBottom) || 0;
-	const pas = HAUTEUR_PAGE + ECART_PAGES;
-	const echelle = article.getBoundingClientRect().width / article.offsetWidth || 1;
-	const haut = element => (element.getBoundingClientRect().top - article.getBoundingClientRect().top) / echelle;
-	const bas = element => (element.getBoundingClientRect().bottom - article.getBoundingClientRect().top) / echelle;
-
-	for (const bloc of article.querySelectorAll(".cv-section > h2, .cv-item, .cv-corps > p")) {
-		const debut = haut(bloc);
-		const finContenu = Math.floor(debut / pas) * pas + HAUTEUR_PAGE - margeBas;
-		const tropGrand = bas(bloc) - debut > HAUTEUR_PAGE - margeHaut - margeBas;
-		if (bas(bloc) <= finContenu || tropGrand) continue;
-		const section = bloc.closest(".cv-section");
-		const debutSection = bloc.matches(".cv-section > h2") || section?.querySelector(".cv-corps > *") === bloc;
-		const cible = debutSection ? section : bloc;
-		const destination = (Math.floor(haut(cible) / pas) + 1) * pas + margeHaut;
-		const saut = document.createElement("div");
-		saut.className = "cv-saut";
-		cible.before(saut);
-		// Deux passes : la première hauteur ignore les marges qui fusionnent autour de l'espace ajouté.
-		for (let passe = 0, hauteur = 0; passe < 2; passe += 1) {
-			hauteur = Math.max(0, hauteur + destination - haut(cible));
-			saut.style.height = `${hauteur}px`;
-		}
-	}
-	const finTexte = article.getBoundingClientRect().height / echelle - margeBas;
-	return Math.max(1, Math.floor(Math.max(0, finTexte - 1) / pas) + 1);
-}
 
 // Pagine un aperçu en feuilles A4 et le met à l'échelle de son cadre. Avec un CV, l'aperçu est d'abord redessiné.
 function mettreEnPage(cadre, cv, marques) {
 	const feuille = cadre.querySelector(".feuille");
 	const article = feuille.querySelector("article");
 	if (cv) afficherCv(article, cv, marques);
-	const pages = paginer(article);
-	const pas = HAUTEUR_PAGE + ECART_PAGES;
-	feuille.style.minHeight = `${pages * pas - ECART_PAGES}px`;
-	feuille.querySelector(".fonds").innerHTML = Array.from({ length: pages }, (_, i) => `<div class="fond-page" style="top:${i * pas}px"></div>`).join("");
+	const pages = dessinerPages(feuille);
 	const echelle = Math.min(1.25, cadre.clientWidth / 794); // jusqu'à 125 %, comme la feuille des ateliers
 	feuille.style.transform = `scale(${echelle})`;
 	feuille.style.left = `${Math.max(0, (cadre.clientWidth - 794 * echelle) / 2)}px`;

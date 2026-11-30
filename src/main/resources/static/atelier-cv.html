@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="/analyse.css">
 <link rel="stylesheet" href="/reglages-apercu.css">
 <link rel="stylesheet" href="/feuille-modifiable.css">
+<link rel="stylesheet" href="/pages-cv.css">
 <link rel="stylesheet" href="/cv-modeles.css">
 <style>
 /* Atelier : la copie du CV adaptée à l'offre, modifiable sur la feuille ; le plan d'action à droite. */
@@ -37,7 +38,7 @@
 .resume-changements{margin-left:auto;font-size:13px;color:#4a5f86}
 .cv-champ.cv-modifie,.cv mark.cv-modifie{background:#d6f0e1;color:inherit}
 .cv mark.cv-retire{background:#fdecee;color:inherit;text-decoration:line-through;text-decoration-color:rgba(160,39,56,.5)}
-.vue-base .feuille-cv{box-shadow:0 18px 50px rgba(15,42,92,.1);opacity:.97}
+.vue-base .feuille-cv{opacity:.97}
 .comparaison{display:flex;flex-direction:column;gap:12px}
 .comparaison>p{margin:0}
 .cmp-score{display:flex;align-items:baseline;gap:10px;font-family:'Instrument Serif',Georgia,serif;font-size:34px;color:#0f2a5c}
@@ -51,10 +52,7 @@
 .cmp-statuts{display:inline-flex;align-items:center;gap:6px;color:#4a5f86;white-space:nowrap}
 /* Pas de cadre gris : la feuille prend toute la largeur de sa colonne, sous la barre d'outils. */
 .feuille-zone{margin-top:10px}
-.feuille-cv{position:relative;width:794px;margin:0 auto;box-shadow:0 18px 50px rgba(15,42,92,.18)}
-.feuille-cv>article{min-height:1123px}
-/* Fin de chaque page A4 (1123 px) : ce qui passe dessous ira sur la page suivante du PDF. */
-.feuille-cv::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0 1121px,rgba(224,154,18,.75) 1121px 1123px)}
+.feuille-cv{position:relative;width:794px;margin:0 auto}
 .cv-champ.cv-cible{background:#fff1c2;outline:1.5px solid #e0a526}
 .alerte-page{margin:0;padding:10px 12px;border-radius:14px;background:#fdf0d5;color:#5a3d00;font-size:13.5px;line-height:1.5}
 
@@ -181,7 +179,7 @@
 <span class="resume-changements" data-resume-changements></span>
 </div>
 <div class="feuille-zone">
-<div class="feuille-cv" data-feuille><article aria-label="CV adapté à l'offre, modifiable"></article></div>
+<div class="feuille-cv" data-feuille><div class="fonds" aria-hidden="true"></div><article aria-label="CV adapté à l'offre, modifiable"></article></div>
 </div>
 </div>
 
@@ -203,7 +201,7 @@
 <div class="carte-tete"><h2>Plan d'action</h2>
 <div class="plan-nav" data-plan-nav hidden><button type="button" class="fleche" data-plan-precedente aria-label="Action précédente">←</button><span aria-live="polite" data-plan-position></span><button type="button" class="fleche" data-plan-suivante aria-label="Action suivante">→</button></div></div>
 <p class="petit-texte">Du plus rentable au moins rentable. Ajoutez seulement ce que vous avez vraiment fait : un mot repris sans preuve ne trompe pas le recruteur.</p>
-<p class="alerte-page" role="status" data-alerte-page hidden>Votre CV dépasse une page (trait orange) : le PDF en fera deux.</p>
+<p class="alerte-page" role="status" data-alerte-page hidden></p>
 <ol class="actions" data-actions></ol>
 <p class="petit-texte" data-sans-action hidden>Plus rien à corriger face à cette offre.</p>
 </section>
