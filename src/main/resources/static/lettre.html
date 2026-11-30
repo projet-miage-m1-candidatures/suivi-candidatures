@@ -9,6 +9,7 @@
 <!-- Polices de la lettre : les mêmes que le CV -->
 <link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Inter:wght@400;600;700&family=IBM+Plex+Sans:wght@400;600;700&family=Lato:wght@400;700&family=Open+Sans:wght@400;600;700&family=Roboto:wght@400;500;700&family=EB+Garamond:wght@400;600;700&family=Lora:wght@400;600;700&family=Source+Serif+4:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/commun.css">
+<link rel="stylesheet" href="/reglages-apercu.css">
 <link rel="stylesheet" href="/analyse.css">
 <link rel="stylesheet" href="/lettre-modele.css">
 <style>
@@ -20,25 +21,14 @@
 .tete p{margin:6px 0 0;color:#4a5f86;font-size:15px}
 .tete-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
 .bouton.sombre{border-color:#0f2a5c;background:#0f2a5c;color:#fff}
-.etat-sauvegarde{font-size:13.5px;font-weight:600;color:#4a5f86}
-.etat-sauvegarde.ok{color:#2f7d5b}
-.etat-sauvegarde.ko{color:#a02738}
 .grille{display:grid;grid-template-columns:minmax(0,1fr) var(--colonne-outils);gap:24px;align-items:start}
 @media (max-width:1200px){.grille{grid-template-columns:minmax(0,1fr)}}
 .bureau{display:flex;flex-direction:column;gap:14px;min-width:0}
 
 /* Réglages */
-.reglages{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px 16px;border-radius:20px;background:#fff;box-shadow:0 10px 30px rgba(15,42,92,.06);font-size:14px}
 .reglages:has(:disabled){opacity:.55}
-.reglage{display:flex;align-items:center;gap:8px;font-weight:600;color:#33476b}
-.reglages select{min-height:38px;padding:0 10px;border-radius:12px;border:1.5px solid #bcd3f5;font:inherit;color:#0f2a5c;background:#fff}
-.segments{display:inline-flex;padding:3px;border-radius:999px;background:#f1f6fd}
-.segments button{min-height:32px;padding:0 12px;border:0;border-radius:999px;background:transparent;font:inherit;font-weight:600;color:#4a5f86;cursor:pointer}
-.segments button[aria-pressed="true"]{background:#fff;color:#0f2a5c;box-shadow:0 2px 6px rgba(15,42,92,.12)}
-.pastilles{display:inline-flex;gap:6px}
-.pastilles button{width:26px;height:26px;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #d6e2f3;cursor:pointer}
-.pastilles button[aria-pressed="true"]{box-shadow:0 0 0 2px #0f2a5c}
-.reglages-source{margin-left:auto;font-size:13px;color:#4a5f86}
+.bouton-jaune{border:0;background:#ffc933;font-weight:700;box-shadow:0 8px 22px rgba(15,42,92,.14)}
+.reglages-source{margin:0;font-size:13px;color:#4a5f86}
 
 /* Feuille (styles de la lettre : lettre-modele.css) */
 /* Pas de cadre gris : la feuille prend toute la largeur de sa colonne, sous la barre d'outils. */
@@ -134,21 +124,18 @@
 <div class="tete" data-editeur hidden>
 <div><h1>Ma lettre de motivation</h1><p>Écrivez directement sur la feuille : c'est ce que contiendra votre lettre.</p></div>
 <div class="tete-actions">
-<span class="etat-sauvegarde" role="status" aria-live="polite" data-etat-sauvegarde></span>
 <a class="lien" data-retour href="mes-candidatures.html">← Revenir au dossier</a>
-<a class="bouton sombre" data-pdf hidden>Télécharger le PDF</a>
 </div>
 </div>
 
 <div class="grille" data-editeur hidden>
 
 <div class="bureau">
-<div class="reglages" role="group" aria-label="Mise en forme de la lettre">
-<label class="reglage">Police <select data-police></select></label>
-<span class="reglage">Taille <span class="segments" data-groupe="taille"></span></span>
-<span class="reglage">Interligne <span class="segments" data-groupe="interligne"></span></span>
-<span class="reglage">Couleur <span class="pastilles" data-groupe="couleur"></span></span>
-<span class="reglages-source" data-reglages-source></span>
+<div class="apercu-bloc">
+<div class="apercu-tete"><h2>Aperçu du PDF</h2><span class="statut" role="status" aria-live="polite" data-etat-sauvegarde></span>
+<a class="bouton bouton-jaune" data-pdf hidden>Télécharger le PDF</a></div>
+<div class="reglages" role="group" aria-label="Mise en forme de la lettre" data-reglages></div>
+<p class="reglages-source" data-reglages-source></p>
 </div>
 
 <div class="feuille-zone">
@@ -206,7 +193,8 @@
 <script type="module">
 import { appelerApi } from "/api.js";
 import { apiCandidatures, messageErreur } from "/candidatures-outils.js";
-import { COULEURS, INTERLIGNES, POLICES, TAILLES, nomComplet, reglages } from "/cv-rendu.js";
+import { COULEURS, POLICES, nomComplet, reglages } from "/cv-rendu.js";
+import { barreReglages, brancherReglages } from "/reglages-apercu.js";
 
 // Page « Ma lettre de motivation » : lettre.html?candidature=ID.
 // Les cinq parties s'écrivent sur la feuille et s'enregistrent seules ; en-tête, destinataire, date,
@@ -331,12 +319,8 @@ function appliquerMiseEnForme() {
 	if (m.taille !== "NORMALE") feuille.classList.add(`taille-${m.taille.toLowerCase()}`);
 	if (m.interligne !== "NORMAL") feuille.classList.add(`interligne-${m.interligne.toLowerCase()}`);
 
-	$("[data-police]").value = m.police;
-	for (const groupe of document.querySelectorAll("[data-groupe]")) {
-		for (const bouton of groupe.children) bouton.setAttribute("aria-pressed", String(bouton.dataset.valeur === m[groupe.dataset.groupe]));
-	}
-	const sansLettre = !lettre;
-	document.querySelectorAll(".reglages select, .reglages button").forEach(e => { e.disabled = sansLettre; });
+	$("[data-reglages]").innerHTML = barreReglages(["couleur", "police", "taille", "interligne"], m);
+	if (!lettre) $("[data-reglages]").querySelectorAll("button").forEach(bouton => { bouton.disabled = true; });
 	const propre = Object.values(lettre?.miseEnForme ?? {}).some(Boolean);
 	const source = $("[data-reglages-source]");
 	source.replaceChildren();
@@ -347,34 +331,6 @@ function appliquerMiseEnForme() {
 		source.append(reprendre);
 	} else if (cv) {
 		source.textContent = `Comme votre CV « ${cv.titre} »`;
-	}
-}
-
-function construireReglages() {
-	$("[data-police]").append(...Object.entries(POLICES).map(([cle, p]) => new Option(p.nom, cle)));
-	const groupes = { taille: TAILLES, interligne: INTERLIGNES };
-	for (const [nom, valeurs] of Object.entries(groupes)) {
-		$(`[data-groupe="${nom}"]`).append(...Object.entries(valeurs).map(([cle, v]) => {
-			const bouton = creer("button", "", nom === "taille" ? v.nom[0] : v.nom);
-			Object.assign(bouton, { type: "button", title: v.nom });
-			bouton.dataset.valeur = cle;
-			return bouton;
-		}));
-	}
-	$('[data-groupe="couleur"]').append(...Object.entries(COULEURS).map(([cle, c]) => {
-		const bouton = creer("button");
-		Object.assign(bouton, { type: "button", title: c.nom });
-		bouton.setAttribute("aria-label", c.nom);
-		bouton.style.background = c.titres;
-		bouton.dataset.valeur = cle;
-		return bouton;
-	}));
-	$("[data-police]").addEventListener("change", e => changerReglage("police", e.target.value));
-	for (const groupe of document.querySelectorAll("[data-groupe]")) {
-		groupe.addEventListener("click", e => {
-			const bouton = e.target.closest("button");
-			if (bouton) changerReglage(groupe.dataset.groupe, bouton.dataset.valeur);
-		});
 	}
 }
 
@@ -394,7 +350,7 @@ function enregistrerMiseEnForme(valeurs) {
 			const reponse = await appelerApi("PUT", `${api}/mise-en-forme`, valeurs);
 			if (!reponse.ok) throw new Error(await messageErreur(reponse));
 			recevoir(await reponse.json());
-			if (!enAttente()) etatSauvegarde("ok", "✓ Enregistré");
+			if (!enAttente()) etatSauvegarde("ok");
 		} catch (probleme) {
 			etatSauvegarde("ko", probleme.message || "La mise en forme n'a pas pu être enregistrée.");
 		}
@@ -413,10 +369,13 @@ function recevoir(reponse) {
 
 const contenuSaisi = () => Object.fromEntries(PARTIES.map(partie => [partie, champ(partie).innerText.replace(/\n+$/, "")]));
 
-function etatSauvegarde(classe, texte) {
+// Comme Mon CV : « Sauvegarde automatique · 30 nov., 19:33 » une fois enregistré.
+const HORODATAGE = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+function etatSauvegarde(classe, texte, date = new Date()) {
 	const zone = $("[data-etat-sauvegarde]");
-	zone.className = `etat-sauvegarde ${classe}`;
-	zone.textContent = texte;
+	zone.dataset.etat = { ok: "ok", ko: "erreur" }[classe] ?? "";
+	zone.textContent = classe === "ok" ? `Sauvegarde automatique · ${HORODATAGE.format(date)}` : texte;
 }
 
 feuille.addEventListener("input", () => {
@@ -438,7 +397,7 @@ function enregistrer() {
 			const premiere = !lettre;
 			recevoir(await reponse.json());
 			if (premiere) appliquerMiseEnForme(); // les réglages deviennent utilisables
-			if (!enAttente()) etatSauvegarde("ok", "✓ Enregistré");
+			if (!enAttente()) etatSauvegarde("ok");
 		} catch (probleme) {
 			etatSauvegarde("ko", probleme.message || "Le texte n'a pas pu être enregistré. Réessayez.");
 		}
@@ -518,7 +477,7 @@ async function reecrireTout(bouton) {
 		lettre = await reponse.json();
 		ecriture = false;
 		afficher();
-		etatSauvegarde("ok", "✓ Enregistré");
+		etatSauvegarde("ok");
 	} catch (probleme) {
 		erreurIa(probleme.message);
 		if (!lettre) alert(probleme.message);
@@ -548,7 +507,7 @@ feuille.addEventListener("click", async evenement => {
 		champ(partie).textContent = nouvelle[partie];
 		compter();
 		if (Object.entries(contenuSaisi()).some(([cle, valeur]) => valeur !== nouvelle[cle])) enregistrer();
-		else etatSauvegarde("ok", "✓ Enregistré");
+		else etatSauvegarde("ok");
 	} catch (probleme) {
 		erreurIa(probleme.message);
 	} finally {
@@ -598,9 +557,9 @@ async function demarrer() {
 	$("[data-retour]").href = dossier;
 	$("[data-pdf]").href = `${api}/pdf`;
 	document.title = `Lettre · ${candidature.intitule} · Suivi Candidatures`;
-	construireReglages();
+	brancherReglages($("[data-reglages]"), changerReglage);
 	afficher();
-	if (lettre) etatSauvegarde("ok", "✓ Enregistré");
+	if (lettre) etatSauvegarde("ok", "", new Date(lettre.dateModification));
 	document.querySelectorAll("[data-editeur]").forEach(e => { e.hidden = false; });
 	$("main").removeAttribute("aria-busy");
 }
