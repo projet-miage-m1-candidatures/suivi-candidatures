@@ -492,7 +492,9 @@ function afficherIa() {
 		: "Analysez d'abord votre CV face à l'offre : l'IA s'appuie sur ce qu'il prouve.";
 	$("[data-source]").hidden = !rapport;
 	if (rapport) $("[data-source]").textContent = `Source : CV « ${rapport.cv.titre} », analysé le ${dateAnalyse} (score ${rapport.score}).`;
-	$("[data-tout-reecrire]").hidden = !rapport || !lettre;
+	// Après « Écrire moi-même », la feuille est vide : l'IA peut encore tout rédiger.
+	$("[data-tout-reecrire]").hidden = !rapport || !(lettre || ecriture);
+	$("[data-tout-reecrire]").textContent = lettre ? "↻ Tout réécrire" : "✦ Rédiger toute la lettre";
 	$("[data-pdf]").hidden = !lettre;
 }
 
