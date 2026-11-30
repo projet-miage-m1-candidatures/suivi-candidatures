@@ -13,7 +13,7 @@
 .fil{display:flex;flex-wrap:wrap;gap:8px;font-size:14px;color:#4a5f86}
 .fil a{font-weight:600}
 .dossier{display:flex;flex-direction:column;gap:24px}
-.grille{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;align-items:start}
+.grille{display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:24px;align-items:start}
 @media (max-width:1150px){.grille{grid-template-columns:minmax(0,1fr)}}
 .colonne{display:flex;flex-direction:column;gap:24px;min-width:0}
 .carte h2.petit{font-family:'Instrument Sans',system-ui,sans-serif;font-size:21px;font-weight:700;line-height:1.2}
@@ -85,9 +85,12 @@
 .lettre{border:1.5px dashed #e8c766;background:#fffbef}
 
 /* Ce que l'offre demande */
-.exigences{margin:0;padding:0;list-style:none}
-.exigences li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;padding:13px 0;border-top:1px solid #eef3fb}
-.exigences li:last-child{border-bottom:1px solid #eef3fb}
+/* Deux colonnes : la liste des exigences tient en moitié moins de hauteur */
+.exigences{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;margin:0;padding:0;list-style:none;border-top:1px solid #eef3fb}
+@media (max-width:700px){.exigences{grid-template-columns:minmax(0,1fr)}}
+.exigences li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-bottom:1px solid #eef3fb}
+.exigences li>div{min-width:0}
+.exigences li>.pastille{flex:none;white-space:nowrap}
 .exigences strong{font-size:15.5px}
 .exigences small{display:block;font-size:13px;color:#4a5f86}
 .exigences .pastille::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
