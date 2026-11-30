@@ -71,7 +71,7 @@ class AmeliorationsCv {
 
 	Propositions proposer(Cv cv, boolean enUnClic) {
 		JsonNode contenu = json.valueToTree(cv.getContenu());
-		String consignes = enUnClic ? CONSIGNES_PROPOSITIONS + PromptAmeliorationsCv.VARIANTE_EN_UN_CLIC : CONSIGNES_PROPOSITIONS;
+		String consignes = enUnClic ? PromptAmeliorationsCv.EN_UN_CLIC : CONSIGNES_PROPOSITIONS;
 		Map<String, Object> donnees = Map.of("langue", cv.getLangue(), "contenu", contenu);
 		JsonNode reponse = demander(consignes, donnees, objet -> objet.path("propositions").isArray());
 		JsonNode propositions = reponse.path("propositions");
@@ -88,19 +88,17 @@ class AmeliorationsCv {
 			String avant = proposition.path("avant").stringValue(null);
 			String apres = verifierProposition(contenu, champ, chemin, avant,
 					proposition.path("apres").stringValue(""), nombres);
-			if (apres == null) {
+			// En un clic, la version est appliquée telle quelle : un nombre inconnu (devenu [nombre]) l'écarte.
+			if (apres == null || (enUnClic && MARQUEUR_NOMBRE.matcher(apres).find())) {
 				continue;
 			}
-			String variante = enUnClic && MARQUEUR_NOMBRE.matcher(apres).find()
-					? proposition.path("apresSansChiffre").stringValue("") : "";
-			String apresSansChiffre = ContenuCv.sansEspacesAuxBords(variante).isEmpty() || variante.equals(avant)
-					|| contientNombreACompleter(variante, nombres) ? null : variante;
 			cheminsRetenus.add(chemin);
 			parSection.computeIfAbsent(champ.section(), section -> new ArrayList<>())
-					.add(new Proposition(chemin, avant, apres, proposition.path("raison").stringValue(""), apresSansChiffre));
+					.add(new Proposition(chemin, avant, apres, proposition.path("raison").stringValue("")));
 		}
 		List<Proposition> retenues = parSection.values().stream().flatMap(List::stream).limit(MAX_PROPOSITIONS).toList();
-		return new Propositions(retenues, filtrerConseils(reponse.path("conseils"), retenues, contenu));
+		List<Conseil> conseils = enUnClic ? List.of() : filtrerConseils(reponse.path("conseils"), retenues, contenu);
+		return new Propositions(retenues, conseils);
 	}
 
 	static String verifierProposition(JsonNode contenu, String chemin, String avant, String apres) {
@@ -452,8 +450,7 @@ class AmeliorationsCv {
 	record Propositions(List<Proposition> propositions, List<Conseil> conseils) {
 	}
 
-	record Proposition(String chemin, String avant, String apres, String raison,
-			@JsonInclude(JsonInclude.Include.NON_NULL) String apresSansChiffre) {
+	record Proposition(String chemin, String avant, String apres, String raison) {
 	}
 
 	record Conseil(Section section, String message, String chemin) {

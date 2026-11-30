@@ -3,6 +3,7 @@ package fr.miage.suivicandidatures.cv;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -145,50 +146,45 @@ class CvControllerTests {
 	}
 
 	@Test
-	void proposeEnUnClicUneVarianteSansNombreInconnuSansPerdreLaVersionAChiffrer() throws Exception {
+	void ameliorerEnUnClicUtiliseSonPromptEtEcarteLesNombresInventesEtLesConseils() throws Exception {
 		Navigateur candidat = connecter();
 		ObjectNode demande = json.valueToTree(exemple("CV à relire"));
 		ObjectNode experience = (ObjectNode) demande.path("contenu").path("experiences").path(0);
+		experience.put("description", "");
 		experience.putArray("realisations").add("Gestion de la stratégie de communication")
-				.add("Organisation des événements").add("Rédaction de contenus").add("Réduit les délais de 40 %");
+				.add("Organisation des événements").add("Réduit les délais de 40 %");
 		JsonNode cv = creerCv(candidat, demande);
 		long id = cv.path("id").asLong();
 		repondreAvecIa("""
 				{"propositions":[
+				  {"chemin":"experiences.0.description","avant":"",
+				   "apres":"Communication et événementiel de l'entreprise."},
 				  {"chemin":"experiences.0.realisations.0","avant":"Gestion de la stratégie de communication",
-				   "apres":"Piloté la stratégie de communication pour [nombre] campagnes.",
-				   "apresSansChiffre":"Piloté la stratégie de communication."},
+				   "apres":"Piloté la stratégie de communication"},
 				  {"chemin":"experiences.0.realisations.1","avant":"Organisation des événements",
-				   "apres":"Organisé des événements pour [nombre] participants.",
-				   "apresSansChiffre":"Organisé 987 événements."},
-				  {"chemin":"experiences.0.realisations.2","avant":"Rédaction de contenus",
-				   "apres":"Rédigé [nombre] contenus.",
-				   "apresSansChiffre":"Produit [nombre] contenus."},
-				  {"chemin":"experiences.0.realisations.3","avant":"Réduit les délais de 40 %",
-				   "apres":"Réduit les délais de 40 % sur [nombre] flux.",
-				   "apresSansChiffre":"Réduit les délais de traitement de 40 %."}]}
+				   "apres":"Organisé 987 événements"},
+				  {"chemin":"experiences.0.realisations.2","avant":"Réduit les délais de 40 %",
+				   "apres":"Réduit les délais de traitement de 40 %"}],
+				 "conseils":[{"section":"EXPERIENCES","message":"Combien d'événements organisiez-vous ?"}]}
 				""");
-		String route = "/" + id + "/ameliorations";
-		var guidee = candidat.envoyerCv("POST", route, null);
-		assertThat(guidee.statusCode()).isEqualTo(200);
-		assertThat(json.readTree(guidee.body()).path("propositions").path(0).has("apresSansChiffre")).isFalse();
 
-		var enUnClic = candidat.envoyerCv("POST", route + "?enUnClic=true", null);
-		assertThat(enUnClic.statusCode()).isEqualTo(200);
-		var propositions = json.readTree(enUnClic.body()).path("propositions");
-		assertThat(propositions.path(0).path("apres").stringValue()).contains("[nombre] campagnes");
-		assertThat(propositions.path(0).path("apresSansChiffre").stringValue())
-				.isEqualTo("Piloté la stratégie de communication.");
-		assertThat(propositions.path(1).has("apresSansChiffre")).isFalse();
-		assertThat(propositions.path(2).has("apresSansChiffre")).isFalse();
-		assertThat(propositions.path(3).path("apresSansChiffre").stringValue())
-				.isEqualTo("Réduit les délais de traitement de 40 %.");
+		var reponse = candidat.envoyerCv("POST", "/" + id + "/ameliorations?enUnClic=true", null);
+		assertThat(reponse.statusCode()).isEqualTo(200);
+		assertThat(json.readTree(reponse.body())).isEqualTo(json.readTree("""
+				{"propositions":[
+				  {"chemin":"experiences.0.description","avant":"",
+				   "apres":"Communication et événementiel de l'entreprise.","raison":""},
+				  {"chemin":"experiences.0.realisations.0","avant":"Gestion de la stratégie de communication",
+				   "apres":"Piloté la stratégie de communication","raison":""},
+				  {"chemin":"experiences.0.realisations.2","avant":"Réduit les délais de 40 %",
+				   "apres":"Réduit les délais de traitement de 40 %","raison":""}],
+				 "conseils":[]}
+				"""));
 		assertThat(lireCv(candidat, id)).isEqualTo(cv);
-
-		ArgumentCaptor<String> consignes = ArgumentCaptor.forClass(String.class);
-		verify(assistant, times(2)).genererJson(consignes.capture(), anyString());
-		assertThat(consignes.getAllValues().get(0)).doesNotContain("apresSansChiffre");
-		assertThat(consignes.getAllValues().get(1)).contains("apresSansChiffre");
+		verify(assistant).genererJson(eq(PromptAmeliorationsCv.EN_UN_CLIC), anyString());
+		assertThat(PromptAmeliorationsCv.EN_UN_CLIC).hasSizeLessThan(PromptAmeliorationsCv.relecture().length() / 2)
+				.contains("N'écris jamais [nombre]", "au moins une réalisation", "au moins une expérience ou une formation")
+				.doesNotContain("conseils");
 	}
 
 	@Test
