@@ -10,10 +10,12 @@ import static org.mockito.Mockito.when;
 
 import fr.miage.suivicandidatures.commun.ApiException;
 import fr.miage.suivicandidatures.commun.CandidatCourant;
+import java.time.LocalDate;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class CandidatureServiceTest {
 
@@ -62,6 +64,19 @@ class CandidatureServiceTest {
 
         assertEquals(StatutCandidature.EN_ATTENTE,
                 service.changerStatut(1L, StatutCandidature.EN_ATTENTE, null).getStatut());
+    }
+
+    @Test
+    void jaiPostuleGardeLaDateDAjoutEtDateLEnvoi() {
+        Candidature candidature = new Candidature(CANDIDAT, 42L, "Développeur Java", "Nordlys", null, null, null);
+        ReflectionTestUtils.setField(candidature, "dateAjout", LocalDate.of(2026, 11, 20));
+        when(repository.findByIdAndUtilisateurId(1L, CANDIDAT)).thenReturn(Optional.of(candidature));
+        when(repository.save(any())).thenAnswer(appel -> appel.getArgument(0));
+
+        Candidature envoyee = service.changerStatut(1L, StatutCandidature.EN_ATTENTE, null);
+
+        assertEquals(LocalDate.of(2026, 11, 20), envoyee.getDateAjout());
+        assertEquals(LocalDate.now(), envoyee.getDateCandidature());
     }
 
     @Test

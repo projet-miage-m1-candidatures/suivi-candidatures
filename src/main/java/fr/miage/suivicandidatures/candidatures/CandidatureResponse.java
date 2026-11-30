@@ -15,6 +15,7 @@ public record CandidatureResponse(
         StatutCandidature statut,
         String statutLibelle,
         LocalDate dateCandidature,
+        LocalDate dateAjout,
         LocalDate dateEntretien,
         Instant dateDernierStatut,
         Set<StatutCandidature> transitionsPossibles) {
@@ -31,6 +32,7 @@ public record CandidatureResponse(
                 c.getStatut(),
                 c.getStatut().getLibelle(),
                 c.getDateCandidature(),
+                c.getDateAjout(),
                 c.getDateEntretien(),
                 c.getDateDernierStatut(),
                 c.getStatut().transitionsAutorisees());
