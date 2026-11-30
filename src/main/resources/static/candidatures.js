@@ -179,10 +179,7 @@ document.addEventListener("keydown", evenement => {
 
 function actionLigne(c) {
 	if (c.statut === "A_PREPARER") {
-		return creer("a", {
-			class: "mc-bouton mc-jaune",
-			href: c.offreId ? `analyser-cv.html?offre=${encodeURIComponent(c.offreId)}` : "analyser-cv.html",
-		}, "Préparer ma candidature →");
+		return creer("a", { class: "mc-bouton mc-jaune", href: lienDossier(c) }, "Ouvrir ma candidature");
 	}
 	if (c.statut === "ENTRETIEN") {
 		return creer("a", { class: "mc-bouton mc-contour", href: `${lienDossier(c)}#entretien` }, "Préparer mon entretien");
