@@ -28,6 +28,8 @@ import tools.jackson.databind.node.MissingNode;
 final class VerificationAnalyse {
 
 	private static final int MAX_ACTIONS = 6;
+	// Points forts et manques du rapport : six de chaque, comme le plan d'action.
+	private static final int MAX_POINTS = 6;
 	private static final int MAX_REECRITURES = 6;
 	private static final int MAX_QUESTIONS = 3;
 
@@ -86,13 +88,13 @@ final class VerificationAnalyse {
 
 	static List<String> pointsForts(List<Exigence> exigences) {
 		return exigences.stream().filter(e -> e.statut() == PROUVEE).sorted(Comparator.comparing(Exigence::importance))
-				.limit(4).map(Exigence::commentaire).toList();
+				.limit(MAX_POINTS).map(Exigence::commentaire).toList();
 	}
 
 	static List<String> manques(List<Exigence> exigences) {
 		return exigences.stream().filter(e -> e.statut() != PROUVEE)
 				.sorted(Comparator.comparing(Exigence::statut, Comparator.reverseOrder()).thenComparing(Exigence::importance))
-				.limit(4).map(Exigence::commentaire).toList();
+				.limit(MAX_POINTS).map(Exigence::commentaire).toList();
 	}
 
 	static List<Reecriture> verifierReecritures(JsonNode reponse, Instantane cv, TexteCv texte, List<Exigence> exigences) {
