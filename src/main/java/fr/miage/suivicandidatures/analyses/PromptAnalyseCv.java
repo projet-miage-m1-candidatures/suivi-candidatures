@@ -100,11 +100,11 @@ final class PromptAnalyseCv {
 
 	private PromptAnalyseCv() {}
 
-	static String extraction(JsonMapper json, String langueCv, String offre) {
+	static String messageExtraction(JsonMapper json, String langueCv, String offre) {
 		return "langueCv=" + langueCv + bloc(json, "offre", offre);
 	}
 
-	static String redaction(JsonMapper json, Instantane cv, OffreDemandee offre, List<Exigence> exigences,
+	static String messageRedaction(JsonMapper json, Instantane cv, OffreDemandee offre, List<Exigence> exigences,
 			List<GrilleOffre.Exigence> grille, List<Action> actions) {
 		return "langueCv=" + cv.langue() + bloc(json, "cv", cv.contenu()) + bloc(json, "offre", offre)
 				+ bloc(json, "grille", grille) + bloc(json, "exigences", exigences) + bloc(json, "actions", actions);

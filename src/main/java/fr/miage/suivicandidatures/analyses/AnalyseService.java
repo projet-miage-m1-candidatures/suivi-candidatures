@@ -55,7 +55,7 @@ class AnalyseService {
 		Instantane cv = cvs.charger(candidat, demande.cvId());
 		LocalDate dateCalcul = LocalDate.now();
 		var grille = grilles.obtenir(candidat, offre.texte(), () -> demander("extraction", PromptAnalyseCv.EXTRACTION,
-				PromptAnalyseCv.extraction(json, cv.langue(), offre.texte()), objet -> GrilleOffre.verifier(objet, offre.texte())));
+				PromptAnalyseCv.messageExtraction(json, cv.langue(), offre.texte()), objet -> GrilleOffre.verifier(objet, offre.texte())));
 		TexteCv texte = new TexteCv(cv.contenu());
 		var evaluation = new EvaluationExigences(cv.contenu(), texte, dateCalcul);
 		var evaluees = evaluation.evaluerGrille(grille);
@@ -63,7 +63,7 @@ class AnalyseService {
 		var details = CalculScore.calculer(evaluees, grille, ats, offre.intitule(), cv.contenu());
 		var plan = VerificationAnalyse.calculerActions(evaluees, grille);
 		JsonNode reponse = demander("rédaction", PromptAnalyseCv.REDACTION,
-				PromptAnalyseCv.redaction(json, cv, offre, evaluees, grille, plan), Function.identity());
+				PromptAnalyseCv.messageRedaction(json, cv, offre, evaluees, grille, plan), Function.identity());
 		var exigences = VerificationAnalyse.redigerExigences(reponse, evaluees, cv.langue());
 		Resultat resultat = new Resultat(VerificationAnalyse.texte(reponse, "resume"),
 				VerificationAnalyse.pointsForts(exigences), VerificationAnalyse.manques(exigences), exigences,

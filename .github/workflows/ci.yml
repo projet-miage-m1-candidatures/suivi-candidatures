@@ -31,12 +31,21 @@ jobs:
       DB_NAME: suivicandidatures
       DB_USER: suivicandidatures
       DB_PASSWORD: ci
+      # Jeton SonarCloud (secret du dépôt) ; vide sur une PR venant d'un fork
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # historique complet : SonarCloud en a besoin pour repérer le nouveau code
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v6
+      # Action tierce épinglée sur un commit : un tag peut être déplacé, un SHA non
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - run: ./gradlew build
+      # Couverture (JaCoCo, produite par build) et qualité du code, envoyées à SonarCloud
+      - name: Analyse SonarCloud
+        if: env.SONAR_TOKEN != ''
+        run: ./gradlew sonar

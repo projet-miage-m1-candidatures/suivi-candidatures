@@ -2,10 +2,12 @@ plugins {
 	id 'java'
 	id 'org.springframework.boot' version '4.1.2'
 	id 'io.spring.dependency-management' version '1.1.7'
+	id 'jacoco'
+	id 'org.sonarqube' version '7.6.0.18749'
 }
 
 group = 'fr.miage'
-version = '0.0.1-SNAPSHOT'
+version = '1.0.0'
 
 java {
 	toolchain {
@@ -40,4 +42,23 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 	systemProperty 'ia.fournisseur', 'faux'
+	finalizedBy tasks.named('jacocoTestReport')
+}
+
+// Couverture des tests : rapport XML lu par SonarCloud, rapport HTML dans build/reports/jacoco
+tasks.named('jacocoTestReport') {
+	reports {
+		xml.required = true
+	}
+}
+
+// Qualité du code : analyse SonarCloud lancée par la CI (./gradlew sonar, jeton SONAR_TOKEN)
+sonar {
+	properties {
+		property 'sonar.projectKey', 'projet-miage-m1-candidatures_suivi-candidatures'
+		property 'sonar.organization', 'projet-miage-m1-candidatures'
+		property 'sonar.host.url', 'https://sonarcloud.io'
+		// Pages statiques sans moteur de gabarits : chacune répète le menu latéral, par choix.
+		property 'sonar.cpd.exclusions', 'src/main/resources/static/**/*.html'
+	}
 }

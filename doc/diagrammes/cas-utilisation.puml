@@ -5,9 +5,8 @@ top to bottom direction
 actor "Candidat" as C
 
 rectangle "COMPTE" as G1 {
-  usecase "Créer son compte\n(parcours d'accueil)" as CREA
+  usecase "Créer son compte" as CREA
   usecase "S'identifier" as ID
-  usecase "Gérer son profil" as PROF
 }
 rectangle "OFFRES" as G2 {
   usecase "Rechercher des offres" as RECH
@@ -26,12 +25,11 @@ rectangle "CANDIDATURES" as G4 {
   usecase "Consulter les statistiques" as STAT
 }
 
-rectangle "API de sites d'offres" <<externe>> as LBA
-rectangle "IA (API ou modèle local)" <<externe>> as IA
+rectangle "API La bonne alternance" <<externe>> as LBA
+rectangle "IA (OpenAI ou Ollama)" <<externe>> as IA
 
 ' empile les cas d'utilisation de chaque groupe
 CREA -[hidden]-> ID
-ID -[hidden]-> PROF
 RECH -[hidden]-> IMP
 IMP -[hidden]-> EVAL
 ANA -[hidden]-> ADAPT
