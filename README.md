@@ -112,7 +112,7 @@ flowchart LR
 | PDF | Thymeleaf (gabarits) et openhtmltopdf |
 | Tests | JUnit 5, Spring Boot Test |
 | Qualité | JaCoCo, SonarCloud |
-| Outillage | Gradle, Docker Compose, GitHub Actions |
+| Outillage | Gradle, Docker (Dockerfile + Compose), GitHub Actions |
 
 ## Démarrage rapide
 
@@ -130,6 +130,17 @@ L'application est disponible sur <http://localhost:8080>, et son état sur
 <http://localhost:8080/actuator/health>.
 
 Sous Windows, remplacer `cp` par `copy` et `./gradlew` par `gradlew.bat`.
+
+### Tout lancer avec Docker
+
+Sans installer Java : la base **et** l'application tournent dans des conteneurs (après avoir créé `.env`).
+
+```bash
+docker compose --profile app up -d --build
+```
+
+L'image est construite par le [Dockerfile](Dockerfile) en deux étapes (compilation avec le JDK 21,
+exécution avec le JRE seul). `docker compose --profile app down` arrête tout ; les données restent dans le volume.
 
 ## Configuration
 

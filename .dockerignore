@@ -1,0 +1,14 @@
+# Seuls gradlew, gradle/, build.gradle, settings.gradle et src/ servent à construire l'image.
+.git
+.github
+.gradle
+.idea
+build
+doc
+notes-perso
+Claude outputs
+*.md
+
+# Secrets : jamais dans une image
+.env
+.env.*
