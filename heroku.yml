@@ -1,0 +1,5 @@
+# Déploiement sur Heroku : l'image est construite à partir du Dockerfile (pile « container »).
+# Heroku lance ensuite le CMD de l'image (docker/demarrage.sh).
+build:
+  docker:
+    web: Dockerfile
