@@ -58,5 +58,7 @@ sonar {
 		property 'sonar.projectKey', 'projet-miage-m1-candidatures_suivi-candidatures'
 		property 'sonar.organization', 'projet-miage-m1-candidatures'
 		property 'sonar.host.url', 'https://sonarcloud.io'
+		// Pages statiques sans moteur de gabarits : chacune répète le menu latéral, par choix.
+		property 'sonar.cpd.exclusions', 'src/main/resources/static/**/*.html'
 	}
 }
