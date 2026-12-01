@@ -43,11 +43,19 @@ tout le parcours dans une seule application web :
 
 ## Aperçu
 
-| Tableau de bord | Création de CV |
+![Tableau de bord](doc/images/tableau-de-bord.png)
+<p align="center"><em>Le tableau de bord : où en sont mes candidatures, le prochain entretien, les dernières candidatures.</em></p>
+
+| | |
 |:---:|:---:|
-| ![Tableau de bord](doc/images/tableau-de-bord.png) | ![Création de CV](doc/images/creer-cv.png) |
-| **Rapport d'analyse d'un CV** | **Dossier de candidature** |
-| ![Rapport d'analyse](doc/images/rapport-analyse.png) | ![Dossier de candidature](doc/images/candidature.png) |
+| ![Mes offres gardées](doc/images/mes-offres.png) | ![Mes candidatures](doc/images/mes-candidatures.png) |
+| *Les offres gardées, prêtes à analyser* | *Toutes les candidatures et leur statut* |
+| ![Mes CV](doc/images/mes-cv.png) | ![Atelier CV](doc/images/atelier-cv.png) |
+| *Plusieurs versions du CV, en français ou en anglais* | *L'IA relit le CV section par section* |
+| ![Rapport d'analyse](doc/images/rapport-analyse.png) | ![Adapter mon CV](doc/images/adapter-cv.png) |
+| *Le score du CV face à l'offre et ce qui manque* | *Le CV adapté à l'offre, avant / après* |
+| ![Lettre de motivation](doc/images/lettre.png) | ![Dossier de candidature](doc/images/candidature.png) |
+| *La lettre rédigée et réécrite avec l'IA* | *Le dossier : offre, CV, lettre et envoi* |
 
 ## Fonctionnalités
 
