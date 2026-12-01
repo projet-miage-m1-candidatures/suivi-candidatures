@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Préparer mon entretien · Suivi Candidatures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/commun.css">
+<link rel="stylesheet" href="/analyse.css">
+<style>
+/* Préparation d'un entretien : la fiche de l'IA à gauche, l'entretien et l'offre à droite. */
+.fil{display:flex;flex-wrap:wrap;gap:8px;font-size:14px;color:#4a5f86}
+.fil a{font-weight:600}
+.tete{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 20px}
+.tete h1{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:46px;line-height:1}
+.tete p{margin:6px 0 0;color:#4a5f86;font-size:15px}
+.grille{display:grid;grid-template-columns:minmax(0,1fr) var(--colonne-outils);gap:24px;align-items:start}
+@media (max-width:1200px){.grille{grid-template-columns:minmax(0,1fr)}}
+.outils{position:sticky;top:16px;display:flex;flex-direction:column;gap:16px}
+.outils .carte{gap:12px;padding:20px 22px}
+.outils h2{font-family:'Instrument Sans',system-ui,sans-serif;font-size:18px;font-weight:700}
+.petit-texte{margin:0;font-size:13.5px;color:#4a5f86;line-height:1.5}
+.erreur{margin:0;padding:12px 16px;border-radius:16px;background:#fde3e0;color:#8a2a22;font-size:14.5px}
+.bouton-jaune{border:0;background:#ffc933;font-weight:700;box-shadow:0 8px 22px rgba(15,42,92,.14)}
+
+/* La fiche */
+.fiche{gap:18px;padding:32px 36px}
+.avertissement{margin:0;padding:10px 14px;border-radius:14px;background:#fff4d6;color:#6b4a00;font-size:13.5px}
+.contenu{font-size:15.5px;line-height:1.65;color:#1f3358;overflow-wrap:anywhere}
+.contenu h3{margin:1.4em 0 .4em;font-size:20px;color:#0f2a5c}
+.contenu h3:first-child{margin-top:0}
+.contenu h4{margin:1.2em 0 .3em;font-size:16.5px;color:#0f2a5c}
+.contenu ul,.contenu ol{margin:.3em 0;padding-left:1.3em}
+.contenu li{margin:.35em 0}
+.contenu p{margin:.5em 0}
+.source{margin:0;padding-top:14px;border-top:1px solid #eef3fb;font-size:12.5px;color:#4a5f86}
+.vide{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+.vide p{margin:0;font-size:15px;color:#33476b;line-height:1.6}
+
+/* Colonne : l'entretien et l'offre */
+.quand{display:flex;flex-direction:column;gap:2px}
+.quand b{font-family:'Instrument Serif',Georgia,serif;font-size:32px;font-weight:400;line-height:1.1}
+.quand span{font-size:14px;color:#4a5f86}
+.poste{margin:0;font-size:14.5px;color:#33476b;overflow-wrap:anywhere}
+.poste b{color:#0f2a5c}
+.extrait{margin:0;font-size:14px;line-height:1.55;color:#33476b;white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.etat{margin:0;font-size:13.5px;color:#4a5f86}
+.etat:empty{display:none}
+</style>
+<script type="module" src="/authentification.js"></script>
+</head>
+<body>
+
+<div style="width:100%;min-height:100vh;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:stretch;background:#f1f6fd;line-height:1.5">
+
+<aside class="menu-lateral" style="flex:1 1 248px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:30px;padding:28px 20px;background:linear-gradient(180deg,#2a64cc 0%,#3672d6 72%,#5a8de0 100%);color:#fff">
+<div aria-hidden="true" style="position:absolute;left:-90px;bottom:-60px;width:380px;height:190px;background:radial-gradient(closest-side,#fff 0%,rgba(255,255,255,.7) 45%,rgba(255,255,255,0) 100%);opacity:.35"></div>
+<a href="tableau-de-bord.html" style="position:relative;display:flex;align-items:center;gap:10px;padding:0 6px;color:#fff;font-weight:700;font-size:19px;letter-spacing:-.01em;text-decoration:none">
+<span style="display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:#fff">
+<svg aria-hidden="true" viewBox="0 0 120 70" style="width:22px"><path d="M2 38 L118 2 L82 68 L60 46 Z" fill="#2a64cc"/><path d="M2 38 L60 46 L118 2 Z" fill="#6f9ae6"/></svg>
+</span>
+<span>Suivi Candidatures</span>
+</a>
+<nav aria-label="Menu principal" style="position:relative;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="padding:0 18px 4px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#e3edff">Recherche</div>
+<a href="offres.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500;text-decoration:none">Offres</a>
+<a href="mes-candidatures.html" aria-current="page" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;background:#fff;color:#0f2a5c;font-size:15.5px;font-weight:700;box-shadow:0 6px 18px rgba(15,42,92,.18);text-decoration:none">Mes candidatures</a>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="padding:0 18px 4px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#e3edff">Préparer</div>
+<a href="mes-cv.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500;text-decoration:none">Mes CV</a>
+<a href="analyser-cv.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500;text-decoration:none">Analyser un CV</a>
+<a href="mes-lettres.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500;text-decoration:none">Mes lettres</a>
+</div>
+</nav>
+<div data-compte-candidat style="margin-top:auto;position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;background:#fff;color:#0f2a5c">
+<span data-initiales-candidat aria-hidden="true" style="display:flex;align-items:center;justify-content:center;flex:0 0 38px;height:38px;border-radius:50%;background:#ffc933;font-size:14px;font-weight:700"></span>
+<div style="min-width:0">
+<div data-nom-candidat style="font-size:14.5px;font-weight:700;line-height:1.25;overflow-wrap:anywhere"></div>
+<button type="button" data-deconnexion style="padding:0;border:0;background:transparent;font-family:inherit;font-size:12.5px;font-weight:600;color:#1d4fa8;text-decoration:underline;text-underline-offset:2px;cursor:pointer">Se déconnecter</button>
+<p data-erreur-auth role="alert" hidden style="margin:4px 0 0;color:#a02738;font-size:12.5px"></p>
+</div>
+</div>
+</aside>
+
+
+<main class="page" aria-busy="true">
+
+<nav class="fil" aria-label="Fil d'Ariane"><a href="mes-candidatures.html">Mes candidatures</a><span aria-hidden="true">›</span><a data-lien-dossier href="mes-candidatures.html">Candidature</a><span aria-hidden="true">›</span><span>Préparer mon entretien</span></nav>
+
+<p class="erreur" role="alert" data-erreur-page hidden></p>
+
+<div class="tete" data-page hidden>
+<div><h1>Préparer mon entretien</h1><p data-sous-titre></p></div>
+<a class="lien" data-retour href="mes-candidatures.html">← Revenir au dossier</a>
+</div>
+
+<div class="grille" data-page hidden>
+
+<section class="carte fiche" aria-label="Fiche de préparation" data-fiche></section>
+
+<aside class="outils" aria-label="L'entretien et l'offre">
+<section class="carte">
+<h2>Mon entretien</h2>
+<div class="quand" data-quand></div>
+<p class="poste" data-poste></p>
+</section>
+
+<section class="carte" data-carte-offre hidden>
+<h2>L'offre</h2>
+<p class="extrait" data-extrait></p>
+<button type="button" class="lien" data-ouvrir-offre style="align-self:flex-start">Lire l'annonce complète</button>
+</section>
+
+<section class="carte" data-carte-regenerer hidden>
+<h2>Une nouvelle fiche ?</h2>
+<p class="petit-texte">L'IA repart de l'offre et remplace la fiche actuelle.</p>
+<button type="button" class="bouton" data-regenerer style="align-self:flex-start">↻ Régénérer la fiche</button>
+</section>
+</aside>
+
+</div>
+</main>
+</div>
+
+<script type="module">
+import { appelerApi } from "/api.js";
+import { ouvrirOffre } from "/fenetre-offre.js";
+import { afficherMarkdown, apiCandidatures, formaterDate, lienSur, lireDate, messageErreur } from "/candidatures-outils.js";
+
+// Page « Préparer mon entretien » : entretien.html?candidature=ID.
+// La fiche déjà générée s'affiche à l'ouverture (?generer=false : aucun appel à l'IA) ;
+// sinon le candidat la génère d'un clic.
+const $ = selecteur => document.querySelector(selecteur);
+const id = new URLSearchParams(location.search).get("candidature");
+const api = `${apiCandidatures}/${encodeURIComponent(id)}`;
+let candidature;
+let fiche = null;
+let enCours = false;
+let erreur = "";
+
+function creer(balise, classe, texte) {
+	const element = document.createElement(balise);
+	if (classe) element.className = classe;
+	if (texte !== undefined) element.textContent = texte;
+	return element;
+}
+
+function erreurPage(texte) {
+	$("[data-erreur-page]").textContent = texte;
+	$("[data-erreur-page]").hidden = false;
+	$("main").removeAttribute("aria-busy");
+}
+
+function afficherFiche() {
+	const zone = $("[data-fiche]");
+	const etat = creer("p", "etat", enCours ? "Génération en cours… cela peut prendre jusqu'à une minute." : "");
+	etat.setAttribute("role", "status");
+	const elements = [];
+	if (fiche) {
+		const contenu = creer("div", "contenu");
+		afficherMarkdown(fiche.contenuMarkdown, contenu);
+		const generee = new Date(fiche.genereeLe).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" });
+		elements.push(creer("p", "avertissement", fiche.avertissement), contenu, etat,
+			creer("p", "source", `Générée le ${generee} · modèle ${fiche.modele}`));
+	} else {
+		const vide = creer("div", "vide");
+		const generer = creer("button", "bouton bouton-principal", "✦ Générer ma fiche d'entretien");
+		generer.type = "button";
+		generer.disabled = enCours;
+		generer.addEventListener("click", () => genererFiche(false));
+		vide.append(creer("h2", "", "Votre fiche d'entretien"),
+			creer("p", "", "L'IA la rédige à partir de l'offre : l'entreprise en bref, ce qu'il faut savoir avant l'entretien, les questions probables et quoi demander au recruteur."),
+			generer, etat);
+		elements.push(vide);
+	}
+	if (erreur) {
+		const alerte = creer("p", "erreur", erreur);
+		alerte.setAttribute("role", "alert");
+		elements.push(alerte);
+	}
+	zone.replaceChildren(...elements);
+	$("[data-carte-regenerer]").hidden = !fiche;
+	$("[data-regenerer]").disabled = enCours;
+}
+
+function afficherColonne() {
+	const c = candidature;
+	const quand = $("[data-quand]");
+	if (c.dateEntretien) {
+		const aujourdhui = new Date();
+		aujourdhui.setHours(0, 0, 0, 0);
+		const jours = Math.round((lireDate(c.dateEntretien) - aujourdhui) / 86_400_000);
+		const delai = jours > 1 ? `dans ${jours} jours` : jours === 1 ? "demain" : jours === 0 ? "aujourd'hui" : "entretien passé";
+		quand.replaceChildren(creer("b", "", formaterDate(c.dateEntretien, "jour")), creer("span", "", delai));
+	} else {
+		quand.replaceChildren(creer("span", "", "Date à préciser : ajoutez-la depuis le dossier."));
+	}
+	const poste = $("[data-poste]");
+	poste.replaceChildren(creer("b", "", c.intitule), ` · ${c.entreprise}`);
+	if (c.lieu) poste.append(` · ${c.lieu}`);
+
+	const description = c.descriptionOffre?.trim();
+	$("[data-carte-offre]").hidden = !description && !lienSur(c.urlOffre);
+	$("[data-extrait]").textContent = description ?? "";
+	$("[data-extrait]").hidden = !description;
+}
+
+async function genererFiche(nouvelle) {
+	enCours = true;
+	erreur = "";
+	afficherFiche();
+	try {
+		const reponse = await appelerApi("GET", `${api}/preparation-entretien${nouvelle ? "?regenerer=true" : ""}`);
+		if (reponse.status === 401) return;
+		if (!reponse.ok) throw new Error(await messageErreur(reponse, "La fiche n'a pas pu être générée."));
+		fiche = await reponse.json();
+	} catch (probleme) {
+		erreur = probleme.message || "La fiche n'a pas pu être générée. Réessayez dans un instant.";
+	} finally {
+		enCours = false;
+		afficherFiche();
+	}
+}
+
+$("[data-regenerer]").addEventListener("click", () => genererFiche(true));
+$("[data-ouvrir-offre]").addEventListener("click", () => {
+	const c = candidature;
+	ouvrirOffre({ titre: c.intitule, entreprise: c.entreprise, lieu: c.lieu, texte: c.descriptionOffre, url: c.urlOffre });
+});
+
+async function demarrer() {
+	if (!/^\d+$/.test(id ?? "")) return erreurPage("Aucune candidature indiquée. Ouvrez-la depuis « Mes candidatures ».");
+	try {
+		const reponse = await appelerApi("GET", api);
+		if (reponse.status === 401) return;
+		if (!reponse.ok) return erreurPage(await messageErreur(reponse, "Impossible de charger la candidature pour le moment."));
+		candidature = await reponse.json();
+		const dossier = `candidature.html?id=${encodeURIComponent(candidature.id)}`;
+		$("[data-lien-dossier]").href = dossier;
+		$("[data-lien-dossier]").textContent = `${candidature.intitule} · ${candidature.entreprise}`;
+		$("[data-retour]").href = dossier;
+		document.title = `Entretien · ${candidature.intitule} · Suivi Candidatures`;
+		if (candidature.statut !== "ENTRETIEN") {
+			return erreurPage("La préparation est disponible quand la candidature est au statut « Entretien ». Changez son statut depuis le dossier.");
+		}
+		$("[data-sous-titre]").textContent = `${candidature.intitule} chez ${candidature.entreprise}`;
+		const existante = await appelerApi("GET", `${api}/preparation-entretien?generer=false`);
+		if (existante.status === 200) fiche = await existante.json();
+		afficherColonne();
+		afficherFiche();
+		document.querySelectorAll("[data-page]").forEach(bloc => { bloc.hidden = false; });
+		$("main").removeAttribute("aria-busy");
+	} catch {
+		erreurPage("Le serveur ne répond pas. Vérifiez que l'application est lancée.");
+	}
+}
+demarrer();
+</script>
+</body>
+</html>

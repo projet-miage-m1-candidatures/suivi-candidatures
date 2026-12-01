@@ -80,7 +80,7 @@ function afficherProchainEntretien(candidatures) {
 	date.textContent = prochain.dateEntretien ? formaterDate(prochain.dateEntretien, "jour") : "Date à définir";
 	$("[data-prochain-poste]").textContent = [prochain.intitule, prochain.entreprise, prochain.lieu]
 		.filter(Boolean).join(" · ");
-	lien.href = `candidature.html?id=${prochain.id}`;
+	lien.href = `entretien.html?candidature=${prochain.id}`;
 	lien.hidden = false;
 }
 
