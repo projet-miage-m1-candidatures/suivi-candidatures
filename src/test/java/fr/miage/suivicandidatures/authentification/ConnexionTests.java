@@ -57,7 +57,7 @@ class ConnexionTests {
 
 		String emailSaisi = "  " + email.toUpperCase(Locale.ROOT) + "  ";
 		assertThat(seConnecter(emailSaisi, motDePasse, jetonInitial).statusCode()).isEqualTo(200);
-		String session = cookie("JSESSIONID");
+		String session = cookie("SESSION");
 		String jetonConnecte = obtenirJetonCsrf();
 		assertThat(jetonConnecte).isNotEqualTo(jetonInitial);
 
@@ -74,7 +74,7 @@ class ConnexionTests {
 		assertThat(lireProfil().statusCode()).isEqualTo(200);
 
 		// Envoie explicitement le même identifiant de session avant et après la déconnexion.
-		HttpRequest requeteAncienneSession = requete("/moi").header("Cookie", "JSESSIONID=" + session).build();
+		HttpRequest requeteAncienneSession = requete("/moi").header("Cookie", "SESSION=" + session).build();
 		try (HttpClient autreNavigateur = HttpClient.newHttpClient()) {
 			assertThat(autreNavigateur.send(requeteAncienneSession, HttpResponse.BodyHandlers.discarding())
 					.statusCode()).isEqualTo(200);
@@ -82,7 +82,7 @@ class ConnexionTests {
 			assertThat(autreNavigateur.send(requeteAncienneSession, HttpResponse.BodyHandlers.discarding())
 					.statusCode()).isEqualTo(401);
 		}
-		assertThat(cookies.getCookieStore().getCookies()).noneMatch(cookie -> cookie.getName().equals("JSESSIONID"));
+		assertThat(cookies.getCookieStore().getCookies()).noneMatch(cookie -> cookie.getName().equals("SESSION"));
 
 		String jetonDeconnecte = obtenirJetonCsrf();
 		assertThat(jetonDeconnecte).isNotEqualTo(jetonConnecte);

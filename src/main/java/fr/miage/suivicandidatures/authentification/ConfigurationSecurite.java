@@ -37,7 +37,7 @@ class ConfigurationSecurite {
 						}))
 				.logout(deconnexion -> deconnexion
 						.logoutUrl("/api/v1/auth/deconnexion")
-						.deleteCookies("JSESSIONID")
+						.deleteCookies("SESSION")
 						.logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
 				.exceptionHandling(erreurs -> erreurs
 						.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
