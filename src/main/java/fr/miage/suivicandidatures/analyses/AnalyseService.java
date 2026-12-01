@@ -15,8 +15,7 @@ import fr.miage.suivicandidatures.commun.ApiException;
 import fr.miage.suivicandidatures.commun.ia.AssistantIa;
 import fr.miage.suivicandidatures.cv.CvPourAnalyse;
 import fr.miage.suivicandidatures.cv.CvPourAnalyse.Instantane;
-import fr.miage.suivicandidatures.offres.OffreIntrouvableException;
-import fr.miage.suivicandidatures.offres.OffreRepository;
+import fr.miage.suivicandidatures.offres.OffreService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -34,12 +33,12 @@ class AnalyseService {
 	private final AnalyseCvRepository analyses;
 	private final GrillesOffre grilles;
 	private final CvPourAnalyse cvs;
-	private final OffreRepository offres;
+	private final OffreService offres;
 	private final AssistantIa assistant;
 	private final JsonMapper json;
 
 	AnalyseService(AnalyseCvRepository analyses, GrillesOffre grilles, CvPourAnalyse cvs,
-			OffreRepository offres, AssistantIa assistant, JsonMapper json) {
+			OffreService offres, AssistantIa assistant, JsonMapper json) {
 		this.analyses = analyses;
 		this.grilles = grilles;
 		this.cvs = cvs;
@@ -50,8 +49,8 @@ class AnalyseService {
 
 	RapportAnalyse creer(Long candidat, DemandeAnalyse demande) {
 		OffreDemandee offre = demande.offre();
-		if (offre.offreId() != null && !offres.existsById(offre.offreId())) {
-			throw new OffreIntrouvableException(offre.offreId());
+		if (offre.offreId() != null) {
+			offres.trouver(offre.offreId());
 		}
 		Instantane cv = cvs.charger(candidat, demande.cvId());
 		LocalDate dateCalcul = LocalDate.now();

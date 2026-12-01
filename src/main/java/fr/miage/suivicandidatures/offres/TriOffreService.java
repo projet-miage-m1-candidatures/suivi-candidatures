@@ -17,20 +17,20 @@ import java.util.List;
 public class TriOffreService {
 
     private final TriOffreRepository triOffreRepository;
-    private final OffreRepository offreRepository;
+    private final OffreService offreService;
     private final CandidatCourant candidatCourant;
 
-    public TriOffreService(TriOffreRepository triOffreRepository, OffreRepository offreRepository,
+    public TriOffreService(TriOffreRepository triOffreRepository, OffreService offreService,
                            CandidatCourant candidatCourant) {
         this.triOffreRepository = triOffreRepository;
-        this.offreRepository = offreRepository;
+        this.offreService = offreService;
         this.candidatCourant = candidatCourant;
     }
 
     /** Enregistre le choix du candidat. S'il avait déjà trié cette offre, son choix est remplacé. */
     public TriEnregistre trier(Long offreId, ChoixTri choix) {
         Long candidat = candidatCourant.id();
-        Offre offre = offreRepository.findById(offreId).orElseThrow(() -> new OffreIntrouvableException(offreId));
+        Offre offre = offreService.trouverPour(offreId, () -> candidat);
         TriOffre tri = triOffreRepository.findByUtilisateurIdAndOffreId(candidat, offreId)
                 .map(existant -> {
                     existant.changerChoix(choix);

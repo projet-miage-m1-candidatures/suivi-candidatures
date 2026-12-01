@@ -12,12 +12,13 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
  * Une offre d'emploi, de stage ou d'alternance.
  * <p>
- * Une offre vient d'une source externe : elle est la même pour tous les candidats et ne change pas après son import.
- * Ce que chaque candidat en fait (la garder ou la passer) est enregistré dans {@link TriOffre}.
+ * Les offres externes sont partagées. Une offre saisie à la main appartient au candidat qui l'a ajoutée.
+ * Le choix de la garder ou de la passer est enregistré dans {@link TriOffre}.
  */
 @Entity
 @Table(name = "offre")
@@ -31,9 +32,12 @@ public class Offre {
     @Column(nullable = false, length = 30)
     private SourceOffre source;
 
-    /** Identifiant dans la source : identifiant France Travail, ou URL pour un import par lien. */
+    /** Identifiant dans la source, URL pour un import ou UUID pour une saisie manuelle. */
     @Column(name = "id_externe", nullable = false, length = 2048)
     private String idExterne;
+
+    @Column(name = "proprietaire_id")
+    private Long proprietaireId;
 
     @Column(length = 2048)
     private String url;
@@ -65,6 +69,7 @@ public class Offre {
         this.source = Objects.requireNonNull(builder.source, "La source de l'offre est obligatoire");
         this.idExterne = exigerTexte(builder.idExterne, "L'identifiant de l'offre dans sa source est obligatoire");
         this.titre = exigerTexte(builder.titre, "Le titre de l'offre est obligatoire");
+        this.proprietaireId = builder.proprietaireId;
         this.url = builder.url;
         this.entreprise = builder.entreprise;
         this.lieu = builder.lieu;
@@ -95,6 +100,10 @@ public class Offre {
 
     public String getIdExterne() {
         return idExterne;
+    }
+
+    boolean accessiblePar(Supplier<Long> candidat) {
+        return proprietaireId == null || proprietaireId.equals(candidat.get());
     }
 
     public String getUrl() {
@@ -134,6 +143,7 @@ public class Offre {
         private final SourceOffre source;
         private final String idExterne;
         private final String titre;
+        private Long proprietaireId;
         private String url;
         private String entreprise;
         private String lieu;
@@ -146,6 +156,11 @@ public class Offre {
             this.source = source;
             this.idExterne = idExterne;
             this.titre = titre;
+        }
+
+        Builder proprietaire(Long candidat) {
+            this.proprietaireId = Objects.requireNonNull(candidat);
+            return this;
         }
 
         public Builder url(String url) {
