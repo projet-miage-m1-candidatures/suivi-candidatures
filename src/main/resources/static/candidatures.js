@@ -182,7 +182,7 @@ function actionLigne(c) {
 		return creer("a", { class: "mc-bouton mc-jaune", href: lienDossier(c) }, "Ouvrir ma candidature");
 	}
 	if (c.statut === "ENTRETIEN") {
-		return creer("a", { class: "mc-bouton mc-contour", href: `${lienDossier(c)}#entretien` }, "Préparer mon entretien");
+		return creer("a", { class: "mc-bouton mc-contour", href: `entretien.html?candidature=${encodeURIComponent(c.id)}` }, "Préparer mon entretien");
 	}
 	return creer("a", { class: "mc-lien", href: lienDossier(c) }, "Voir le dossier");
 }
