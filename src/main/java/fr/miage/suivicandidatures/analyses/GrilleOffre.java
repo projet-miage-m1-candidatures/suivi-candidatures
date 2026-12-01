@@ -126,7 +126,9 @@ final class GrilleOffre {
 			return null;
 		}
 		if (categorie == Categorie.OUTIL && exacts.stream().anyMatch(t -> !categorieOutil(t))) {
-			if (exacts.removeIf(GrilleOffre::categorieOutil) | variantes.removeIf(GrilleOffre::categorieOutil)) {
+			boolean exactsRetires = exacts.removeIf(GrilleOffre::categorieOutil);
+			boolean variantesRetirees = variantes.removeIf(GrilleOffre::categorieOutil);
+			if (exactsRetires || variantesRetirees) {
 				corriger(index, "mot de catégorie retiré : l’offre nomme des outils précis");
 			}
 		}
