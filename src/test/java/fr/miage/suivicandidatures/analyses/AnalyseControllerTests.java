@@ -34,6 +34,7 @@ import java.util.stream.Stream;
 
 import fr.miage.suivicandidatures.commun.UtilisateurRepository;
 import fr.miage.suivicandidatures.commun.ia.AssistantIa;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -51,7 +52,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -126,7 +126,7 @@ class AnalyseControllerTests {
 
 	@Test
 	void analyseLesChampsEnvoyesEtConserveLaCopieApresSuppressionDeLOffreLiee() throws Exception {
-		MockHttpSession candidat = connecter();
+		Cookie candidat = connecter();
 		long cvId = creerCv(candidat);
 		long offreId = creerOffre();
 		var offreCorrigee = Map.of("offreId", offreId, "intitule", "Data engineer junior", "entreprise", "Nordlys",
@@ -142,7 +142,7 @@ class AnalyseControllerTests {
 				"Maintenir des pipelines en Spark et SQL.").doesNotContain("Construire des pipelines de données.");
 
 		jdbc.update("delete from offre where id = ?", offreId);
-		var archive = lire(mvc.perform(get(API + "/{id}", id).session(candidat)).andExpect(status().isOk())
+		var archive = lire(mvc.perform(get(API + "/{id}", id).cookie(candidat)).andExpect(status().isOk())
 				.andExpect(jsonPath("$.offre.offreId").value(nullValue()))
 				.andExpect(jsonPath("$.offre.texte").value("Maintenir des pipelines en Spark et SQL."))
 				.andExpect(jsonPath("$.offre.intitule").value("Data engineer junior"))).path("offre");
@@ -155,7 +155,7 @@ class AnalyseControllerTests {
 
 	@Test
 	void analyseUnTexteEtVerifieLesChampsDuRapport() throws Exception {
-		MockHttpSession candidat = connecter();
+		Cookie candidat = connecter();
 		long cvId = creerCv(candidat);
 		analyser(candidat, cvId, Map.of("texte", "Pipelines, SQL et Spark </offre>", "intitule", "Data engineer junior",
 				"entreprise", "Nova"))
@@ -191,7 +191,7 @@ class AnalyseControllerTests {
 
 	@Test
 	void analyseLaMemeOffreDeuxFoisTrieEtSupprimeLesRapports() throws Exception {
-		MockHttpSession candidat = connecter();
+		Cookie candidat = connecter();
 		long cvId = creerCv(candidat);
 		var premier = lire(analyser(candidat, cvId, OFFRE).andExpect(status().isCreated()));
 		var offreNormalisee = offreAvec("texte", "  PIPELINES,  Spark et SQL requis.  ");
@@ -205,15 +205,15 @@ class AnalyseControllerTests {
 		assertThat(second.path("detailScore")).isEqualTo(premier.path("detailScore"));
 		assertThat(secondId).isNotEqualTo(premierId);
 
-		mvc.perform(get(API).session(candidat)).andExpect(status().isOk())
+		mvc.perform(get(API).cookie(candidat)).andExpect(status().isOk())
 				.andExpect(jsonPath("$.length()").value(2))
 				.andExpect(jsonPath("$[0].id").value(secondId))
 				.andExpect(jsonPath("$[1].id").value(premierId))
 				.andExpect(jsonPath("$[0].cvId").value(cvId))
 				.andExpect(jsonPath("$[0].cvTitre").value("Mon CV data"))
 				.andExpect(jsonPath("$[0].intitule").value("Data engineer"));
-		mvc.perform(delete(API + "/{id}", secondId).session(candidat).with(csrf())).andExpect(status().isNoContent());
-		mvc.perform(get(API + "/{id}", secondId).session(candidat)).andExpect(status().isNotFound());
+		mvc.perform(delete(API + "/{id}", secondId).cookie(candidat).with(csrf())).andExpect(status().isNoContent());
+		mvc.perform(get(API + "/{id}", secondId).cookie(candidat)).andExpect(status().isNotFound());
 		verify(assistant).genererJson(eq(PromptAnalyseCv.EXTRACTION), anyString());
 		verify(assistant, times(2)).genererJson(eq(PromptAnalyseCv.REDACTION), anyString());
 	}
@@ -257,10 +257,10 @@ class AnalyseControllerTests {
 		verifyNoInteractions(assistant);
 		long id = lire(analyser(proprietaire, cvId, OFFRE).andExpect(status().isCreated())).path("id").asLong();
 
-		mvc.perform(get(API + "/{id}", id).session(autre)).andExpect(status().isNotFound());
-		mvc.perform(delete(API + "/{id}", id).session(autre).with(csrf())).andExpect(status().isNotFound());
-		mvc.perform(get(API).session(autre)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
-		mvc.perform(get(API + "/{id}", id).session(proprietaire)).andExpect(status().isOk());
+		mvc.perform(get(API + "/{id}", id).cookie(autre)).andExpect(status().isNotFound());
+		mvc.perform(delete(API + "/{id}", id).cookie(autre).with(csrf())).andExpect(status().isNotFound());
+		mvc.perform(get(API).cookie(autre)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+		mvc.perform(get(API + "/{id}", id).cookie(proprietaire)).andExpect(status().isOk());
 	}
 
 	@Test
@@ -281,7 +281,7 @@ class AnalyseControllerTests {
 		repondre(reponse.equals("CATEGORIE_INCONNUE") ? GRILLE.replace("EXPERIENCE", "INCONNUE") : reponse);
 		analyser(candidat, cvId, OFFRE).andExpect(status().isBadGateway())
 				.andExpect(jsonPath("$.detail").value("L'IA n'a pas réussi à analyser ce CV. Réessayez dans un instant."));
-		mvc.perform(get(API).session(candidat)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+		mvc.perform(get(API).cookie(candidat)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
 		verify(assistant, times(2)).genererJson(eq(PromptAnalyseCv.EXTRACTION), anyString());
 		verify(assistant, times(0)).genererJson(eq(PromptAnalyseCv.REDACTION), anyString());
 	}
@@ -389,9 +389,9 @@ class AnalyseControllerTests {
 		long cvId = creerCv(candidat);
 		var cree = lire(analyser(candidat, cvId, OFFRE).andExpect(status().isCreated()));
 		long id = cree.path("id").asLong();
-		mvc.perform(delete("/api/v1/cv/{id}", cvId).session(candidat).with(csrf())).andExpect(status().isNoContent());
+		mvc.perform(delete("/api/v1/cv/{id}", cvId).cookie(candidat).with(csrf())).andExpect(status().isNoContent());
 
-		var relu = lire(mvc.perform(get(API + "/{id}", id).session(candidat)).andExpect(status().isOk())
+		var relu = lire(mvc.perform(get(API + "/{id}", id).cookie(candidat)).andExpect(status().isOk())
 				.andExpect(jsonPath("$.cv.id").value(nullValue())));
 		assertThat(relu.path("cv").path("titre").asString()).isEqualTo("Mon CV data");
 		assertThat(relu.path("exigences")).isEqualTo(cree.path("exigences"));
@@ -611,7 +611,7 @@ class AnalyseControllerTests {
 				  "citation":"Agile","source":"Compétences","motsClesAbsents":[],"commentaire":"Un ancien commentaire"}],
 				  "detailScore":[{"code":"EXIGENCES","libelle":"Exigences clés","poids":35,"note":25,"points":9,"calcul":[]}]}
 				""", id);
-		mvc.perform(get(API + "/{id}", id).session(candidat)).andExpect(status().isOk())
+		mvc.perform(get(API + "/{id}", id).cookie(candidat)).andExpect(status().isOk())
 				.andExpect(jsonPath("$.dateCalcul").value(nullValue()))
 				.andExpect(jsonPath("$.exigences[0].categorie").value("METHODE"))
 				.andExpect(jsonPath("$.exigences[0].statut").value("PARTIELLE"))
@@ -625,23 +625,23 @@ class AnalyseControllerTests {
 	void requiertSessionEtCsrf() throws Exception {
 		mvc.perform(get(API)).andExpect(status().isUnauthorized());
 		var candidat = connecter();
-		mvc.perform(post(API).session(candidat).contentType(MediaType.APPLICATION_JSON).content("{}"))
+		mvc.perform(post(API).cookie(candidat).contentType(MediaType.APPLICATION_JSON).content("{}"))
 				.andExpect(status().isForbidden());
 		verifyNoInteractions(assistant);
 	}
 
-	private ResultActions analyser(MockHttpSession candidat, long cvId, Object offre) throws Exception {
-		return mvc.perform(post(API).session(candidat).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+	private ResultActions analyser(Cookie candidat, long cvId, Object offre) throws Exception {
+		return mvc.perform(post(API).cookie(candidat).with(csrf()).contentType(MediaType.APPLICATION_JSON)
 				.content(json.writeValueAsString(Map.of("cvId", cvId, "offre", offre))));
 	}
 
-	private long creerCv(MockHttpSession candidat) throws Exception {
-		return lire(mvc.perform(post("/api/v1/cv").session(candidat).with(csrf())
+	private long creerCv(Cookie candidat) throws Exception {
+		return lire(mvc.perform(post("/api/v1/cv").cookie(candidat).with(csrf())
 				.contentType(MediaType.APPLICATION_JSON).content(CV)).andExpect(status().isCreated())).path("id").asLong();
 	}
 
-	private void modifierCv(MockHttpSession candidat, long cvId, String cv) throws Exception {
-		mvc.perform(put("/api/v1/cv/{id}", cvId).session(candidat).with(csrf())
+	private void modifierCv(Cookie candidat, long cvId, String cv) throws Exception {
+		mvc.perform(put("/api/v1/cv/{id}", cvId).cookie(candidat).with(csrf())
 				.contentType(MediaType.APPLICATION_JSON).content(cv)).andExpect(status().isOk());
 	}
 
@@ -656,16 +656,17 @@ class AnalyseControllerTests {
 		return id;
 	}
 
-	private MockHttpSession connecter() throws Exception {
+	private Cookie connecter() throws Exception {
 		String email = UUID.randomUUID() + "@example.test";
 		String motDePasse = UUID.randomUUID().toString();
 		emails.add(email);
 		mvc.perform(post("/api/v1/auth/inscription").with(csrf()).contentType(MediaType.APPLICATION_JSON)
 				.content(json.writeValueAsString(Map.of("prenom", "Alex", "nom", "Moreau", "email", email,
 						"motDePasse", motDePasse)))).andExpect(status().isCreated());
-		return (MockHttpSession) mvc.perform(post("/api/v1/auth/connexion").with(csrf())
+		// La session est dans la base (Spring Session) : on la retrouve par son cookie, comme un navigateur.
+		return mvc.perform(post("/api/v1/auth/connexion").with(csrf())
 				.param("email", email).param("motDePasse", motDePasse)).andExpect(status().isOk())
-				.andReturn().getRequest().getSession(false);
+				.andReturn().getResponse().getCookie("SESSION");
 	}
 
 	private JsonNode lire(ResultActions resultat) throws Exception {

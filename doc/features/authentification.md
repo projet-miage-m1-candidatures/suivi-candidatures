@@ -32,8 +32,9 @@ de ce compte.
    La configuration de `formLogin` associe `usernameParameter` à `email` et `passwordParameter` à `motDePasse`.
    Le serveur normalise l'e-mail comme à l'inscription et vérifie le mot de passe à partir du hachage.
    En cas de succès, Spring Security conserve l'identité du compte dans la session côté serveur.
-   Le navigateur reçoit `JSESSIONID`, le cookie qui contient l'identifiant de la session.
-3. **Requêtes suivantes.** Le navigateur joint `JSESSIONID` aux appels vers l'application. Spring Security retrouve
+   Spring Session enregistre cette session dans PostgreSQL : elle survit à un redémarrage de l'application.
+   Le navigateur reçoit `SESSION`, le cookie qui contient l'identifiant de la session.
+3. **Requêtes suivantes.** Le navigateur joint `SESSION` aux appels vers l'application. Spring Security retrouve
    la session. Le service `CandidatCourant` donne aux modules métier l'identifiant du compte connecté. Chaque module
    utilise cet identifiant pour vérifier que les données demandées appartiennent au candidat.
 4. **Déconnexion.** Le navigateur envoie un `POST` et Spring Security invalide la session. Une requête ultérieure
