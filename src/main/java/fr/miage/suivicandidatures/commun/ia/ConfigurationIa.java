@@ -25,7 +25,7 @@ class ConfigurationIa {
 	AssistantIaOpenAi assistantIaOpenAi(ProprietesIa proprietes) {
 		HttpClient clientHttp = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 		JdkClientHttpRequestFactory fabrique = new JdkClientHttpRequestFactory(clientHttp);
-		fabrique.setReadTimeout(Duration.ofSeconds(60));
+		fabrique.setReadTimeout(Duration.ofSeconds(180));
 		return new AssistantIaOpenAi(proprietes, RestClient.builder().requestFactory(fabrique));
 	}
 }

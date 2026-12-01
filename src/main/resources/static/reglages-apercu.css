@@ -1,0 +1,21 @@
+/* Bloc « Aperçu du PDF » (Mon CV, atelier CV, lettre) : titre, état de la sauvegarde, téléchargement,
+   puis la barre de réglages, un bouton par réglage avec son menu. */
+.apercu-bloc{display:flex;flex-direction:column;gap:12px;padding:16px 18px;border-radius:24px;background:#fff;box-shadow:0 10px 30px rgba(15,42,92,.08)}
+.apercu-tete{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.apercu-tete h2{margin:0 auto 0 0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:26px}
+.apercu-tete .statut{text-align:right}
+.statut[data-etat=ok]:before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#3a9a6a;vertical-align:1px}
+.statut[data-etat=erreur]{color:#a02738}
+.statut{font-size:13px;color:#4a5f86}
+.reglages{display:flex;flex-wrap:wrap;gap:8px}
+.reglage{position:relative}
+.choix-reglage{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px 0 14px;border-radius:12px;border:1.5px solid #d3dbe8;background:#fff;color:#0f2a5c;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.choix-reglage:hover,.choix-reglage[aria-expanded=true]{border-color:#0f2a5c}
+.choix-reglage svg{flex:none;transition:transform .15s}
+.choix-reglage[aria-expanded=true] svg{transform:rotate(180deg)}
+.menu-reglage{position:absolute;left:0;top:calc(100% + 6px);z-index:15;min-width:230px;max-height:460px;overflow:auto;padding:6px;border-radius:14px;background:#fff;box-shadow:0 12px 32px rgba(15,42,92,.2)}
+.menu-reglage button{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#0f2a5c;font-size:15px;text-align:left;cursor:pointer}
+.menu-reglage button:hover{background:#f1f6fd}
+.menu-reglage [aria-checked=true]{background:#e3edfc;font-weight:700}
+.menu-titre{margin:0;padding:8px 12px 4px;font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#4a5f86}
+.nuancier{flex:none;width:14px;height:14px;border-radius:50%}

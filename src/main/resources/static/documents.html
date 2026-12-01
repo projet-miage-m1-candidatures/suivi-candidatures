@@ -6,6 +6,7 @@
 <title>Documents pour l'offre · Suivi Candidatures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/commun.css">
 <style>
 body{margin:0;font-family:'Instrument Sans',system-ui,sans-serif;color:#0f2a5c;background:#f1f6fd}
 a{text-decoration:none;color:inherit}
@@ -19,7 +20,7 @@ button{font-family:inherit}
 <div style="width:100%;min-height:900px;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:stretch;background:#f1f6fd;font-family:'Instrument Sans',system-ui,sans-serif;color:#0f2a5c;line-height:1.5">
 
 <!-- ===== Menu latéral (identique sur tous les écrans) ===== -->
-<aside style="flex:1 1 248px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:30px;padding:28px 20px;background:linear-gradient(180deg,#2a64cc 0%,#3672d6 72%,#5a8de0 100%);color:#fff">
+<aside class="menu-lateral" style="flex:1 1 248px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:30px;padding:28px 20px;background:linear-gradient(180deg,#2a64cc 0%,#3672d6 72%,#5a8de0 100%);color:#fff">
 <div aria-hidden="true" style="position:absolute;left:-90px;bottom:-60px;width:380px;height:190px;background:radial-gradient(closest-side,#fff 0%,rgba(255,255,255,.7) 45%,rgba(255,255,255,0) 100%);opacity:.35"></div>
 <a href="tableau-de-bord.html" style="position:relative;display:flex;align-items:center;gap:10px;padding:0 6px;color:#fff;font-weight:700;font-size:19px;letter-spacing:-.01em">
 <span style="display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:#fff">
@@ -36,7 +37,7 @@ button{font-family:inherit}
 <div style="display:flex;flex-direction:column;gap:6px">
 <div style="padding:0 18px 4px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#e3edff">Préparer</div>
 <a href="mes-cv.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500">Mes CV</a>
-<a href="analyser-offre.html" aria-current="page" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;background:#fff;color:#0f2a5c;font-size:15.5px;font-weight:700;box-shadow:0 6px 18px rgba(15,42,92,.18)">Analyser une offre</a>
+<a href="analyser-cv.html" aria-current="page" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;background:#fff;color:#0f2a5c;font-size:15.5px;font-weight:700;box-shadow:0 6px 18px rgba(15,42,92,.18)">Analyser un CV</a>
 <a href="mes-lettres.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500">Mes lettres</a>
 </div>
 </nav>
@@ -51,10 +52,10 @@ button{font-family:inherit}
 </aside>
 
 <!-- ===== Page : Documents pour l'offre ===== -->
-<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:36px 44px 56px;display:flex;flex-direction:column;gap:24px;background:radial-gradient(520px 220px at 94% -4%,#fff 0%,rgba(255,255,255,0) 100%),linear-gradient(180deg,#d6e6fb 0%,#f1f6fd 300px)">
+<main class="page">
 
 <nav aria-label="Fil d'Ariane" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:#4a5f86">
-<a href="analyse-offre.html" style="color:#4a5f86;text-decoration:underline;text-underline-offset:3px">Analyser une offre</a>
+<a href="analyser-cv.html" style="color:#4a5f86;text-decoration:underline;text-underline-offset:3px">Analyser un CV</a>
 <span aria-hidden="true">›</span>
 <span style="font-weight:600;color:#0f2a5c">Data engineer · Nova Logistique</span>
 </nav>
@@ -70,7 +71,7 @@ button{font-family:inherit}
 <li aria-hidden="true" style="width:44px;height:2px;background:#bcd3f5"></li>
 <li style="display:flex;align-items:center;gap:10px">
 <span style="display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#dfeafb;color:#1d4fa8;font-size:14px;font-weight:700">2</span>
-<a href="analyse-offre.html" style="font-size:15px;color:#4a5f86">Analyse</a>
+<a href="analyser-cv.html" style="font-size:15px;color:#4a5f86">Analyse</a>
 </li>
 <li aria-hidden="true" style="width:44px;height:2px;background:#bcd3f5"></li>
 <li aria-current="step" style="display:flex;align-items:center;gap:10px">

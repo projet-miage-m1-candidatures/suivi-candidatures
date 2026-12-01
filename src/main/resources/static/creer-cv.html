@@ -3,24 +3,280 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Créer un CV · Suivi Candidatures</title>
+<title>Mon CV · Suivi Candidatures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/commun.css">
+<link rel="stylesheet" href="/reglages-apercu.css">
+<link rel="stylesheet" href="/feuille-modifiable.css">
+<link rel="stylesheet" href="/pages-cv.css">
 <style>
 body{margin:0;font-family:'Instrument Sans',system-ui,sans-serif;color:#0f2a5c;background:#f1f6fd}
 a{text-decoration:none;color:inherit}
 a:hover{opacity:.88}
 a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #0f2a5c;outline-offset:3px}
 button{font-family:inherit}
-input{font-family:inherit}
+[hidden]{display:none!important}
+/* Menu de gauche : toujours en entier à l'écran, seul le contenu de droite défile (sur mobile, il reste au-dessus). */
+.fil{display:flex;flex-wrap:wrap;gap:8px;font-size:13.5px;color:#4a5f86}
+.fil a{color:#1d4fa8;text-decoration:underline;text-underline-offset:3px}
+.page-tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px}
+.actions-tete{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.actions-tete .boutons{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.contenu-panneau{display:flex;flex-direction:column;gap:16px;min-width:0}
+.ia{display:flex;flex-direction:column;gap:12px;padding:20px 22px;border-radius:22px;background:linear-gradient(160deg,#fffaf0 0%,#fff3d1 100%);border:1.5px solid #f3dfa0;box-shadow:0 10px 30px rgba(15,42,92,.06)}
+.titre-cv{display:flex;align-items:center;gap:8px;min-width:0}
+.titre-cv [data-titre-page]{min-width:0;overflow-wrap:anywhere;cursor:text}
+.renommer{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:transparent;color:#4a5f86;cursor:pointer}
+.renommer:hover,.renommer:focus-visible{background:#e3edfc;color:#0f2a5c}
+.titre-cv-saisie{width:100%;box-sizing:border-box;margin:0;padding:2px 10px;border:0;border-bottom:2px solid #1d4fa8;border-radius:8px 8px 0 0;background:#fff;color:#0f2a5c;font-family:'Instrument Serif',Georgia,serif;font-size:34px;line-height:1.15;outline:none}
+.page-tete h1{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:34px;line-height:1;letter-spacing:-.015em;color:#0f2a5c}
+/* Formulaire à la largeur de la colonne d'outils des ateliers : l'aperçu a la même taille que leur feuille. */
+.colonnes{display:grid;grid-template-columns:var(--colonne-outils) minmax(0,1fr);gap:22px;align-items:start}
+.panneau{display:flex;flex-direction:column;gap:16px;min-width:0;padding:22px 24px;border-radius:24px;background:#fff;box-shadow:0 10px 30px rgba(15,42,92,.08)}
+.panneau h2{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:30px;line-height:1.1}
+.aide{margin:-8px 0 0;font-size:13.5px;color:#4a5f86}
+.champs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:14px}
+.champ{display:flex;flex-direction:column;gap:6px;min-width:0}
+.champ span{font-size:14px;font-weight:700}
+.champ input,.champ textarea,.champ select{width:100%;min-height:46px;box-sizing:border-box;padding:10px 14px;border-radius:14px;border:1.5px solid #bcd3f5;background-color:#fff;color:#0f2a5c;font-family:inherit;font-size:15px}
+.champ textarea{min-height:96px;resize:vertical;line-height:1.5}
+.champ [aria-invalid=true]{border-color:#c4534f}
+.erreur{margin:0;font-size:13px;color:#a02738}
+.resume{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:16px;background:#f1f6fd}
+.resume strong{display:block;font-size:15px}
+.resume span{font-size:13.5px;color:#4a5f86}
+.resume-actions{display:flex;gap:8px;flex:none}
+.editeur{display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:18px;border:1.5px solid #bcd3f5}
+.editeur h3{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:24px}
+.ligne-liste{display:flex;gap:10px;align-items:center}
+.ligne-liste input{flex:1;min-width:0;min-height:44px;box-sizing:border-box;padding:10px 14px;border-radius:14px;border:1.5px solid #bcd3f5;font-family:inherit;font-size:15px;color:#0f2a5c}
+.rangee{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:10px;align-items:end}
+.rangee-langue,.rangee-lien{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+.rangee-lien{grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto}
+.date{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px}
+.date select,.date input{width:100%;min-height:46px;box-sizing:border-box;padding:10px 12px;border-radius:14px;border:1.5px solid #bcd3f5;background-color:#fff;color:#0f2a5c;font-family:inherit;font-size:15px}
+.date :disabled,.champ :disabled{background:#f1f4f9;color:#9aa6bd}
+.case{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:600;cursor:pointer}
+.case input{width:20px;height:20px;accent-color:#2a64cc}
+.puces{display:flex;flex-wrap:wrap;gap:8px}
+.puce{min-width:46px;min-height:38px;padding:0 12px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+.puce[aria-pressed=true]{border-color:#2a64cc;background:#2a64cc;color:#fff}
+.sous-titre{margin:8px 0 0;font-size:17px;font-weight:700}
+.bouton{display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;border:1.5px solid #9dbbea;background:#fff;color:#0f2a5c;font-family:inherit;font-size:14.5px;font-weight:600;cursor:pointer;text-decoration:none}
+.bouton-petit{min-height:38px;padding:0 14px;font-size:13.5px}
+.bouton-jaune{border:0;background:#ffc933;font-weight:700;box-shadow:0 8px 22px rgba(15,42,92,.14)}
+.lien{align-self:flex-start;padding:4px 0;border:0;background:transparent;color:#1d4fa8;font-family:inherit;font-size:14.5px;font-weight:700;cursor:pointer}
+.corbeille{display:inline-flex;align-items:center;justify-content:center;flex:none;width:38px;height:38px;padding:0;border:0;border-radius:10px;background:transparent;color:#7d8aa3;cursor:pointer}
+.corbeille:hover{background:#fdecee;color:#a02738}
+.rangee .corbeille{margin-bottom:4px}
+.groupe-competences{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) 32px;gap:8px;align-items:center}
+.groupe-competences input{width:100%;min-height:44px;box-sizing:border-box;padding:10px 14px;border-radius:14px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-family:inherit;font-size:15px}
+.groupe-competences .corbeille{width:32px;height:32px}
+.groupe-competences.entetes span{font-size:13px;font-weight:600;color:#4a5f86}
+.ligne-texte{align-items:flex-start}
+.ligne-texte textarea{flex:1;min-width:0}
+.ajouts{display:flex;flex-wrap:wrap;gap:4px 20px}
+.conseil{margin:0;padding:12px 16px;border-radius:14px;background:#e3edfc;font-size:14px;line-height:1.5}
+.navigation{display:flex;align-items:center;gap:10px;padding-top:18px;border-top:1px solid #e3edfc}
+.navigation [data-suivant]{margin-left:auto}
+.navigation .espace{flex:1}
+.depot{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(15,42,92,.55);color:#fff;font-size:22px;font-weight:700;pointer-events:none}
+.depot span{padding:28px 40px;border:3px dashed #fff;border-radius:24px}
+.apercu{position:sticky;top:16px;display:flex;flex-direction:column;gap:14px;min-width:0;max-height:calc(100vh - 32px);box-sizing:border-box}
+select{appearance:none;-webkit-appearance:none;background-color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231d4fa8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;background-size:12px 8px;padding-right:44px!important;cursor:pointer}
+select:disabled{cursor:default;opacity:.7}
+select:hover:not(:disabled){border-color:#9dbbea}
+.segments{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:999px;border:1.5px solid #bcd3f5}
+.segments button{min-height:36px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:#4a5f86;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.segments button[aria-pressed=true]{background:#2a64cc;color:#fff}
+.bureau{flex:1 1 auto;min-height:0;overflow:auto;padding:0 6px 24px}
+.cadre-feuille{position:relative;width:100%}
+.feuille{position:absolute;top:0;left:0;width:794px;min-height:1123px;transform-origin:top left}
+/* L'aperçu est modifiable, mais reste fidèle au PDF : une ligne vide n'apparaît que le temps de l'écrire
+   (« ligne-ouverte » : celle que la touche Entrée vient de créer, pour qu'elle puisse recevoir le curseur). */
+[data-feuille] li:not(.ligne-ouverte):has(> .cv-champ:empty:not(:focus)){display:none}
+main.page{gap:16px;padding-top:22px}
+.recap{display:grid;grid-template-columns:20px max-content minmax(0,1fr) auto;column-gap:12px;margin:0;padding:0;list-style:none}
+.a-completer{margin:0;padding:0;list-style:none}
+.a-completer li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #e3edfc;font-size:14.5px}
+.a-completer .bouton{flex:none;white-space:nowrap}
+.bilan{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;background:#f1f6fd}
+.bilan-tete{display:flex;justify-content:space-between;gap:12px;font-size:14.5px}
+.bilan-tete span{color:#4a5f86}
+.barre{height:8px;overflow:hidden;border-radius:999px;background:#dbe6f7}
+.barre span{display:block;height:100%;border-radius:inherit;background:#2a64cc}
+.encadre-conseils{display:flex;flex-direction:column;gap:12px;padding:20px 22px;border-radius:22px;background:#fff;box-shadow:0 10px 30px rgba(15,42,92,.08)}
+.blocs-verification{display:flex;flex-direction:column;gap:16px}
+.blocs-verification:empty{display:none}
+.encadre-conseils h3{margin:0;font-size:17px;font-weight:700}
+.encadre-conseils .aide{margin:-6px 0 0}
+.tout-bon{display:flex;align-items:center;gap:8px;margin:0;font-size:14.5px;font-weight:600;color:#14573f}
+.recap li{grid-column:1/-1;display:grid;grid-template-columns:subgrid;align-items:center;padding:9px 0;border-bottom:1px solid #e3edfc;font-size:14.5px}
+.recap li:last-child{border-bottom:0}
+.recap .resume-section{font-size:14px;color:#4a5f86}
+.recap .resume-section em{font-style:normal;color:#7d8aa3}
+.recap .rond{display:block;width:18px;height:18px;box-sizing:border-box;border-radius:50%;border:2px solid #b7c6de}
+.recap .fait{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#3a9a6a;color:#fff}
+.recap .lien{justify-self:end}
+.notification{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:20;max-width:min(560px,calc(100% - 32px));padding:12px 18px;border-radius:14px;background:#0f2a5c;color:#fff;font-size:14.5px;box-shadow:0 12px 32px rgba(15,42,92,.3)}
+@media (max-width:1200px){.colonnes{grid-template-columns:minmax(0,1fr)}.apercu{position:static;max-height:none}}
+@media (max-width:700px){.rangee,.rangee-langue{grid-template-columns:minmax(0,1fr)}}
+
+
+.etapes{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0;padding:6px;list-style:none;border-radius:999px;background:#fff;box-shadow:0 6px 20px rgba(15,42,92,.06)}
+.etapes li{flex:1 1 auto}
+.etapes button{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:38px;padding:0 12px;border:0;border-radius:999px;background:transparent;cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:600;color:#4a5f86;text-align:center;white-space:nowrap}
+.etapes button:hover{background:#f1f6fd}
+.etapes .rond{flex:none;width:16px;height:16px;box-sizing:border-box;border-radius:50%;border:1.5px solid #b7c6de}
+.etapes .fait{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#3a9a6a;color:#fff}
+.etapes .remplie button{color:#14573f}
+.etapes [aria-current=step] button{background:#2a64cc;color:#fff}
+.etapes [aria-current=step] .rond{border-color:#fff}
+.etapes .alerte{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#ffc933;color:#3d2a00;font-size:12.5px;font-weight:800;line-height:1}
+@media (max-width:700px){.etapes{border-radius:20px}}
+.page-tete .intro{margin:6px 0 0;font-size:15px;color:#4a5f86}
+/* ----- Améliorer avec l'IA ----- */
+.ia h3{display:flex;align-items:center;gap:10px;margin:0;font-size:17px;font-weight:700}
+.ia h3 span{display:flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;border-radius:10px;background:#ffc933;font-size:15px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.etapes .etape-ia button{background:#fff8e0;color:#5a3d00}
+.etapes .etape-ia button:hover{background:#ffefb8}
+.etapes.mode-ia{border:1.5px solid #f3dfa0}
+.etapes .mode{flex:none;display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:999px;background:#ffc933;font-size:13.5px;font-weight:700;white-space:nowrap}
+.etapes .compte{min-width:20px;box-sizing:border-box;padding:0 7px;border-radius:999px;background:#fff1c2;color:#5a3d00;font-size:12px;font-weight:700;line-height:18px}
+.etapes [aria-current=step] .compte{background:rgba(255,255,255,.2);color:#fff}
+.etapes .quitter{flex:none}
+.etapes .quitter button{color:#1d4fa8;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.surtitre{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8a5a00}
+.ia-tete{display:flex;flex-direction:column;gap:4px}
+.proposition{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;border:1.5px solid #dbe6f7;background:#fff}
+.proposition[data-choix=acceptee]{border-color:#e3edfc;background:#f3faf6}
+.proposition[data-choix=refusee],.proposition[data-choix=perimee]{border-color:#e3edfc;background:#f8f9fb}
+.proposition .lieu{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;color:#4a5f86}
+.proposition .lieu b{flex:none;color:#a35b00}
+.proposition .lieu i{font-style:normal;color:#0f2a5c}
+.proposition .avec-reponse{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#fff3cc;color:#7a4a00;font-size:11.5px;font-style:normal}
+.proposition.recente{animation:carte-recente 2.4s ease-out}
+@keyframes carte-recente{0%,40%{border-color:#f2b705;box-shadow:0 0 0 4px rgba(242,183,5,.35)}100%{border-color:#dbe6f7;box-shadow:none}}
+@media (prefers-reduced-motion:reduce){.proposition.recente{animation:none;border-color:#f2b705}}
+.proposition[data-choix=acceptee] .lieu b{color:#14573f}
+.proposition[data-choix=refusee] .lieu b,.proposition[data-choix=perimee] .lieu b{color:#6b7a96}
+.proposition p{margin:0}
+/* « Avant » puis « Après », l'un sous l'autre : on lit l'ancien texte, puis la proposition (cases à compléter comprises) */
+.proposition .version{display:flex;flex-direction:column;gap:3px;padding:10px 14px;border-radius:12px}
+.proposition .version small{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.proposition .avant{background:#f4f6fa;color:#4a5f86;font-size:14px}
+.proposition .apres{background:#eef8f2;color:#0f2a5c;font-size:15px;font-weight:600}
+.proposition .apres small{color:#14573f}
+.proposition[data-choix=refusee] .apres,.proposition[data-choix=perimee] .apres{background:#f4f6fa;color:#6b7a96;font-weight:500}
+.proposition[data-choix=refusee] .apres small,.proposition[data-choix=perimee] .apres small{color:#6b7a96}
+.proposition .raison{font-size:13px;color:#4a5f86}
+.proposition .choix{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.proposition .reformuler,.proposition .sans-chiffre{margin-left:auto}
+.proposition .sans-chiffre+.reformuler{margin-left:0}
+.bouton-reformuler{gap:6px;border-color:#f0d49a;background:#fffaf0;color:#5a3d00}
+.bouton-reformuler[aria-expanded=true] svg{transform:rotate(180deg)}
+.reformuler .menu-reglage{left:auto;right:0;min-width:250px}
+@media (max-width:480px){.proposition{padding:12px}.proposition .choix{gap:6px}.proposition .choix .bouton-petit{padding:0 11px}}
+.reformuler .menu-reglage button{flex-direction:column;align-items:flex-start;gap:1px;min-height:0;padding:8px 12px;font-size:14px;font-weight:700}
+.reformuler .menu-reglage button span{font-size:12.5px;font-weight:500;color:#4a5f86}
+.trou{padding:0 4px;border-radius:6px;background:#fff1c2;color:#8a5a00}
+.consigne-trous{margin:0;font-size:13px;color:#8a5a00}
+.case-chiffre{field-sizing:content;width:4.5em;min-width:3.2em;max-width:9em;height:1.7em;margin:0 3px;padding:0 8px;box-sizing:border-box;border:1.5px dashed #d9a93a;border-radius:8px;background:#fff8e1;color:#0f2a5c;font:inherit;text-align:center;vertical-align:baseline}
+.case-chiffre:focus{outline:none;border-style:solid;border-color:#1d4fa8;background:#fff}
+.case-chiffre:not(:placeholder-shown){border-style:solid;border-color:#3a9a6a;background:#f1faf5}
+.case-chiffre[aria-invalid=true]{border-color:#c4534f;background:#fff1f0}
+.bouton-vert{border:0;background:#3a9a6a;color:#fff;font-weight:700}
+.bouton:disabled{opacity:.45;cursor:default}
+.bouton-ia{min-height:32px;padding:0 10px;border-radius:999px;border:1px solid #f0d49a;background:#fffaf0;color:#5a3d00;font-size:12.5px;font-weight:600;cursor:pointer}
+.bouton-ia:disabled{opacity:.5;cursor:default}
+/* Aperçu en mode IA : proposition à revoir (pointillés) ou acceptée (vert). Jamais dans le PDF. */
+/* Deux façons d'améliorer : le bloc de Vérification et le menu de la pastille */
+.choix-ia{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;background:#fff;border:1.5px solid #f0d49a}
+.choix-ia.principal{border:2px solid #ffc933}
+.choix-ia>div{flex:1;min-width:0}
+.choix-ia strong{display:block;font-size:15px}
+.choix-ia span{font-size:13.5px;color:#4a5f86}
+.choix-ia .bouton{flex:none;white-space:nowrap}
+.etapes .reglage{position:relative}
+.etapes .menu-ia{left:auto;right:0;min-width:290px}
+.etapes .menu-ia button{flex-direction:column;align-items:flex-start;gap:2px;min-height:0;padding:10px 12px;border-radius:10px;background:transparent;color:#0f2a5c;font-size:14.5px;font-weight:700;white-space:normal;text-align:left}
+.etapes .menu-ia button:hover{background:#f1f6fd}
+.etapes .menu-ia button span{font-size:12.5px;font-weight:500;color:#4a5f86}
+.etapes .etape-ia>button svg{transition:transform .15s}
+.etapes .etape-ia>button[aria-expanded=true] svg{transform:rotate(180deg)}
+/* Améliorer en un clic : barre d'actions, puis les deux versions côte à côte */
+.barre-un-clic{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:22px;background:#fff;border:1.5px solid #f3dfa0;box-shadow:0 6px 20px rgba(15,42,92,.06)}
+.barre-un-clic .resume-un-clic{flex:1 1 220px;font-size:14px;color:#33476b}
+.note-un-clic{margin:-6px 4px 0;font-size:13px;color:#4a5f86}
+.comparaison{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.colonne-comparaison{display:flex;flex-direction:column;gap:12px;min-width:0}
+.colonne-comparaison h2{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:26px}
+.tete-comparaison{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:0 4px}
+.tete-comparaison p{margin:0;font-size:13.5px;color:#4a5f86}
+.legende{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#4a5f86}
+.legende i{width:12px;height:12px;border-radius:3px;background:#d6f0e1}
+.attente-un-clic{display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:32px;background:#fff;box-shadow:0 12px 32px rgba(15,42,92,.16);font-size:15px;color:#7d8aa3;text-align:center}
+.cadre-feuille.estompe{opacity:.45}
+.chiffres-un-clic{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 18px;border-radius:18px;background:#fffaf0;border:1.5px solid #f0d49a}
+.chiffres-un-clic>div{flex:1 1 360px;min-width:0;font-size:13.5px;color:#4a5f86}
+.chiffres-un-clic strong{display:block;font-size:14.5px;color:#0f2a5c}
+.chiffres-un-clic .actions-suite{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;margin-left:auto}
+.barre-un-clic .mode{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:999px;background:#ffc933;font-size:13.5px;font-weight:700;white-space:nowrap}
+.alerte-ronde{display:flex;align-items:center;justify-content:center;flex:none;width:26px;height:26px;border-radius:50%;background:#ffc933;color:#3d2a00;font-weight:800}
+@media (max-width:1100px){.comparaison{grid-template-columns:minmax(0,1fr)}}
+/* Mode IA : ce que seul le candidat peut compléter, et un champ vide pour lequel l'IA propose un texte */
+.points-ia{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:16px;background:#fffaf0;border:1.5px solid #f0d49a}
+.points-ia h3{margin:0;font-size:15.5px;font-weight:700}
+.points-ia ul{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.points-ia li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:10px 0;border-top:1px solid #f3e3bd;font-size:14px}
+.points-ia li>span{flex:1 1 220px;min-width:0}
+.points-ia li .bouton{flex:none}
+.reponse-rapide{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1 1 100%}
+.reponse-rapide input,.reponse-rapide select{flex:1 1 200px;min-width:0;min-height:40px;box-sizing:border-box;padding:0 12px;border-radius:12px;border:1.5px solid #f0d49a;background:#fff;color:#0f2a5c;font:inherit;font-size:14px}
+.reponse-rapide input[type=date]{flex:0 1 170px}
+.reponse-rapide .ou{font-size:13.5px;color:#4a5f86}
+.reponse-rapide .lien,.points-ia .passer{align-self:center;padding:4px 2px;font-size:13.5px}
+.erreur-rapide{flex:1 1 100%;margin:0;font-size:13px;color:#a02738}
+.formulaire-rapide{display:flex;flex:1 1 100%;flex-direction:column;gap:8px;min-width:0}
+.actions-rapides{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px 12px}
+.actions-rapides .lien{display:inline-flex;align-items:center;align-self:center;min-height:38px;padding:0 2px;font-size:13.5px}
+.bandeau-ia{margin:0;padding:9px 12px;border-radius:10px;background:#edf3fd;color:#355584;font-size:13.5px}
+.entrees-guidees{padding:14px 16px;border:1px solid #d7e3f4;border-radius:16px;background:#fff}
+.entrees-guidees h3{margin:0 0 8px;font-size:15.5px}
+.entrees-guidees ul{list-style:none;margin:0;padding:0}
+.entrees-guidees li,.ajout-entree-guidee{padding:8px 0}
+.entrees-guidees li+li,.ajout-entree-guidee{border-top:1px solid #e3ebf8}
+.entrees-guidees form{margin-top:8px}
+.ajout-entree-guidee{padding-bottom:0}
+.entree-guidee{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;font-size:14px}
+.entree-guidee span{overflow-wrap:anywhere}
+.entree-guidee .bouton{flex:none}
+.reponse-rapide input[aria-invalid=true]{border-color:#a02738}
+.points-ia .plus-tard{flex:1 1 auto;font-size:12.5px;color:#7d8aa3}
+.reponse-conseil.sans-champ{align-items:center;justify-content:flex-end}
+/* Répondre au conseil : la réponse part à l'IA, qui propose une nouvelle version du champ */
+.reponse-conseil{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;flex:1 1 100%}
+.reponse-conseil textarea{flex:1 1 160px;min-width:0;min-height:44px;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1.5px solid #f0d49a;background:#fff;color:#0f2a5c;font:inherit;font-size:14px;resize:vertical}
+.reponse-conseil .actions-rapides{margin-left:auto}
+.reponse-conseil select{flex:1;min-width:0;min-height:40px;padding:0 10px;border-radius:12px;border:1.5px solid #f0d49a;background:#fff;color:#0f2a5c;font:inherit}
+.source-ia{margin-right:6px;color:#a35b00}
+.proposition .avant.vide p{font-style:italic}
+mark.ia-attente,.cv-champ.ia-attente{background:#fffaf0;color:inherit;border-bottom:2px dotted #e09a12}
+mark.ia-acceptee,.cv-champ.ia-acceptee{background:#d6f0e1;color:inherit}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Inter:wght@400;600;700&family=IBM+Plex+Sans:wght@400;600;700&family=Lato:wght@400;700&family=Open+Sans:wght@400;600;700&family=Roboto:wght@400;500;700&family=EB+Garamond:wght@400;600;700&family=Lora:wght@400;600;700&family=Source+Serif+4:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/cv-modeles.css">
+<link rel="stylesheet" href="/cv-import.css">
+<link rel="stylesheet" href="/progression.css">
 <script type="module" src="/authentification.js"></script>
 </head>
 <body>
-<div style="width:100%;min-height:900px;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:stretch;background:#f1f6fd;font-family:'Instrument Sans',system-ui,sans-serif;color:#0f2a5c;line-height:1.5">
+<div style="width:100%;min-height:100vh;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:stretch;background:#f1f6fd;font-family:'Instrument Sans',system-ui,sans-serif;color:#0f2a5c;line-height:1.5">
 
 <!-- ===== Menu latéral (identique sur tous les écrans) ===== -->
-<aside style="flex:1 1 248px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:30px;padding:28px 20px;background:linear-gradient(180deg,#2a64cc 0%,#3672d6 72%,#5a8de0 100%);color:#fff">
+<aside class="menu-lateral" style="flex:1 1 248px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:30px;padding:28px 20px;background:linear-gradient(180deg,#2a64cc 0%,#3672d6 72%,#5a8de0 100%);color:#fff">
 <div aria-hidden="true" style="position:absolute;left:-90px;bottom:-60px;width:380px;height:190px;background:radial-gradient(closest-side,#fff 0%,rgba(255,255,255,.7) 45%,rgba(255,255,255,0) 100%);opacity:.35"></div>
 <a href="tableau-de-bord.html" style="position:relative;display:flex;align-items:center;gap:10px;padding:0 6px;color:#fff;font-weight:700;font-size:19px;letter-spacing:-.01em">
 <span style="display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:#fff">
@@ -37,7 +293,7 @@ input{font-family:inherit}
 <div style="display:flex;flex-direction:column;gap:6px">
 <div style="padding:0 18px 4px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#e3edff">Préparer</div>
 <a href="mes-cv.html" aria-current="page" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;background:#fff;color:#0f2a5c;font-size:15.5px;font-weight:700;box-shadow:0 6px 18px rgba(15,42,92,.18)">Mes CV</a>
-<a href="analyser-offre.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500">Analyser une offre</a>
+<a href="analyser-cv.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500">Analyser un CV</a>
 <a href="mes-lettres.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500">Mes lettres</a>
 </div>
 </nav>
@@ -51,150 +307,2050 @@ input{font-family:inherit}
 </div>
 </aside>
 
-<!-- ===== Page : Créer un CV ===== -->
-<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:36px 44px 56px;display:flex;flex-direction:column;gap:22px;background:radial-gradient(520px 220px at 94% -4%,#fff 0%,rgba(255,255,255,0) 100%),linear-gradient(180deg,#d6e6fb 0%,#f1f6fd 300px)">
+<main class="page">
 
-<nav aria-label="Fil d'Ariane" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:#4a5f86">
-<a href="mes-cv.html" style="color:#4a5f86;text-decoration:underline;text-underline-offset:3px">Mes CV</a>
-<span aria-hidden="true">›</span>
-<span style="font-weight:600;color:#0f2a5c">Nouveau CV</span>
-</nav>
+<nav class="fil" aria-label="Fil d'Ariane"><a href="mes-cv.html">Mes CV</a><span aria-hidden="true">›</span><span data-fil>Nouveau CV</span></nav>
 
-<div style="display:flex;flex-direction:column;gap:8px">
-<h1 style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:52px;line-height:1;letter-spacing:-.015em;color:#0f2a5c">Créer un CV</h1>
-<p style="margin:0;max-width:600px;font-size:16.5px;color:#4a5f86">Remplissez les étapes dans l'ordre. L'aperçu se met à jour pendant que vous écrivez.</p>
+<div class="page-tete">
+<div style="flex:1 1 420px;min-width:0">
+<h1 class="titre-cv"><span data-titre-page title="Double-cliquez pour renommer ce CV">Nouveau CV</span><button type="button" class="renommer" data-renommer aria-label="Renommer ce CV" title="Renommer ce CV"><svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 2.5l3 3L5 14H2v-3z"/><path d="M9 4l3 3"/></svg></button></h1>
+<input class="titre-cv-saisie" data-titre-saisie maxlength="120" aria-label="Titre du CV" required hidden>
+<p class="intro" data-intro>Remplissez les sections : l'aperçu se met à jour en direct. Vous pouvez aussi importer votre CV actuel.</p>
+
 </div>
-
-<!-- Progression -->
-<ol style="list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 8px">
-<li style="flex:1 1 110px;min-width:0;display:flex;flex-direction:column;gap:8px"><span aria-hidden="true" style="height:6px;border-radius:999px;background:#2a64cc"></span><span style="font-size:13px;color:#4a5f86">1. Identité</span></li>
-<li aria-current="step" style="flex:1 1 110px;min-width:0;display:flex;flex-direction:column;gap:8px"><span aria-hidden="true" style="height:6px;border-radius:999px;background:#2a64cc"></span><span style="font-size:13px;font-weight:700;color:#0f2a5c">2. Expériences</span></li>
-<li style="flex:1 1 110px;min-width:0;display:flex;flex-direction:column;gap:8px"><span aria-hidden="true" style="height:6px;border-radius:999px;background:#cfdef5"></span><span style="font-size:13px;color:#4a5f86">3. Formation</span></li>
-<li style="flex:1 1 110px;min-width:0;display:flex;flex-direction:column;gap:8px"><span aria-hidden="true" style="height:6px;border-radius:999px;background:#cfdef5"></span><span style="font-size:13px;color:#4a5f86">4. Compétences</span></li>
-<li style="flex:1 1 110px;min-width:0;display:flex;flex-direction:column;gap:8px"><span aria-hidden="true" style="height:6px;border-radius:999px;background:#cfdef5"></span><span style="font-size:13px;color:#4a5f86">5. Langues</span></li>
-<li style="flex:1 1 110px;min-width:0;display:flex;flex-direction:column;gap:8px"><span aria-hidden="true" style="height:6px;border-radius:999px;background:#cfdef5"></span><span style="font-size:13px;color:#4a5f86">6. Vérification</span></li>
-</ol>
-
-<div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:24px">
-
-<!-- Formulaire -->
-<div style="flex:3 1 440px;min-width:0;display:flex;flex-direction:column;gap:16px">
-
-<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;padding:16px 20px;background:#fff;border-radius:22px;box-shadow:0 10px 30px rgba(15,42,92,.06)">
-<div style="min-width:0">
-<div style="font-size:15.5px;font-weight:700">Directeur technique · SARL Vira</div>
-<div style="font-size:13.5px;color:#4a5f86">2015 – 2023 · 3 réalisations</div>
-</div>
-<button type="button" style="flex:none;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:14px;font-weight:600;cursor:pointer">Modifier</button>
-</div>
-
-<section style="box-sizing:border-box;padding:26px;background:#fff;border-radius:28px;box-shadow:0 12px 40px rgba(15,42,92,.07);display:flex;flex-direction:column;gap:18px">
-<div>
-<h2 style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:28px;line-height:1.1">Nouvelle expérience</h2>
-<div style="font-size:13.5px;color:#4a5f86">Les champs marqués d'un astérisque sont obligatoires.</div>
-</div>
-
-<div style="display:flex;flex-wrap:wrap;gap:14px">
-<div style="flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:6px">
-<label for="poste" style="font-size:13.5px;font-weight:600">Poste *</label>
-<input id="poste" type="text" value="Data engineer (stage)" style="box-sizing:border-box;width:100%;min-height:48px;padding:0 14px;border-radius:14px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:15px;font-weight:500">
-</div>
-<div style="flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:6px">
-<label for="entreprise" style="font-size:13.5px;font-weight:600">Entreprise *</label>
-<input id="entreprise" type="text" value="Projet personnel" style="box-sizing:border-box;width:100%;min-height:48px;padding:0 14px;border-radius:14px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:15px;font-weight:500">
+<div class="actions-tete">
+<div class="boutons" data-actions-tete><button type="button" class="bouton" data-importer title="PDF, Word (DOCX), texte ou image (PNG, JPG), 10 Mo maximum. Le contenu est analysé par l'IA d'OpenAI ; le fichier n'est pas conservé. Un nouveau CV est créé : vos CV existants ne sont jamais remplacés.">Importer un CV</button></div>
 </div>
 </div>
 
-<div style="display:flex;flex-wrap:wrap;gap:14px">
-<div style="flex:1 1 130px;min-width:0;display:flex;flex-direction:column;gap:6px">
-<label for="debut" style="font-size:13.5px;font-weight:600">Début *</label>
-<input id="debut" type="text" value="03 / 2025" style="box-sizing:border-box;width:100%;min-height:48px;padding:0 14px;border-radius:14px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:15px;font-weight:500">
-</div>
-<div style="flex:1 1 130px;min-width:0;display:flex;flex-direction:column;gap:6px">
-<label for="fin" style="font-size:13.5px;font-weight:600">Fin</label>
-<input id="fin" type="text" value="En cours" style="box-sizing:border-box;width:100%;min-height:48px;padding:0 14px;border-radius:14px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:15px;font-weight:500">
-</div>
-<div style="flex:1 1 130px;min-width:0;display:flex;flex-direction:column;gap:6px">
-<label for="lieu" style="font-size:13.5px;font-weight:600">Lieu</label>
-<input id="lieu" type="text" value="Paris" style="box-sizing:border-box;width:100%;min-height:48px;padding:0 14px;border-radius:14px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:15px;font-weight:500">
-</div>
-</div>
+<ol class="etapes" data-etapes aria-label="Étapes"></ol>
 
-<div style="display:flex;flex-direction:column;gap:8px">
-<div style="font-size:13.5px;font-weight:600">Réalisations</div>
-<div style="display:flex;align-items:center;gap:8px">
-<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="#9dbbea" style="flex:none"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
-<label for="real-1" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Réalisation 1</label>
-<input id="real-1" type="text" value="Conçu un pipeline ELT YouTube → PostgreSQL orchestré avec Airflow" style="box-sizing:border-box;flex:1;min-width:0;min-height:48px;padding:0 14px;border-radius:14px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:15px;font-weight:500">
-</div>
-<div style="display:flex;align-items:center;gap:8px">
-<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="#9dbbea" style="flex:none"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
-<label for="real-2" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Réalisation 2</label>
-<input id="real-2" type="text" value="Mis en place des tests de qualité des données" style="box-sizing:border-box;flex:1;min-width:0;min-height:48px;padding:0 14px;border-radius:14px;border:2px solid #2a64cc;background:#fff;color:#0f2a5c;font-size:15px;font-weight:500;box-shadow:0 0 0 4px rgba(42,100,204,.16)">
-</div>
-<button type="button" style="align-self:flex-start;min-height:44px;padding:0 4px;border:0;background:transparent;color:#1d4fa8;font-size:14.5px;font-weight:700;cursor:pointer">+ Ajouter une réalisation</button>
-</div>
-
-<div style="box-sizing:border-box;padding:14px 16px;border-radius:16px;background:#e3edfc;font-size:14.5px;line-height:1.5;color:#1b2f57"><strong style="color:#1d4fa8">Conseil</strong> Commencez par un verbe d'action et ajoutez un résultat chiffré : « Mis en place 40 tests de qualité, 0 donnée en double en production ».</div>
+<!-- Améliorer en un clic : remplace la barre d'étapes et les deux colonnes pendant la comparaison -->
+<div class="barre-un-clic" data-barre-un-clic hidden></div>
+<p class="note-un-clic" data-note-un-clic hidden></p>
+<div class="comparaison" data-comparaison hidden>
+<section class="colonne-comparaison" aria-labelledby="titre-origine">
+<div class="tete-comparaison"><div><h2 id="titre-origine">Version d'origine</h2><p data-sous-titre-origine></p></div></div>
+<div class="cadre-feuille" data-cadre-origine><div class="feuille"><div class="fonds" aria-hidden="true"></div><article></article></div></div>
 </section>
+<section class="colonne-comparaison" aria-labelledby="titre-ameliore">
+<div class="tete-comparaison"><div><h2 id="titre-ameliore">Version améliorée</h2><p data-sous-titre-ameliore></p></div>
+<span class="legende"><i></i>modifié</span></div>
+<div class="attente-un-clic" data-attente-un-clic hidden>La version améliorée apparaîtra ici.</div>
+<div class="cadre-feuille" data-cadre-ameliore><div class="feuille"><div class="fonds" aria-hidden="true"></div><article></article></div></div>
+</section>
+</div>
+<div class="chiffres-un-clic" data-chiffres-un-clic hidden></div>
 
-<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
-<button type="button" style="min-height:48px;padding:0 22px;border-radius:999px;border:1.5px solid #9dbbea;background:#fff;color:#0f2a5c;font-size:15px;font-weight:600;cursor:pointer">← Identité</button>
-<div style="display:flex;flex-wrap:wrap;gap:12px">
-<button type="button" style="min-height:48px;padding:0 22px;border-radius:999px;border:1.5px solid #9dbbea;background:#fff;color:#0f2a5c;font-size:15px;font-weight:600;cursor:pointer">Enregistrer le brouillon</button>
-<button type="button" style="display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 24px;border-radius:999px;border:0;background:#ffc933;color:#0f2a5c;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 8px 22px rgba(15,42,92,.16)">Formation →</button>
+<div class="colonnes">
+<div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+<section class="panneau">
+<div class="contenu-panneau" data-panneau aria-live="polite"></div>
+<div class="navigation">
+<button type="button" class="bouton" data-precedent></button>
+<button type="button" class="bouton bouton-jaune" data-suivant></button>
 </div>
-</div>
+</section>
+<div class="blocs-verification" data-blocs-verification></div>
 </div>
 
-<!-- Aperçu PDF -->
-<aside aria-label="Aperçu du PDF" style="flex:2 1 320px;min-width:0;display:flex;flex-direction:column;gap:10px">
-<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
-<div style="font-size:14px;font-weight:600;color:#4a5f86">Aperçu du PDF</div>
-<span style="padding:4px 12px;border-radius:999px;background:#d9f2e8;color:#14573f;font-size:12.5px;font-weight:700">Une colonne · lisible par les logiciels de tri</span>
+<aside class="apercu" aria-label="Aperçu du CV">
+<div class="apercu-bloc">
+<div class="apercu-tete"><h2>Aperçu du PDF</h2><span class="statut" data-statut role="status"></span>
+<button type="button" class="bouton bouton-jaune" data-pdf>Télécharger le PDF</button></div>
+<div class="reglages" data-reglages></div>
 </div>
-<div style="box-sizing:border-box;padding:28px 26px 36px;background:#fff;border-radius:20px;box-shadow:0 18px 50px rgba(15,42,92,.12);display:flex;flex-direction:column;gap:14px;color:#1b2f57">
-<div>
-<div style="font-size:21px;font-weight:700;color:#0f2a5c">Kyrylo NEBYLYTSIA</div>
-<div style="font-size:13.5px;font-weight:600;color:#2a64cc">Data engineer</div>
-<div style="font-size:11.5px;color:#4a5f86">Puteaux · kyrylo@exemple.fr · github.com/NebylytsiaKyrylo</div>
-</div>
-<div>
-<div style="padding-bottom:4px;border-bottom:1px solid #d3e1f6;font-size:11.5px;font-weight:700;letter-spacing:.08em;color:#2a64cc">EXPÉRIENCES</div>
-<div style="margin-top:8px;font-size:12.5px;line-height:1.5">
-<div style="display:flex;justify-content:space-between;gap:8px"><strong style="color:#0f2a5c">Data engineer (stage) · Projet personnel</strong><span style="flex:none;color:#4a5f86">03/2025 – en cours</span></div>
-<ul style="margin:2px 0 0;padding-left:18px">
-<li>Conçu un pipeline ELT YouTube → PostgreSQL orchestré avec Airflow</li>
-<li style="background:#fff1b8">Mis en place des tests de qualité des données</li>
-</ul>
-</div>
-<div style="margin-top:10px;font-size:12.5px;line-height:1.5">
-<div style="display:flex;justify-content:space-between;gap:8px"><strong style="color:#0f2a5c">Directeur technique · SARL Vira</strong><span style="flex:none;color:#4a5f86">2015 – 2023</span></div>
-<ul style="margin:2px 0 0;padding-left:18px">
-<li>Conçu et administré la base PostgreSQL de l'ERP (1 000+ références)</li>
-<li>Encadré une équipe de 8 personnes</li>
-<li>Organisé la logistique de 200+ points de livraison</li>
-</ul>
-</div>
-</div>
-<div>
-<div style="padding-bottom:4px;border-bottom:1px solid #d3e1f6;font-size:11.5px;font-weight:700;letter-spacing:.08em;color:#2a64cc">FORMATION</div>
-<div aria-hidden="true" style="margin-top:8px;display:flex;flex-direction:column;gap:6px"><div style="height:6px;width:78%;border-radius:4px;background:#d3e1f6"></div><div style="height:6px;width:42%;border-radius:4px;background:#d3e1f6"></div></div>
-</div>
-<div>
-<div style="padding-bottom:4px;border-bottom:1px solid #d3e1f6;font-size:11.5px;font-weight:700;letter-spacing:.08em;color:#2a64cc">COMPÉTENCES</div>
-<div aria-hidden="true" style="margin-top:8px;display:flex;flex-direction:column;gap:6px"><div style="height:6px;width:88%;border-radius:4px;background:#d3e1f6"></div><div style="height:6px;width:56%;border-radius:4px;background:#d3e1f6"></div></div>
-</div>
-<div>
-<div style="padding-bottom:4px;border-bottom:1px solid #d3e1f6;font-size:11.5px;font-weight:700;letter-spacing:.08em;color:#2a64cc">LANGUES</div>
-<div aria-hidden="true" style="margin-top:8px"><div style="height:6px;width:30%;border-radius:4px;background:#d3e1f6"></div></div>
-</div>
-</div>
+<div class="bureau"><div class="cadre-feuille" data-cadre><div class="feuille" data-feuille><div class="fonds" data-fonds aria-hidden="true"></div><article></article></div></div></div>
 </aside>
-
 </div>
+
 </main>
+<div class="notification" role="status" data-notification hidden></div>
+<div class="depot" data-depot hidden><span>Déposez votre CV (PDF, Word, texte ou image)</span></div>
 
 </div>
+<script type="module">
+import { lireAnalyse } from "./analyse-api.js";
+import { nouveauCv, lireCv, creerCv, enregistrerCv, telechargerPdf, proposerAmeliorations, reformulerProposition, integrerReponse } from "./cv-api.js";
+import { brancherImport, reprendreCvImporte } from "./cv-import.js";
+import { progression } from "./progression.js";
+import { CHEVRON, barreReglages, basculerMenu, fermerMenus } from "./reglages-apercu.js";
+import { brancherFeuille, lireChemin, placerCurseur } from "./feuille-modifiable.js";
+import { dessinerPages } from "./pages-cv.js";
+import { MODELES, reglages, PERMIS, ETAPES, ETAPES_FACULTATIVES, NIVEAUX_LANGUE, afficherCv, evaluerCv, bilanEntrees, sectionRemplie, sectionsEssentiellesManquantes, sectionsAvecEntreesIncompletes, trierChronologiquement, normaliserContenu, nomComplet, echapper, periode, formaterDate, adresseWeb } from "./cv-rendu.js";
+
+const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const VIDES = {
+	liens: { libelle: "", url: "" },
+	competences: { groupe: "", elements: [] },
+	experiences: { poste: "", entreprise: "", lieu: "", debut: "", fin: "", enCours: false, description: "", realisations: [] },
+	formations: { diplome: "", etablissement: "", mention: "", debut: "", fin: "", enCours: false, description: "" },
+	projets: { titre: "", lien: "", debut: "", fin: "", enCours: false, description: "" },
+	langues: { langue: "", niveau: "" },
+	certifications: { nom: "", organisme: "", date: "", lien: "" },
+};
+const LISTES_EDITEES = ["experiences", "formations", "projets", "certifications"];
+const DATES_PAR_LISTE = { experiences: ["debut", "fin"], formations: ["debut", "fin"], projets: ["debut", "fin"], certifications: ["date"] };
+const datesEnSaisie = new WeakMap();
+const moisCourant = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit" });
+const $ = selecteur => document.querySelector(selecteur);
+const rempli = valeur => String(valeur ?? "").trim() !== "";
+const CORBEILLE = `<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>`;
+
+const etat = {
+	cv: nouveauCv(),
+	etape: 0,
+	ouvert: { experiences: null, formations: null, projets: null, certifications: null },
+	erreurs: {},
+	descriptions: new Set(), // expériences dont la zone « Description » est ouverte
+	pages: 1, // nombre de pages de l'aperçu, pour le conseil de Vérification
+	ia: null, // mode « Améliorer avec l'IA » : { chargement } puis { section, propositions }
+	unClic: null, // « Améliorer en un clic » : { chargement, version } puis { version, contenu, appliquees, chiffres, propositions }
+	suiteIa: null, // après « en un clic » : { propositions avec [nombre], conseils de l'IA } à compléter dans la copie
+};
+let minuteur;
+
+// ----- Utilitaires -----
+
+function notifier(message) {
+	const zone = $("[data-notification]");
+	zone.textContent = message;
+	zone.hidden = false;
+	clearTimeout(minuteur);
+	minuteur = setTimeout(() => { zone.hidden = true; }, 5000);
+}
+
+const estBrouillonIa = chemin => chemin?.startsWith("ajoutsIa.");
+
+function lire(chemin) {
+	return chemin.split(".").reduce((objet, cle) => objet?.[cle], estBrouillonIa(chemin) ? etat.ia : etat.cv);
+}
+
+function ecrire(chemin, valeur) {
+	const cles = chemin.split(".");
+	const derniere = cles.pop();
+	cles.reduce((objet, cle) => objet[cle], estBrouillonIa(chemin) ? etat.ia : etat.cv)[derniere] = valeur;
+}
+
+function fermerEditeurs() {
+	LISTES_EDITEES.forEach(cle => { etat.ouvert[cle] = null; });
+	etat.descriptions.clear();
+}
+
+function champ(libelle, chemin, { type = "text", obligatoire = false, aide = "", desactive = false } = {}) {
+	const texte = lire(chemin);
+	const valeur = echapper(texte);
+	const erreur = etat.erreurs[chemin];
+	const lien = /\.(url|lien)$/.test(chemin);
+	const lienInvalide = lien && rempli(texte) && !adresseWeb(texte);
+	const idErreur = `erreur-lien-${chemin}`;
+	const attributs = `data-chemin="${chemin}"${obligatoire ? " required" : ""}${erreur || lienInvalide ? ' aria-invalid="true"' : ""}${aide ? ` placeholder="${echapper(aide)}"` : ""}${desactive ? " disabled" : ""}${lien ? ` inputmode="url" aria-describedby="${idErreur}"` : ""}`;
+	const saisie = type === "textarea"
+		? `<textarea ${attributs}>${valeur}</textarea>`
+		: `<input type="${type}" ${attributs} value="${valeur}">`;
+	const messageLien = lien ? `<p class="erreur" id="${idErreur}" data-erreur-lien${lienInvalide ? "" : " hidden"}>Indiquez une adresse web valide pour que le lien apparaisse sur le CV.</p>` : "";
+	return `<label class="champ"><span>${libelle}${obligatoire ? " *" : ""}</span>${saisie}${erreur ? `<p class="erreur">${erreur}</p>` : ""}${messageLien}</label>`;
+}
+
+// Liste de textes saisie dans une zone de texte, un élément par ligne.
+function champLignes(libelle, chemin, aide) {
+	const valeur = echapper((lire(chemin) ?? []).join("\n"));
+	return `<label class="champ"><span>${libelle}</span><textarea data-lignes="${chemin}" placeholder="${echapper(aide)}">${valeur}</textarea></label>`;
+}
+
+// Date « mois + année » enregistrée « AAAA » ou « AAAA-MM ».
+function decouperDate(valeur) {
+	const texte = String(valeur ?? "").trim();
+	let m = texte.match(/^(\d{4})(?:-(\d{2}))?$/);
+	if (m) return { annee: m[1], mois: m[2] ?? "" };
+	m = texte.match(/^(\d{1,2})\/(\d{4})$/);
+	if (m) return { annee: m[2], mois: m[1].padStart(2, "0") };
+	return { annee: texte, mois: "" };
+}
+
+function contexteDate(chemin) {
+	const [racine, liste, index, champ] = chemin.split(".");
+	const base = `${racine}.${liste}.${index}`;
+	return { base, champ, element: lire(base), cle: racine === "ajoutsIa" ? AJOUTS_IA[liste].cle : liste };
+}
+
+function verifierDates(element, cle) {
+	const erreurs = {};
+	const valeurs = {};
+	const saisies = datesEnSaisie.get(element);
+	for (const champ of DATES_PAR_LISTE[cle]) {
+		if (champ === "fin" && element.enCours) continue;
+		const { annee, mois } = saisies?.[champ] ?? decouperDate(element[champ]);
+		if ((annee || mois) && (!/^(?!0000)\d{4}$/.test(annee) || (mois && !/^(0[1-9]|1[0-2])$/.test(mois)))) {
+			erreurs[champ] = "Indiquez une année valide à quatre chiffres ou effacez la date.";
+			continue;
+		}
+		valeurs[champ] = mois ? `${annee}-${mois}` : annee;
+	}
+	const { debut, fin } = valeurs;
+	const debutAuPlusTot = debut?.length === 4 ? `${debut}-01` : debut;
+	const finAuPlusTard = fin?.length === 4 ? `${fin}-12` : fin;
+	if (cle === "formations" && debutAuPlusTot && debutAuPlusTot > moisCourant.format()) {
+		erreurs.debut = "La date de début de formation ne peut pas être dans le futur.";
+	} else if (debutAuPlusTot && finAuPlusTard && finAuPlusTard < debutAuPlusTot) {
+		erreurs.fin = "La date de fin doit être au moins égale à la date de début.";
+	}
+	return { erreurs, valeurs };
+}
+
+function appliquerDates(element, cle) {
+	const resultat = verifierDates(element, cle);
+	const saisies = datesEnSaisie.get(element);
+	if (saisies && !Object.keys(resultat.erreurs).length) {
+		for (const champ of Object.keys(resultat.valeurs)) {
+			element[champ] = resultat.valeurs[champ];
+			delete saisies[champ];
+		}
+	}
+	return resultat.erreurs;
+}
+
+function champDate(libelle, chemin, { desactive = false } = {}) {
+	const { element, cle, champ } = contexteDate(chemin);
+	const { annee, mois } = datesEnSaisie.get(element)?.[champ] ?? decouperDate(element[champ]);
+	const { erreurs } = verifierDates(element, cle);
+	const erreur = erreurs[champ];
+	const idErreur = `erreur-date-${chemin}`;
+	const options = `<option value="">Mois</option>` + MOIS.map((nom, i) => {
+		const valeur = String(i + 1).padStart(2, "0");
+		return `<option value="${valeur}"${valeur === mois ? " selected" : ""}>${nom}</option>`;
+	}).join("");
+	const attente = desactive ? " disabled" : "";
+	const invalidite = erreur ? ' aria-invalid="true"' : "";
+	return `<div class="champ"><span>${libelle}</span><div class="date">
+<select data-date-mois="${chemin}" aria-label="${libelle} : mois" aria-describedby="${idErreur}"${attente}${invalidite}>${options}</select>
+<input data-date-annee="${chemin}" value="${echapper(annee)}" inputmode="numeric" maxlength="4" placeholder="AAAA" aria-label="${libelle} : année" aria-describedby="${idErreur}"${attente}${invalidite}></div>
+<p class="erreur" id="${idErreur}" data-erreur-date="${chemin}"${erreur ? "" : " hidden"}>${erreur ?? ""}</p></div>`;
+}
+
+function saisirDate(chemin) {
+	const { base, champ, element, cle } = contexteDate(chemin);
+	const saisies = datesEnSaisie.get(element) ?? {};
+	saisies[champ] = {
+		annee: $(`[data-date-annee="${chemin}"]`).value.trim(),
+		mois: $(`[data-date-mois="${chemin}"]`).value,
+	};
+	datesEnSaisie.set(element, saisies);
+	const erreurs = appliquerDates(element, cle);
+	for (const date of DATES_PAR_LISTE[cle]) {
+		const cible = `${base}.${date}`;
+		const message = $(`[data-erreur-date="${cible}"]`);
+		message.hidden = !erreurs[date];
+		message.textContent = erreurs[date] ?? "";
+		document.querySelectorAll(`[aria-describedby="${message.id}"]`).forEach(champDate => {
+			champDate.setAttribute("aria-invalid", String(Boolean(erreurs[date])));
+		});
+	}
+}
+
+function caseACocher(libelle, chemin) {
+	return `<label class="case"><input type="checkbox" data-coche="${chemin}"${lire(chemin) ? " checked" : ""}> ${libelle}</label>`;
+}
+
+// Petite corbeille : « action » vaut « supprimer » (retire un élément d'une liste) ou « effacer » (vide un champ).
+function corbeille(chemin, libelle, action = "supprimer") {
+	return `<button type="button" class="corbeille" data-${action}="${chemin}" aria-label="${libelle}" title="${libelle}">${CORBEILLE}</button>`;
+}
+
+function boutonAjouter(chemin, texte) {
+	return `<button type="button" class="lien" data-ajouter="${chemin}">+ ${texte}</button>`;
+}
+
+function resume(liste, index, titre, detail) {
+	return `<div class="resume"><div style="min-width:0"><strong>${titre}</strong><span>${detail}</span></div>
+<div class="resume-actions"><button type="button" class="bouton bouton-petit" data-ouvrir="${liste}.${index}">Modifier</button>
+${corbeille(`contenu.${liste}.${index}`, "Supprimer")}</div></div>`;
+}
+
+// Liste d'éléments repliés en résumés, avec un seul élément ouvert à la fois.
+function listeEditee(cle, { titre, detail, editeur, ajouter }) {
+	const liste = etat.cv.contenu[cle];
+	const ouvert = etat.ouvert[cle];
+	const ordonnee = cle === "experiences" || cle === "formations" ? trierChronologiquement(liste) : liste;
+	const resumes = ordonnee.map(element => {
+		const index = liste.indexOf(element);
+		return index === ouvert ? "" : resume(cle, index, echapper(titre(element)), echapper(detail(element)));
+	}).join("");
+	const edition = ouvert !== null && liste[ouvert]
+		? `<div class="editeur">${editeur(`contenu.${cle}.${ouvert}`, liste[ouvert])}
+<button type="button" class="bouton bouton-petit" style="align-self:flex-start" data-fermer>Fermer</button></div>`
+		: "";
+	return resumes + edition + boutonAjouter(`contenu.${cle}`, ajouter);
+}
+
+// ----- Panneaux du formulaire -----
+
+function panneauProfil() {
+	const c = etat.cv.contenu;
+	const liens = c.identite.liens.map((l, i) => `<div class="rangee rangee-lien">
+${champ("Libellé", `contenu.identite.liens.${i}.libelle`, { aide: "GitHub" })}
+${champ("URL", `contenu.identite.liens.${i}.url`, { aide: "github.com/votre-profil" })}
+${corbeille(`contenu.identite.liens.${i}`, "Retirer ce lien")}</div>`).join("");
+	const permis = PERMIS.map(p => `<button type="button" class="puce" data-permis="${p}" aria-pressed="${c.identite.permis.includes(p)}">${p}</button>`).join("");
+	const d = c.disponibilite;
+	return `<h2>Profil</h2><p class="aide">L'en-tête du CV et votre accroche. Les champs marqués d'un astérisque sont obligatoires.</p>
+<div class="champs">${champ("Prénom", "contenu.identite.prenom", { obligatoire: true })}${champ("Nom", "contenu.identite.nom", { obligatoire: true })}</div>
+${champ("Poste visé", "contenu.identite.titre", { aide: "Ex. : Data engineer en alternance" })}
+<div class="champs">${champ("Ville", "contenu.identite.ville")}${champ("Téléphone", "contenu.identite.telephone", { type: "tel" })}</div>
+${champ("E-mail", "contenu.identite.email", { type: "email" })}
+<div class="champ"><span>Liens</span>${liens}${boutonAjouter("contenu.identite.liens", "Ajouter un lien")}</div>
+<div class="champ"><span>Permis de conduire</span><div class="puces" role="group" aria-label="Permis de conduire">${permis}</div></div>
+<div class="champ"><span>Disponibilité</span>${caseACocher("Disponible immédiatement", "contenu.disponibilite.immediate")}</div>
+${champ("Disponible à partir du", "contenu.disponibilite.date", { type: "date", desactive: d.immediate })}
+${champ("Mobilité", "contenu.identite.mobilite", { aide: "Ex. : Île-de-France, France entière, prêt à déménager" })}
+${champ("Résumé", "contenu.profil", { type: "textarea", aide: "Deux ou trois lignes : qui vous êtes et ce que vous cherchez." })}
+${champLignes("Centres d'intérêt (un par ligne)", "contenu.centresInteret", "Course à pied\nPhotographie")}`;
+}
+
+function panneauCompetences() {
+	// Un tableau compact : les intitulés des colonnes une seule fois, puis une ligne par groupe.
+	const groupes = etat.cv.contenu.competences.map((g, i) => `<div class="groupe-competences">
+<input data-chemin="contenu.competences.${i}.groupe" value="${echapper(g.groupe)}" placeholder="Langages" aria-label="Thème du groupe ${i + 1}">
+<input data-virgules="contenu.competences.${i}.elements" value="${echapper(g.elements.join(", "))}" placeholder="SQL, Python, Java" aria-label="Compétences du groupe ${i + 1}, séparées par des virgules">
+${corbeille(`contenu.competences.${i}`, "Retirer ce groupe")}</div>`).join("");
+	const tableau = groupes ? `<div class="groupe-competences entetes" aria-hidden="true"><span>Thème</span><span>Compétences</span></div>${groupes}` : "";
+	return `<h2>Compétences</h2><p class="aide">Placées juste après le résumé : c'est ce que le recruteur et les logiciels de tri lisent en premier.</p>
+<div class="champ"><span>Compétences techniques</span><p class="aide" style="margin:0">Un thème par ligne ; séparez les compétences par des virgules.</p>${tableau}${boutonAjouter("contenu.competences", "Ajouter un groupe")}</div>
+${champLignes("Savoir-être (un par ligne)", "contenu.savoirEtre", "Rigueur\nTravail en équipe")}`;
+}
+
+function panneauExperiences() {
+	return `<h2>Expériences</h2><p class="aide">De la plus récente à la plus ancienne. Sans date de fin, la période se termine « aujourd'hui ».</p>
+${listeEditee("experiences", {
+		titre: e => [e.poste, e.entreprise].filter(v => v?.trim()).join(" · ") || "Expérience sans titre",
+		detail: e => {
+			const n = e.realisations.filter(rempli).length;
+			return [periode(e, "FR", true), rempli(e.description) ? "description" : "", n ? `${n} réalisation${n > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ");
+		},
+		ajouter: "Ajouter une expérience",
+		editeur: (base, e) => {
+			const realisations = e.realisations.map((r, j) =>
+				`<div class="ligne-liste"><input data-chemin="${base}.realisations.${j}" value="${echapper(r)}" aria-label="Réalisation ${j + 1}">
+${corbeille(`${base}.realisations.${j}`, "Retirer cette réalisation")}</div>`).join("");
+			const avecDescription = rempli(e.description) || etat.descriptions.has(base);
+			const description = avecDescription
+				? `<div class="champ"><span>Description</span><div class="ligne-liste ligne-texte">
+<textarea data-chemin="${base}.description" placeholder="Un paragraphe : le contexte, vos missions, l'équipe.">${echapper(e.description)}</textarea>
+${corbeille(`${base}.description`, "Retirer la description", "effacer")}</div></div>`
+				: "";
+			return `<h3>${e.poste?.trim() ? "Modifier l'expérience" : "Nouvelle expérience"}</h3>
+<div class="champs">${champ("Poste", `${base}.poste`, { obligatoire: true })}${champ("Entreprise", `${base}.entreprise`, { obligatoire: true })}</div>
+${champ("Lieu", `${base}.lieu`)}
+<div class="champs">${champDate("Début", `${base}.debut`)}${champDate("Fin", `${base}.fin`, { desactive: e.enCours })}</div>
+${caseACocher("Poste actuel (en cours)", `${base}.enCours`)}
+<p class="aide" style="margin:0">Décrivez le poste par un paragraphe, par des réalisations en liste à puces, ou les deux.</p>
+${description}
+${e.realisations.length ? `<div class="champ"><span>Réalisations</span>${realisations}</div>` : ""}
+<div class="ajouts">${avecDescription ? "" : `<button type="button" class="lien" data-ajouter-description="${base}">+ Ajouter une description</button>`}${boutonAjouter(`${base}.realisations`, "Ajouter une réalisation")}</div>
+<p class="conseil"><strong>Conseil</strong> : commencez par un verbe d'action et ajoutez un résultat chiffré, par exemple « Réduit de 40 % la durée du chargement quotidien ».</p>`;
+		},
+	})}`;
+}
+
+function panneauFormations() {
+	return `<h2>Formation</h2><p class="aide">Diplômes et établissements, du plus récent au plus ancien.</p>
+${listeFormations()}`;
+}
+
+function listeFormations() {
+	return listeEditee("formations", {
+		titre: f => [f.diplome, f.etablissement].filter(v => v?.trim()).join(" · ") || "Formation sans titre",
+		detail: f => periode(f, "FR"),
+		ajouter: "Ajouter une formation",
+		editeur: (base, f) => `<h3>${f.diplome?.trim() ? "Modifier la formation" : "Nouvelle formation"}</h3>${champsFormation(base, f)}`,
+	});
+}
+
+const MENTIONS_FORMATION = ["Passable", "Assez bien", "Bien", "Très bien"];
+
+function champsFormation(base, f) {
+	return `<div class="champs">${champ("Diplôme", `${base}.diplome`, { obligatoire: true })}${champ("Établissement", `${base}.etablissement`)}</div>
+<label class="champ"><span>Mention</span><select data-chemin="${base}.mention">
+<option value="">Choisir</option>${optionAPreciser(f.mention, MENTIONS_FORMATION)}${MENTIONS_FORMATION.map(mention => `<option${mention === f.mention ? " selected" : ""}>${mention}</option>`).join("")}</select></label>
+<div class="champs">${champDate("Début", `${base}.debut`)}${champDate("Fin", `${base}.fin`, { desactive: f.enCours })}</div>
+${caseACocher("Formation en cours", `${base}.enCours`)}
+${champ("Description", `${base}.description`, { type: "textarea", aide: "Matières principales, projets, spécialisation…" })}`;
+}
+
+function panneauProjets() {
+	return `<h2>Projets</h2><p class="aide">Projets personnels, universitaires ou open source qui montrent ce que vous savez faire. Le lien n'est pas écrit en clair : dans le PDF, le titre du projet devient cliquable.</p>
+${listeProjets()}`;
+}
+
+function listeProjets() {
+	return listeEditee("projets", {
+		titre: p => p.titre?.trim() || "Projet sans titre",
+		detail: p => [periode(p, "FR"), adresseWeb(p.lien) ? "titre cliquable" : rempli(p.lien) ? "lien à corriger" : ""].filter(Boolean).join(" · "),
+		ajouter: "Ajouter un projet",
+		editeur: (base, p) => `<h3>${p.titre?.trim() ? "Modifier le projet" : "Nouveau projet"}</h3>${champsProjet(base)}`,
+	});
+}
+
+// Formulaire court de la relecture IA : un thème et une liste séparée par des virgules, comme en mode manuel.
+function champsCompetences(base) {
+	const elements = lire(`${base}.elements`) ?? [];
+	return `<div class="champs">${champ("Thème", `${base}.groupe`, { aide: "Ex. : Outils" })}
+<label class="champ"><span>Compétences *</span><input data-virgules="${base}.elements" value="${echapper(elements.join(", "))}" placeholder="Docker, Git, Power BI" aria-label="Compétences, séparées par des virgules" required></label></div>`;
+}
+
+function champsProjet(base) {
+	return `${champ("Projet", `${base}.titre`, { obligatoire: true })}
+${champ("Lien", `${base}.lien`, { aide: "github.com/…" })}
+<div class="champs">${champDate("Début", `${base}.debut`)}${champDate("Fin", `${base}.fin`, { desactive: lire(base)?.enCours })}</div>
+${caseACocher("Projet en cours", `${base}.enCours`)}
+${champ("Description", `${base}.description`, { type: "textarea", aide: "Objectif, technologies, résultat." })}`;
+}
+
+function panneauLangues() {
+	const langues = etat.cv.contenu.langues.map((l, i) => `<div class="rangee rangee-langue">
+${champ("Langue", `contenu.langues.${i}.langue`)}
+<label class="champ"><span>Niveau</span><select data-chemin="contenu.langues.${i}.niveau">
+<option value="">Choisir</option>${optionAPreciser(l.niveau?.trim(), NIVEAUX_LANGUE)}${NIVEAUX_LANGUE.map(n => `<option${n === l.niveau ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+${corbeille(`contenu.langues.${i}`, "Retirer cette langue")}</div>`).join("");
+	return `<h2>Langues</h2><p class="aide">Niveau du cadre européen (A1 à C2) ou langue maternelle.</p>
+${langues}${boutonAjouter("contenu.langues", "Ajouter une langue")}`;
+}
+
+function panneauCertifications() {
+	return `<h2>Certifications</h2><p class="aide">Certifications et attestations de formation. Le lien de vérification n'est pas écrit en clair : dans le PDF, le nom de la certification devient cliquable.</p>
+${listeCertifications()}`;
+}
+
+function listeCertifications() {
+	return listeEditee("certifications", {
+		titre: x => [x.nom, x.organisme].filter(v => v?.trim()).join(" · ") || "Certification sans titre",
+		detail: x => [formaterDate(x.date, "FR"), adresseWeb(x.lien) ? "titre cliquable" : rempli(x.lien) ? "lien à corriger" : ""].filter(Boolean).join(" · "),
+		ajouter: "Ajouter une certification",
+		editeur: (base, x) => `<h3>${x.nom?.trim() ? "Modifier la certification" : "Nouvelle certification"}</h3>${champsCertification(base)}`,
+	});
+}
+
+function champsCertification(base) {
+	return `<div class="champs">${champ("Certification", `${base}.nom`, { obligatoire: true, aide: "Ex. : DataCamp Data Engineer" })}${champ("Organisme", `${base}.organisme`)}</div>
+${champDate("Date d'obtention", `${base}.date`)}
+${champ("Lien", `${base}.lien`, { aide: "Lien de vérification" })}`;
+}
+
+// Conseils sur la mise en page (pages et colonnes) : leur bouton ouvre le réglage concerné dans l'aperçu.
+function conseilsMiseEnPage() {
+	const conseils = [];
+	if (etat.pages > 1) {
+		conseils.push({ texte: `Votre CV fait ${etat.pages} pages. Pour de meilleurs résultats, ramenez-le à une seule page : réduisez la taille de police ou l'interligne.`, action: 'data-ouvrir-menu="taille"', bouton: "Réduire" });
+	}
+	if (MODELES[reglages(etat.cv).modele].colonnes) {
+		conseils.push({ texte: "Votre CV est présenté sur deux colonnes. Attention : certains logiciels de recrutement (ATS) les lisent mal. Pour une candidature en ligne, préférez un modèle à une colonne.", action: 'data-ouvrir-menu="modele"', bouton: "Changer de modèle" });
+	}
+	return conseils;
+}
+
+function panneauVerification() {
+	const c = etat.cv.contenu;
+	const datesInvalides = sectionsAvecDatesInvalides();
+	const sectionsIncompletes = new Set([...sectionsAvecEntreesIncompletes(c), ...datesInvalides]);
+	// Résumés courts, sans texte du candidat à couper : un nom ou des nombres.
+	const compte = (n, singulier, aucun) => n ? `${n} ${singulier}${n > 1 ? "s" : ""}` : aucun;
+	const ligne = (nom, detail, etape) => {
+		const remplie = sectionRemplie(c, etape) && !datesInvalides.has(etape);
+		const marque = remplie ? COCHE_ETAPE : `<span class="rond" aria-hidden="true"></span>`;
+		const etatSection = remplie ? "remplie" : ETAPES_FACULTATIVES.has(etape) && !sectionsIncompletes.has(etape) ? "facultative, vide" : "à compléter";
+		return `<li>${marque}<strong>${nom}</strong><span class="resume-section">${detail}${datesInvalides.has(etape) ? " · date à corriger" : ""}</span>
+<button type="button" class="lien" data-aller="${etape}" aria-label="Modifier la section ${nom} (${etatSection})">Modifier</button></li>`;
+	};
+	const bilan = (cle, singulier, aucun, facultatif) => {
+		const { visibles, incompletes } = bilanEntrees(c, cle);
+		const texte = compte(visibles.length, singulier, aucun);
+		if (incompletes.length) return `${texte} · ${incompletes.length} à compléter`;
+		return !visibles.length && facultatif ? `${texte} <em>· ${facultatif}</em>` : texte;
+	};
+	const competences = c.competences.reduce((n, g) => n + g.elements.filter(rempli).length, 0);
+	const savoirEtre = c.savoirEtre.filter(rempli).length;
+	const total = ETAPES.length - 1 - ETAPES_FACULTATIVES.size;
+	const manquantes = new Set([...sectionsEssentiellesManquantes(c), ...[...datesInvalides].filter(etape => !ETAPES_FACULTATIVES.has(etape))]);
+	const remplies = total - manquantes.size;
+	const pourcentage = Math.round(remplies / total * 100);
+	return `<h2>Vérification</h2>
+<div class="bilan"><div class="bilan-tete"><strong>${remplies}/${total} sections essentielles remplies</strong><span>${pourcentage} %</span></div>
+<div class="barre" role="progressbar" aria-label="Sections essentielles remplies" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${remplies}"><span style="width:${pourcentage}%"></span></div></div>
+<p class="aide" style="margin:0">Relisez chaque section, choisissez la mise en page dans l'aperçu, puis téléchargez le PDF.</p>
+<ul class="recap">
+${ligne("Profil", echapper(nomComplet(c.identite)) || "À compléter", 0)}
+${ligne("Compétences", [compte(competences, "compétence", "Aucune compétence"), savoirEtre ? `${savoirEtre} savoir-être` : ""].filter(Boolean).join(" · "), 1)}
+${ligne("Expériences", bilan("experiences", "expérience", "Aucune expérience"), 2)}
+${ligne("Projets", bilan("projets", "projet", "Aucun projet", "facultatif"), 3)}
+${ligne("Formation", bilan("formations", "formation", "Aucune formation"), 4)}
+${ligne("Certifications", bilan("certifications", "certification", "Aucune certification", "facultative"), 5)}
+${ligne("Langues", bilan("langues", "langue", "Aucune langue"), 6)}
+</ul>`;
+}
+
+// Sous le panneau Vérification : deux blocs séparés, les conseils (règles simples) puis l'IA.
+function blocsVerification() {
+	const conseils = [...evaluerCv(etat.cv.contenu).aCompleter.map(p => ({ ...p, action: `data-aller="${p.etape}"`, bouton: "Améliorer" })), ...conseilsMiseEnPage()];
+	return `<section class="encadre-conseils" aria-labelledby="titre-conseils">
+<h3 id="titre-conseils">Conseils pour améliorer votre CV${conseils.length ? ` (${conseils.length})` : ""}</h3>
+${conseils.length
+		? `<p class="aide">Facultatifs : vous pouvez télécharger votre CV sans les suivre.</p><ul class="a-completer">${conseils.map(p => `<li><span>${echapper(p.texte)}</span><button type="button" class="bouton bouton-petit" ${p.action}>${p.bouton}</button></li>`).join("")}</ul>`
+		: `<p class="tout-bon">${ICONE_OK}Votre CV suit tous nos conseils.</p>`}
+</section>
+${blocIa()}`;
+}
+
+// Deux façons d'améliorer, plus les suggestions « en un clic » qui attendent encore un chiffre.
+function blocIa() {
+	const chiffres = (etat.suiteIa?.propositions ?? []).filter(p => texteActuel(p.chemin) === p.avant);
+	const n = chiffres.length + (etat.suiteIa?.conseils.length ?? 0);
+	const aCompleter = n ? `<div class="choix-ia principal"><div><strong>${pluriel(n, "point")} de l'IA ${n > 1 ? "attendent" : "attend"} vos informations</strong>
+<span>${chiffres.length ? `${pluriel(chiffres.length, "suggestion")} avec un chiffre à compléter. ` : ""}${etat.suiteIa.conseils.length ? `${pluriel(etat.suiteIa.conseils.length, "conseil")} de l'IA.` : ""}</span></div>
+<button type="button" class="bouton bouton-jaune" data-completer-chiffres>Compléter</button></div>` : "";
+	return `<section class="ia" aria-labelledby="titre-ia"><h3 id="titre-ia"><span aria-hidden="true">✦</span>Améliorer avec l'IA</h3>
+<p class="aide" style="margin:0">L'IA relit tout votre CV et propose des formulations plus claires, sans inventer d'informations. Le contenu du CV est envoyé à l'IA d'OpenAI.</p>
+${aCompleter}
+<div class="choix-ia"><div><strong>Section par section</strong><span>Vous acceptez ou refusez chaque proposition.</span></div>
+<button type="button" class="bouton" data-ameliorer-ia="guide">Relire</button></div>
+<div class="choix-ia${n ? "" : " principal"}"><div><strong>En un clic</strong><span>Tout le CV d'un coup. Vous comparez avant et après, puis vous gardez une copie : ce CV ne change pas.</span></div>
+<button type="button" class="bouton${n ? "" : " bouton-jaune"}" data-ameliorer-ia="un-clic">En un clic</button></div>
+</section>`;
+}
+
+// Une valeur importée ou ancienne reste visible tant qu'elle n'a pas été précisée.
+function optionAPreciser(valeur, choix) {
+	return rempli(valeur) && !choix.includes(valeur) ? `<option value="${echapper(valeur)}" selected>${echapper(valeur.trim())} (à préciser)</option>` : "";
+}
+
+// Même ordre que ETAPES et que les sections du CV.
+const PANNEAUX = [panneauProfil, panneauCompetences, panneauExperiences, panneauProjets, panneauFormations, panneauCertifications, panneauLangues, panneauVerification];
+
+// ----- Améliorer avec l'IA : relecture guidée, section par section -----
+// L'IA renvoie des propositions { chemin, avant, apres, raison } ; rien n'est modifié tant qu'on n'accepte pas.
+// « chemin » part de « contenu » (ex. « experiences.0.realisations.1 ») ; une liste de compétences se lit « a, b, c ».
+
+const CHEMINS_IA = /^(profil|identite\.titre|competences\.\d+\.(groupe|elements)|savoirEtre\.\d+|experiences\.\d+\.(description|realisations\.\d+)|projets\.\d+\.(titre|description)|formations\.\d+\.(diplome|etablissement|description)|certifications\.\d+\.(nom|organisme)|langues\.\d+\.langue|centresInteret\.\d+)$/;
+const SECTION_IA = { profil: 0, identite: 0, competences: 1, savoirEtre: 1, experiences: 2, projets: 3, formations: 4, certifications: 5, langues: 6, centresInteret: 6 };
+// Les conseils de l'IA : ce que seul le candidat peut compléter (un niveau de langue, une date, une mesure…).
+const SECTIONS_CONSEIL = ["PROFIL", "COMPETENCES", "EXPERIENCES", "PROJETS", "FORMATION", "CERTIFICATIONS", "LANGUES"];
+// Un conseil peut viser un champ : un texte (le candidat répond, l'IA rédige) ou le niveau d'une langue (liste A1 à C2).
+const CHEMIN_NIVEAU = /^langues\.\d+\.niveau$/;
+const NOMBRE = /\[nombre\]/g;
+const STATUTS_IA = { attente: "À revoir", acceptee: "Acceptée", refusee: "Refusée", perimee: "Ne s'applique plus" };
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+
+// Lit ou écrit un texte proposé par l'IA dans un contenu de CV (celui affiché, ou la version « en un clic »).
+function texteDans(contenu, chemin) {
+	const valeur = chemin.split(".").reduce((objet, cle) => objet?.[cle], contenu);
+	return Array.isArray(valeur) ? valeur.join(", ") : valeur;
+}
+
+function ecrireDans(contenu, chemin, texte) {
+	const cles = chemin.split(".");
+	const derniere = cles.pop();
+	const parent = cles.reduce((objet, cle) => objet[cle], contenu);
+	parent[derniere] = Array.isArray(parent[derniere]) ? texte.split(",").map(t => t.trim()).filter(Boolean) : texte;
+}
+
+const texteActuel = chemin => texteDans(etat.cv.contenu, chemin) ?? ""; // un champ absent se lit comme vide
+const ecrireTexte = (chemin, texte) => ecrireDans(etat.cv.contenu, chemin, texte);
+
+// Où se trouve le texte dans le CV, en clair : « Stagiaire data · Nordlys », « Résumé »…
+function lieuProposition(chemin) {
+	const [cle, index, champ] = chemin.split(".");
+	const element = etat.cv.contenu[cle]?.[index];
+	const nom = valeurs => valeurs.filter(rempli).join(" · ");
+	switch (cle) {
+		case "profil": return "Résumé";
+		case "identite": return "Poste visé";
+		case "competences": return champ === "groupe" ? "Thème d'un groupe" : nom([element?.groupe]) || "Compétences";
+		case "savoirEtre": return "Savoir-être";
+		case "experiences": return nom([element?.poste, element?.entreprise]) || "Expérience";
+		case "projets": return nom([element?.titre]) || "Projet";
+		case "formations": return nom([element?.diplome]) || "Formation";
+		case "certifications": return nom([element?.nom]) || "Certification";
+		case "centresInteret": return "Centre d'intérêt";
+		default: return "Langue";
+	}
+}
+
+// Le champ précis visé, pour que le candidat sache ce qui change : « Description du poste », « Réalisation 2 »…
+function nomDuChamp(chemin) {
+	const [cle, index, champ, rang] = chemin.split(".");
+	if (cle === "experiences") {
+		if (champ === "description") return "Description du poste";
+		return Number(rang) >= (etat.cv.contenu.experiences[index]?.realisations.length ?? 0) ? "Nouvelle réalisation" : `Réalisation ${Number(rang) + 1}`;
+	}
+	if (cle === "projets") return champ === "titre" ? "Titre du projet" : "Description du projet";
+	if (cle === "formations") {
+		return { diplome: "Diplôme", etablissement: "Établissement", description: "Description de la formation" }[champ];
+	}
+	if (cle === "certifications") return champ === "organisme" ? "Organisme" : "Nom de la certification";
+	if (cle === "competences") return champ === "groupe" ? "" : "Liste des compétences";
+	return "";
+}
+
+const trous = p => (p.apres.match(NOMBRE) ?? []).length;
+const FORMAT_CHIFFRE = /^[+−-]?(?:(?:\d+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?:[,.]\d+)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?)$/;
+const morceauxAvantChiffre = p => p.apres.split(NOMBRE).slice(0, -1);
+const chiffreValide = (valeur, avant) => FORMAT_CHIFFRE.test((avant.match(/[+−-]$/)?.[0] ?? "") + (valeur?.trim() ?? ""));
+const chiffreInvalide = (valeur, avant) => rempli(valeur) && !chiffreValide(valeur, avant);
+const chiffresComplets = p => morceauxAvantChiffre(p).every((avant, k) => chiffreValide(p.chiffres[k], avant));
+const chiffresInvalides = p => morceauxAvantChiffre(p).some((avant, k) => chiffreInvalide(p.chiffres[k], avant));
+
+const MOTS_DE_LIAISON = new Set(["de", "d'", "du", "des", "lors", "en", "par", "pour", "sur", "à", "au", "aux", "dans", "avec", "et", "per", "in", "for", "on", "of", "with", "and"]);
+
+// Texte à trous : chaque [nombre] devient une case à sa place dans la phrase, nommée par les mots qui la suivent
+// (« Réuni [nombre] participants » → case « participants »), pour savoir ce que l'on saisit.
+function texteATrous(p, i) {
+	const morceaux = p.apres.split(NOMBRE);
+	return morceaux.map((morceau, k) => {
+		if (k === morceaux.length - 1) return echapper(morceau);
+		const mots = morceaux[k + 1].trim().split(/\s+/).slice(0, 3);
+		const fin = mots.findIndex((mot, j) => j > 0 && MOTS_DE_LIAISON.has(mot.toLowerCase()));
+		const unite = mots.slice(0, fin < 0 ? mots.length : fin).join(" ").replace(/[.,;:!?)]+$/, "");
+		const invalide = chiffreInvalide(p.chiffres[k], morceau);
+		return `${echapper(morceau)}<input class="case-chiffre" data-chiffre="${i}.${k}" value="${echapper(p.chiffres[k] ?? "")}" placeholder="?" inputmode="decimal" autocomplete="off" aria-label="Chiffre à compléter${unite ? ` : ${echapper(unite)}` : ""}" aria-describedby="erreur-chiffres-${i}"${invalide ? ' aria-invalid="true"' : ""}${p.enCours ? " disabled" : ""}>`;
+	}).join("");
+}
+
+// D'où vient le texte d'un champ vide : du CV, ou de la réponse du candidat à un conseil (nouvelle puce comprise).
+function origineTexte(p) {
+	if (!p.depuisReponse) return "Ce champ était vide : l'IA propose un texte à partir des informations de votre CV.";
+	if (/\.realisations\.\d+$/.test(p.chemin)) return "Nouvelle réalisation, rédigée par l'IA à partir de votre réponse.";
+	if (/^projets\.\d+\.description$/.test(p.chemin)) return "Description rédigée par l'IA à partir de votre réponse.";
+	return "Ce champ était vide : l'IA l'a rédigé à partir de votre réponse.";
+}
+
+function carteProposition(p) {
+	const i = etat.ia.propositions.indexOf(p);
+	const n = trous(p);
+	let actions = "";
+	if (p.statut === "attente") {
+		const occupe = p.enCours ? " disabled" : "";
+		const chiffres = n ? `<p class="consigne-trous">Complétez ${n > 1 ? "les cases" : "la case"} dans le texte : seul vous connaissez ${n > 1 ? "ces chiffres" : "ce chiffre"}. Sinon, choisissez « Sans chiffre ».</p>
+<p class="erreur" id="erreur-chiffres-${i}" data-erreur-chiffres="${i}" role="alert"${chiffresInvalides(p) ? "" : " hidden"}>Saisissez un nombre sans unité, par exemple 1 200 ou 12,5.</p>` : "";
+		const reformuler = (consigne, texte, aide) => `<button type="button" role="menuitem" data-reformuler-ia="${i}" data-consigne="${consigne}">${texte}<span>${aide}</span></button>`;
+		actions = `${chiffres}<div class="choix">
+<button type="button" class="bouton bouton-petit bouton-vert" data-accepter-ia="${i}"${p.enCours || !chiffresComplets(p) ? " disabled" : ""}${n ? ` title="Complétez les cases du texte ou choisissez « Sans chiffre »"` : ""}>Accepter</button>
+<button type="button" class="bouton bouton-petit" data-refuser-ia="${i}"${occupe}>Refuser</button>
+${n ? `<button type="button" class="bouton bouton-petit bouton-reformuler sans-chiffre" data-reformuler-ia="${i}" data-consigne="SANS_CHIFFRE" title="Si vous ne connaissez pas le chiffre"${occupe}>Sans chiffre</button>` : ""}
+<div class="reglage reformuler"><button type="button" class="bouton bouton-petit bouton-reformuler" data-menu="reformuler-${i}" aria-haspopup="true" aria-expanded="false"${occupe}>Reformuler${CHEVRON}</button>
+<div class="menu-reglage" role="menu" aria-label="Demander une autre version" hidden>${reformuler("PLUS_COURT", "Plus court", "Mêmes faits, en moins de mots.")}${reformuler("AUTRE_VERSION", "Autre version", "Une autre tournure, même sens.")}</div></div></div>
+${p.enCours ? `<p class="raison" role="status">L'IA prépare une nouvelle version…</p>` : ""}`;
+	} else if (p.statut === "perimee") {
+		actions = `<p class="raison">Ce texte a changé depuis la proposition : elle ne peut plus être appliquée.</p>`;
+	} else {
+		actions = `<button type="button" class="lien" data-annuler-ia="${i}">Annuler mon choix</button>`;
+	}
+	const apres = p.statut === "acceptee" ? echapper(p.texte) : p.statut === "attente" ? texteATrous(p, i) : echapper(p.apres).replace(NOMBRE, `<span class="trou">[nombre]</span>`);
+	const avecReponse = p.avecReponse && p.statut === "attente" ? `<em class="avec-reponse">Avec votre réponse</em>` : "";
+	return `<article class="proposition" data-proposition="${i}" data-choix="${p.statut}"${p.enCours ? ' aria-busy="true"' : ""}>
+<div class="lieu"><span>${echapper(lieuProposition(p.chemin))}${nomDuChamp(p.chemin) ? ` <i>› ${nomDuChamp(p.chemin)}</i>` : ""}${avecReponse}</span><b>${STATUTS_IA[p.statut]}</b></div>
+<div class="version avant${rempli(p.avant) ? "" : " vide"}"><small>Avant</small><p>${rempli(p.avant) ? echapper(p.avant) : origineTexte(p)}</p></div>
+<div class="version apres"><small>Après</small><p>${apres}</p></div>
+${rempli(p.raison) ? `<span class="raison">${echapper(p.raison)}</span>` : ""}
+${actions}</article>`;
+}
+
+const AJOUTS_IA = {
+	1: { cle: "competences", texte: "Quels outils ou compétences techniques utilisez-vous ? Séparez-les par des virgules.",
+		titre: "Vos compétences", ajouter: "+ Ajouter des compétences", autre: "+ Ajouter d'autres outils", champs: champsCompetences, relire: ["elements", "groupe"],
+		resume: g => [g.groupe, g.elements.join(", ")] },
+	3: { cle: "projets", texte: "Présentez un projet personnel, universitaire ou professionnel.",
+		titre: "Vos projets", ajouter: "+ Ajouter un projet", autre: "+ Ajouter un autre projet", champs: champsProjet, relire: ["titre", "description"],
+		resume: p => [p.titre, periode(p, "FR")] },
+	4: { cle: "formations", texte: "Avez-vous une formation à présenter ?",
+		titre: "Votre formation", ajouter: "+ Ajouter une formation", autre: "+ Ajouter une autre formation", champs: champsFormation, relire: ["diplome", "etablissement", "description"],
+		resume: f => [f.diplome, f.etablissement, periode(f, "FR")] },
+	5: { cle: "certifications", texte: "Avez-vous une certification à présenter ?",
+		titre: "Vos certifications", ajouter: "+ Ajouter une certification", autre: "+ Ajouter une autre certification", champs: champsCertification, relire: ["nom", "organisme"],
+		resume: c => [c.nom, c.organisme, formaterDate(c.date, "FR")] },
+};
+
+function etatAjoutIa(section) {
+	const ajouts = etat.ia.ajoutsIa ??= {};
+	return ajouts[section] ??= {};
+}
+
+function formulaireAjoutIa(section, premier = false) {
+	const { cle, champs, relire } = AJOUTS_IA[section];
+	const ajout = etatAjoutIa(section);
+	const brouillon = ajout.brouillon ??= structuredClone(VIDES[cle]);
+	const incomplet = !rempli(brouillon[relire[0]]);
+	return `<form class="formulaire-rapide" data-formulaire-ajout-ia="${section}">
+${champs(`ajoutsIa.${section}.brouillon`, brouillon)}
+<div class="actions-rapides"><button type="submit" class="bouton bouton-petit bouton-jaune"${incomplet ? " disabled" : ""}>${ajout.index != null ? "Enregistrer" : "Ajouter"}</button>
+<button type="button" class="lien" ${premier ? "data-passer-ajout-ia" : "data-fermer-ajout-ia"}="${section}">${premier ? "Passer" : "Annuler"}</button></div></form>`;
+}
+
+function blocEntreesIa(section) {
+	const configuration = AJOUTS_IA[section];
+	if (!configuration) return "";
+	const { cle, titre, ajouter, autre, resume } = configuration;
+	const entrees = etat.cv.contenu[cle];
+	const ajout = etat.ia.ajoutsIa?.[section];
+	if (!entrees.length && !ajout?.passe) return "";
+	const formulaireOuvert = ajout?.brouillon && !ajout.enCours;
+	const occupe = ajout?.brouillon || ajout?.enCours ? " disabled" : "";
+	const lignes = entrees.map((element, index) => {
+		const description = resume(element).filter(rempli).join(" · ") || `Sans intitulé (${index + 1})`;
+		return `<li><div class="entree-guidee"><span>${echapper(description)}</span>
+<button type="button" class="bouton bouton-petit" data-modifier-ajout-ia="${index}" aria-label="Modifier ${echapper(description)}"${occupe}>Modifier</button></div>
+${formulaireOuvert && ajout.index === index ? formulaireAjoutIa(section) : ""}</li>`;
+	}).join("");
+	const libelleAjout = entrees.length ? autre : ajouter;
+	return `<section class="entrees-guidees" aria-labelledby="titre-entrees-guidees"><h3 id="titre-entrees-guidees">${titre}</h3>
+${entrees.length ? `<ul>${lignes}</ul>` : ""}<div class="ajout-entree-guidee">${formulaireOuvert && ajout.index == null ? formulaireAjoutIa(section)
+		: `<button type="button" class="bouton bouton-petit" data-ouvrir-ajout-ia="${section}"${occupe}>${libelleAjout}</button>`}</div></section>`;
+}
+
+function panneauIa() {
+	const ia = etat.ia;
+	if (ia.chargement) {
+		return `<div class="ia-tete"><span class="surtitre">✦ Améliorer avec l'IA</span><h2>Relecture en cours…</h2></div>
+<p class="aide" style="margin:0">L'IA relit chaque section de votre CV. Cela peut prendre 15 secondes.</p>
+<div data-progression-relecture></div>
+<p class="aide" style="margin:0">Rien ne sera modifié sans votre accord : vous accepterez ou refuserez chaque proposition.</p>
+<button type="button" class="bouton" style="align-self:flex-start" data-quitter-ia>Annuler</button>`;
+	}
+	const s = ia.section;
+	const derniere = ETAPES.length - 2;
+	const points = pointsACompleter(s);
+	const ajout = ia.ajoutsIa?.[s];
+	const propositions = ia.propositions.filter(p => p.section === s);
+	const aRevoir = propositions.filter(p => p.statut === "attente").length;
+	const resume = aRevoir || points.length ? `${pluriel(aRevoir, "proposition")} · ${pluriel(points.length, "point")} à compléter` : "rien à améliorer";
+	const entrees = blocEntreesIa(s);
+	const aCompleter = points.length ? `<section class="points-ia" aria-labelledby="titre-a-completer"><h3 id="titre-a-completer">À compléter par vous</h3>
+<p class="aide" style="margin:0">L'IA ne peut pas inventer ces informations : répondez ici, sans quitter la relecture.</p>
+<ul>${points.map(point => `<li><span>${point.ia ? `<b class="source-ia" title="Signalé par l'IA">✦</b>` : ""}${echapper(point.texte)}</span>
+${point.ajout ? formulaireAjoutIa(s, true) : point.rapide ? point.rapide.reponse : point.ia ? reponseConseil(point) : `<div class="reponse-conseil sans-champ"><span class="plus-tard">À ajouter dans l'étape ${ETAPES[point.etape]}, après la relecture.</span><button type="button" class="lien passer" data-passer-rapide="regle:${echapper(point.texte)}">Passer</button></div>`}</li>`).join("")}</ul></section>` : "";
+	return `<div class="ia-tete"><span class="surtitre">✦ Améliorer avec l'IA · section ${s + 1} sur ${derniere + 1}</span>
+<h2>${ETAPES[s]}</h2></div>
+<p class="bandeau-ia">${ajout?.enCours ? "✦ Enregistrement et relecture en cours…" : `✦ L'IA a relu cette section : ${resume}`}</p>
+${aCompleter}${ajout?.brouillon || ajout?.enCours ? "" : propositions.map(carteProposition).join("")}${entrees}
+<div class="navigation">
+${s > 0 ? `<button type="button" class="bouton" data-ia-section="${s - 1}">← ${ETAPES[s - 1]}</button>` : ""}<span class="espace"></span>
+${s < derniere ? `<button type="button" class="bouton bouton-jaune" data-ia-section="${s + 1}">${ETAPES[s + 1]} →</button>`
+		: `<button type="button" class="bouton bouton-jaune" data-quitter-ia>Terminer la relecture</button>`}</div>`;
+}
+
+// Ce que le candidat doit compléter lui-même dans une section : les conseils de Vérification (mêmes règles,
+// recalculés à chaque changement) puis ceux de l'IA. Le mode IA reste ainsi cohérent avec la page Vérification.
+function pointsACompleter(section) {
+	const configuration = AJOUTS_IA[section];
+	const ajout = etat.ia?.ajoutsIa?.[section];
+	if (ajout?.enCours) return [];
+	if (configuration) {
+		const { cle, texte } = configuration;
+		if (!ajout?.passe && !etat.cv.contenu[cle].length) return [{ texte, ajout: true }];
+	}
+	const rapides = questionsRapides(section).map(q => ({ texte: q.question, rapide: q }));
+	// Un conseil que l'IA traite déjà par une proposition (un résumé vide, par exemple) n'est pas répété.
+	const proposes = new Set((etat.ia?.propositions ?? []).filter(p => p.statut !== "refusee").map(p => p.chemin));
+	const conseils = etat.ia?.conseils ?? [];
+	const passees = etat.ia?.passees ?? new Set(); // points écartés avec « Passer » pendant cette relecture
+	return [...rapides,
+		...evaluerCv(etat.cv.contenu).aCompleter.filter(c => c.etape === section && !proposes.has(c.champ) && !REMPLACEES.has(c.champ) && !passees.has(`regle:${c.texte}`)).map(c => ({ texte: c.texte, etape: c.etape })),
+		...conseils.filter(c => c.section === section && (!configuration || rempli(c.chemin))
+			&& !conseilTraite(c) && !CHEMIN_NIVEAU.test(c.chemin ?? "") && !passees.has(`ia:${conseils.indexOf(c)}`))
+			.map(c => ({ texte: c.message, ia: true, conseil: c, index: conseils.indexOf(c) }))];
+}
+
+// Règles de Vérification remplacées dans le mode IA : par une question rapide, ou par les propositions de l'IA,
+// qui relit chaque description et chaque réalisation (verbe d'action, chiffres).
+const REMPLACEES = new Set(["identite", "disponibilite", "langues.niveau", "experiences.texte", "competences.ajout", "projets.ajout", "formations.ajout", "certifications.ajout"]);
+
+// Questions rapides : ce que l'application demande elle-même, seulement si le champ est vide, avec la réponse
+// sur place (sans IA ni changement d'étape). Une question passée ne revient pas pendant cette relecture.
+function questionsRapides(section) {
+	const c = etat.cv.contenu;
+	const id = c.identite;
+	const passees = etat.ia?.passees ?? new Set();
+	const texte = (cle, question, type, exemple, complete) => ({ cle, question, reponse: `<div class="reponse-rapide">
+<input type="${type}" data-rapide="${cle}" placeholder="${exemple}" autocomplete="${complete}" aria-label="${question}">
+<button type="button" class="bouton bouton-petit bouton-jaune" data-valider-rapide="${cle}" disabled>Ajouter</button>${passer(cle)}
+<p class="erreur-rapide" data-erreur-rapide="${cle}" role="alert" hidden></p></div>` });
+	const passer = cle => `<button type="button" class="lien" data-passer-rapide="${cle}">Passer</button>`;
+	const questions = [];
+	if (section === 0) {
+		if (!c.disponibilite.immediate && !rempli(c.disponibilite.date)) questions.push({ cle: "disponibilite", question: "À partir de quand êtes-vous disponible ?", reponse: `<div class="reponse-rapide">
+<button type="button" class="bouton bouton-petit" data-dispo-immediate>Immédiatement</button><span class="ou">ou à partir du</span>
+<input type="date" data-rapide="disponibilite" aria-label="Disponible à partir du">
+<button type="button" class="bouton bouton-petit bouton-jaune" data-valider-rapide="disponibilite" disabled>Ajouter</button>${passer("disponibilite")}</div>` });
+		if (!rempli(id.ville)) questions.push(texte("ville", "Dans quelle ville habitez-vous ?", "text", "Ex. : Lyon", "address-level2"));
+		if (!rempli(id.telephone)) questions.push(texte("telephone", "Quel numéro de téléphone afficher ?", "tel", "Ex. : 06 12 34 56 78", "tel"));
+		if (!rempli(id.email)) questions.push(texte("email", "Quelle adresse e-mail afficher ?", "email", "Ex. : prenom.nom@exemple.fr", "email"));
+		if (!id.liens.some(l => /linkedin\.com/i.test(l.url ?? ""))) questions.push(texte("linkedin", "Avez-vous un profil LinkedIn ? Collez son adresse.", "url", "https://www.linkedin.com/in/…", "url"));
+	}
+	if (section === 6) {
+		c.langues.forEach((l, i) => {
+			if (!rempli(l.langue) || NIVEAUX_LANGUE.includes((l.niveau ?? "").trim())) return;
+			const nom = etat.cv.langue === "EN" ? l.langue.trim() : l.langue.trim().toLocaleLowerCase("fr");
+			questions.push({ cle: `niveau-${i}`, question: `Quel est votre niveau en ${nom} ?`, reponse: `<div class="reponse-rapide">
+<select data-chemin="contenu.langues.${i}.niveau" aria-label="Niveau en ${echapper(nom)}"><option value="">${rempli(l.niveau) ? `${echapper(l.niveau.trim())} (à préciser)` : "Choisir le niveau"}</option>
+${NIVEAUX_LANGUE.map(n => `<option>${n}</option>`).join("")}</select>${passer(`niveau-${i}`)}</div>` });
+		});
+	}
+	return questions.filter(q => !passees.has(q.cle));
+}
+
+// Enregistre la réponse à une question rapide, puis passe à la suivante.
+function validerRapide(cle) {
+	const saisie = $(`[data-rapide="${cle}"]`);
+	const valeur = saisie?.value.trim();
+	if (!valeur) return;
+	const erreur = cle === "linkedin" && !/linkedin\.com\/./i.test(valeur) ? "Collez l'adresse de votre profil LinkedIn, par exemple https://www.linkedin.com/in/prenom-nom."
+		: cle === "email" && !saisie.checkValidity() ? "Cette adresse e-mail n'est pas valide." : "";
+	if (erreur) {
+		const message = $(`[data-erreur-rapide="${cle}"]`);
+		message.textContent = erreur;
+		message.hidden = false;
+		saisie.setAttribute("aria-invalid", "true");
+		saisie.focus();
+		return;
+	}
+	const c = etat.cv.contenu;
+	if (cle === "disponibilite") c.disponibilite = { ...c.disponibilite, immediate: false, date: valeur };
+	else if (cle === "linkedin") c.identite.liens.push({ libelle: "LinkedIn", url: /^https?:\/\//i.test(valeur) ? valeur : `https://${valeur}` });
+	else c.identite[cle] = valeur;
+	reprendreQuestions();
+}
+
+function verifierAjoutIa(formulaire, cle, element) {
+	const erreurDate = formulaire.querySelector("[data-date-annee][aria-invalid=true]");
+	if (erreurDate) {
+		erreurDate.focus();
+		return false;
+	}
+	if (element.lien && !adresseWeb(element.lien)) {
+		notifier(cle === "certifications" ? "Indiquez un lien web valide pour la certification." : "Indiquez un lien web valide pour le projet.");
+		formulaire.querySelector('[data-chemin$=".lien"]')?.focus();
+		return false;
+	}
+	return true;
+}
+
+async function ajouterAvecIa(formulaire) {
+	const section = Number(formulaire.dataset.formulaireAjoutIa);
+	const ia = etat.ia;
+	const { cle, relire } = AJOUTS_IA[section];
+	const ajout = etatAjoutIa(section);
+	if (ajout.enCours || !ajout.brouillon) return;
+	const liste = etat.cv.contenu[cle];
+	const index = ajout.index ?? liste.length;
+	const precedent = liste[index];
+	const element = Object.fromEntries(Object.entries(ajout.brouillon)
+		.map(([champ, valeur]) => [champ, typeof valeur === "string" && valeur !== precedent?.[champ] ? valeur.trim() : valeur]));
+	if (!rempli(element[relire[0]])) return;
+	if (!verifierAjoutIa(formulaire, cle, element)) return;
+
+	liste[index] = element;
+	ajout.enCours = true;
+	let focus = '[data-formulaire-ajout-ia] [required]';
+	try {
+		afficherPanneau();
+		apresModification();
+		if (!(await sauvegarderMaintenant())) {
+			if (liste[index] === element) {
+				if (precedent) liste[index] = precedent;
+				else liste.splice(index, 1);
+				apresModification();
+			}
+			return;
+		}
+		delete ajout.brouillon;
+		delete ajout.index;
+		if (etat.ia !== ia || liste[index] !== element) return;
+
+		const texte = valeur => Array.isArray(valeur) ? valeur.join(", ") : valeur ?? "";
+		const modifies = relire.filter(champ => texte(precedent?.[champ]) !== texte(element[champ]));
+		const cheminsModifies = new Set(modifies.map(champ => `${cle}.${index}.${champ}`));
+		ia.propositions = ia.propositions.filter(p => !cheminsModifies.has(p.chemin));
+		const champs = modifies.filter(champ => rempli(element[champ])).map(champ => ({
+			chemin: cle + "." + index + "." + champ, avant: texte(element[champ]),
+		}));
+		const reponses = await Promise.allSettled(champs.map(p =>
+			reformulerProposition(etat.cv.id, { ...p, apres: p.avant }, "AMELIORER")));
+		if (etat.ia !== ia || liste[index] !== element) return;
+
+		const premier = ia.propositions.length;
+		reponses.forEach((reponse, i) => {
+			if (reponse.status === "rejected") return;
+			const { chemin, avant } = champs[i];
+			const { apres, raison } = reponse.value ?? {};
+			if (rempli(apres) && apres !== avant && texteActuel(chemin) === avant) {
+				ia.propositions.push({ chemin, avant, apres, raison: raison ?? "", section, statut: "attente", chiffres: [] });
+			}
+		});
+		focus = ia.propositions.length > premier
+			? '[data-accepter-ia="' + premier + '"]:not([disabled]), [data-chiffre^="' + premier + '."]'
+			: `[data-modifier-ajout-ia="${index}"]`;
+		const erreur = reponses.find(reponse => reponse.status === "rejected");
+		if (erreur) notifier(erreur.reason?.message || "La relecture n'a pas abouti pour tous les champs.");
+		else if (ia.propositions.length === premier) notifier("Rien à améliorer : c'est bien rédigé.");
+	} finally {
+		ajout.enCours = false;
+		if (etat.ia === ia) {
+			if (ia.section === section) afficherPanneau({ focus });
+			else afficherEtapes();
+		}
+		afficherApercu();
+	}
+}
+
+function reprendreQuestions() {
+	apresModification();
+	afficherPanneau({ focus: ".points-ia [data-rapide], .points-ia select, .points-ia textarea" });
+}
+
+// Un conseil est traité quand sa réponse a donné une proposition, ou quand le niveau de langue visé est choisi.
+function conseilTraite(conseil) {
+	return conseil.integre || (CHEMIN_NIVEAU.test(conseil.chemin ?? "") && NIVEAUX_LANGUE.includes(texteActuel(conseil.chemin)));
+}
+
+
+// Sous un conseil de l'IA qui vise un champ : un champ de réponse (texte) ou la liste des niveaux (langue).
+function reponseConseil(point) {
+	const c = point.conseil;
+	const passer = `<button type="button" class="lien passer" data-passer-rapide="ia:${point.index}">Passer</button>`;
+	if (!c?.chemin) return `<div class="reponse-conseil sans-champ">${passer}</div>`;
+	if (CHEMIN_NIVEAU.test(c.chemin)) {
+		return `<div class="reponse-conseil"><select data-chemin="contenu.${c.chemin}" aria-label="Niveau de ${echapper(texteActuel(c.chemin.replace(/niveau$/, "langue")))}">
+<option value="">Choisir le niveau</option>${NIVEAUX_LANGUE.map(n => `<option>${n}</option>`).join("")}</select></div>`;
+	}
+	const occupe = c.enCours ? " disabled" : "";
+	// Une réalisation ou une description a besoin de faits : un simple « oui » ne suffit pas.
+	const faits = /^(experiences|projets)\./.test(c.chemin);
+	const aide = faits ? "Décrivez ce que vous avez fait, avec vos mots" : "Votre réponse, l'IA l'intègre au CV";
+	return `<div class="reponse-conseil"><textarea rows="${faits ? 3 : 2}" data-reponse-conseil="${point.index}" placeholder="${aide}" aria-label="Votre réponse"${occupe}>${echapper(c.reponse)}</textarea>
+<div class="actions-rapides"><button type="button" class="bouton bouton-petit bouton-jaune" data-integrer="${point.index}"${c.enCours || !rempli(c.reponse) ? " disabled" : ""}>${c.enCours ? "L'IA rédige…" : "Intégrer"}</button>${passer}</div></div>`;
+}
+
+// Barre d'étapes du mode IA : propositions à revoir par section, « ! » s'il ne reste que des points
+// à compléter par le candidat, coche verte quand tout est traité.
+function etapesIa() {
+	const ia = etat.ia;
+	const sections = ia.chargement ? "" : ETAPES.slice(0, -1).map((nom, i) => {
+		const reste = ia.propositions.filter(p => p.section === i && p.statut === "attente").length;
+		const points = pointsACompleter(i).length;
+		const courante = i === ia.section ? ' aria-current="step"' : "";
+		const titre = reste ? `${pluriel(reste, "proposition")} à revoir` : points ? `${pluriel(points, "point")} à compléter` : "rien à revoir";
+		const marque = reste ? `<span class="compte">${reste}</span>` : points ? `<span class="alerte" aria-hidden="true">!</span>` : COCHE_ETAPE;
+		return `<li${reste || points ? "" : ' class="remplie"'}${courante}><button type="button" data-ia-section="${i}" title="${nom} (${titre})">${nom}${marque}</button></li>`;
+	}).join("");
+	return `<li class="mode">✦ Mode IA</li>${sections}<li class="quitter"><button type="button" data-quitter-ia>Quitter le mode IA</button></li>`;
+}
+
+// Le chemin identifie le champ dans l'aperçu, même si le même texte figure ailleurs.
+function marquesRelecture() {
+	const marques = new Map();
+	for (const p of etat.ia?.propositions ?? []) {
+		const texte = p.statut === "acceptee" ? p.texte : p.statut === "attente" ? p.avant : "";
+		if (rempli(texte) && texteActuel(p.chemin) === texte && !marques.has(p.chemin)) {
+			marques.set(p.chemin, p.statut === "acceptee" ? "ia-acceptee" : "ia-attente");
+		}
+	}
+	return marques;
+}
+
+const RIEN_A_AMELIORER = "L'IA n'a rien trouvé à améliorer : votre CV est déjà bien rédigé.";
+
+// Un seul appel pour les deux façons d'améliorer. On ne garde que ce qui correspond encore au CV affiché,
+// dans l'ordre des sections.
+async function demanderPropositions(enUnClic = false) {
+	const { propositions = [], conseils = [] } = await proposerAmeliorations(etat.cv.id, enUnClic);
+	return {
+		propositions: propositions
+			.filter(p => CHEMINS_IA.test(p?.chemin ?? "") && texteActuel(p.chemin) === (p.avant ?? "") && rempli(p.apres) && p.apres !== p.avant)
+			.map(p => ({ chemin: p.chemin, avant: p.avant ?? "", apres: p.apres, apresSansChiffre: p.apresSansChiffre,
+				raison: p.raison ?? "", section: SECTION_IA[p.chemin.split(".")[0]] }))
+			.sort((a, b) => a.section - b.section),
+		// Une question rattachée à un champ s'affiche dans la section de ce champ, là où la réponse sera écrite ;
+		// sinon, dans la section indiquée par l'IA.
+		conseils: conseils
+			.filter(c => rempli(c?.message))
+			.map(c => {
+				const chemin = CHEMINS_IA.test(c.chemin ?? "") || CHEMIN_NIVEAU.test(c.chemin ?? "") ? c.chemin : null;
+				return {
+					section: chemin ? SECTION_IA[chemin.split(".")[0]] : SECTIONS_CONSEIL.indexOf(c.section),
+					message: c.message.trim(),
+					chemin,
+					reponse: "",
+				};
+			})
+			.filter(c => c.section >= 0),
+	};
+}
+
+// Relecture guidée sur des propositions déjà reçues (après l'appel, ou depuis « en un clic »).
+// Elle s'ouvre sur la première section qui a quelque chose à traiter, comme la page Vérification.
+function ouvrirRelecture(propositions, conseils = []) {
+	const retenues = propositions.filter(p => texteActuel(p.chemin) === p.avant)
+		.map(p => ({ chemin: p.chemin, avant: p.avant, apres: p.apres, raison: p.raison, section: p.section, statut: "attente", chiffres: [] }));
+	etat.ia = { section: 0, propositions: retenues, conseils };
+	const premiere = ETAPES.slice(0, -1).findIndex((_, i) => retenues.some(p => p.section === i) || pointsACompleter(i).length);
+	if (premiere < 0) etat.ia = null;
+	else etat.ia.section = premiere;
+	afficherPanneau();
+	afficherApercu();
+	if (!etat.ia) notifier(RIEN_A_AMELIORER);
+}
+
+async function demarrerIa() {
+	if (etat.ia || etat.unClic || !(await sauvegarderMaintenant())) return; // l'IA relit le CV enregistré
+	const demande = { chargement: true, debut: performance.now() };
+	etat.ia = demande;
+	fermerMenus();
+	afficherPanneau();
+	window.scrollTo({ top: 0, behavior: "smooth" });
+	let reponse;
+	try {
+		reponse = await demanderPropositions();
+	} catch (erreur) {
+		if (etat.ia !== demande) return;
+		etat.ia = null;
+		afficherPanneau();
+		notifier(erreur.message || "L'IA n'a pas pu relire votre CV. Réessayez dans un instant.");
+		return;
+	}
+	if (etat.ia !== demande) return; // relecture annulée entre-temps
+	ouvrirRelecture(reponse.propositions, reponse.conseils);
+}
+
+// ----- Améliorer en un clic -----
+// La comparaison applique les reformulations prêtes à l'emploi. Les variantes à chiffrer restent disponibles pour la copie.
+
+// Relecture section par section : même avancement de 0 à 100 % que les autres attentes de l'IA.
+const ETAPES_RELECTURE = [
+	{ texte: "Lecture de votre CV", seuil: 0 },
+	{ texte: "Relecture section par section", seuil: 10 },
+	{ texte: "Vérification des faits et des chiffres", seuil: 40 },
+	{ texte: "Préparation des propositions", seuil: 70 },
+];
+let suiviRelecture = null;
+
+const ETAPES_UN_CLIC = [
+	{ texte: "Lecture de votre CV", seuil: 0 },
+	{ texte: "Recherche des formulations à améliorer", seuil: 10 },
+	{ texte: "Vérification des faits et des chiffres", seuil: 40 },
+	{ texte: "Préparation de la version améliorée", seuil: 70 },
+];
+let suiviUnClic;
+
+// Même fenêtre que l'import (styles de cv-import.css), avec la même progression (progression.js).
+function fenetreUnClic() {
+	let fenetre = $("[data-fenetre-un-clic]");
+	if (fenetre) return fenetre;
+	fenetre = document.createElement("dialog");
+	fenetre.className = "fenetre-import";
+	fenetre.dataset.fenetreUnClic = "";
+	fenetre.setAttribute("aria-labelledby", "titre-un-clic");
+	fenetre.innerHTML = `<h2 id="titre-un-clic">Améliorer en un clic</h2>
+<p class="message-analyse" data-message-un-clic></p>
+<div data-progression-un-clic></div>
+<p class="note-import">Étapes indicatives. Rien n'est enregistré tant que vous ne gardez pas cette version.</p>
+<div class="actions-import"><button type="button" class="bouton-import" data-annuler-generation>Annuler</button></div>`;
+	fenetre.addEventListener("cancel", evenement => { // touche Échap
+		evenement.preventDefault();
+		annulerGeneration();
+	});
+	suiviUnClic = progression(fenetre.querySelector("[data-progression-un-clic]"),
+		{ libelle: "Préparation de la version améliorée", etapes: ETAPES_UN_CLIC });
+	document.body.append(fenetre);
+	return fenetre;
+}
+
+function ouvrirFenetreUnClic(autreVersion) {
+	const fenetre = fenetreUnClic();
+	fenetre.querySelector("[data-message-un-clic]").textContent = autreVersion
+		? "L'IA prépare une autre version de votre CV. Cela peut prendre 15 secondes."
+		: "L'IA relit votre CV et prépare une version améliorée. Cela peut prendre 15 secondes.";
+	suiviUnClic.demarrer();
+	if (!fenetre.open) fenetre.showModal();
+}
+
+async function fermerFenetreUnClic({ termine = false } = {}) {
+	suiviUnClic?.arreter();
+	const fenetre = $("[data-fenetre-un-clic]");
+	if (!fenetre?.open) return;
+	if (termine) { // on montre 100 % un court instant, puis la nouvelle version apparaît
+		suiviUnClic.terminer();
+		await new Promise(resoudre => setTimeout(resoudre, 400));
+	}
+	fenetre.close();
+}
+
+// « Annuler » dans la fenêtre : on revient à la version affichée avant (ou on quitte « en un clic »).
+function annulerGeneration() {
+	if (etat.unClic?.chargement) revenirA(etat.unClic.precedente);
+	else fermerFenetreUnClic();
+}
+
+async function demarrerUnClic() {
+	if (etat.ia || etat.unClic?.chargement || etat.unClic?.enregistrement || !(await sauvegarderMaintenant())) return;
+	fermerMenus();
+	const precedente = etat.unClic; // « Générer une autre version » : on la garde en cas d'échec ou d'annulation
+	const demande = { chargement: true, version: (precedente?.version ?? 0) + 1, precedente };
+	etat.unClic = demande;
+	afficherUnClic();
+	ouvrirFenetreUnClic(Boolean(precedente));
+	window.scrollTo({ top: 0, behavior: "smooth" });
+	let retenues;
+	let conseils;
+	try {
+		({ propositions: retenues, conseils } = await demanderPropositions(true));
+	} catch (erreur) {
+		if (etat.unClic !== demande) return;
+		revenirA(precedente);
+		notifier(erreur.message || "L'IA n'a pas pu améliorer votre CV. Réessayez dans un instant.");
+		return;
+	}
+	if (etat.unClic !== demande) return; // annulé entre-temps
+	const contenu = structuredClone(etat.cv.contenu);
+	const appliquees = [];
+	const chiffres = [];
+	for (const p of retenues) {
+		if ((texteDans(contenu, p.chemin) ?? "") !== p.avant) continue;
+		const aCompleter = p.apres.includes("[nombre]");
+		const apres = aCompleter ? p.apresSansChiffre : p.apres;
+		if (apres) {
+			ecrireDans(contenu, p.chemin, apres);
+			appliquees.push({ ...p, apres });
+		}
+		if (aCompleter) chiffres.push({ ...p, avant: apres || p.avant });
+	}
+	if (!appliquees.length) {
+		revenirA(precedente);
+		if (precedente) notifier("L'IA n'a pas proposé d'autre version. Réessayez dans un instant.");
+		else ouvrirRelecture(chiffres, conseils); // tout attend le candidat : on le guide section par section
+		return;
+	}
+	await fermerFenetreUnClic({ termine: true });
+	if (etat.unClic !== demande) return;
+	etat.unClic = { version: demande.version, contenu, appliquees, chiffres, conseils, propositions: retenues };
+	afficherUnClic();
+}
+
+function revenirA(precedente) {
+	fermerFenetreUnClic();
+	etat.unClic = precedente ?? null;
+	afficherUnClic();
+	if (!precedente) afficherApercu();
+}
+
+function quitterUnClic() {
+	revenirA(null);
+}
+
+// « Appliquer à mon CV » : la version améliorée remplace le contenu du CV et elle est enregistrée tout de suite.
+// Pour garder l'original, le candidat le duplique depuis « Mes CV ».
+async function appliquerVersion() {
+	const u = etat.unClic;
+	if (!u?.contenu || u.enregistrement) return;
+	u.enregistrement = true;
+	afficherUnClic();
+	const { contenu, amelioreParIa } = etat.cv;
+	etat.cv.contenu = u.contenu;
+	etat.cv.amelioreParIa = true; // le serveur date la première amélioration (« Mes CV »)
+	sauvegarde.revision += 1;
+	if (!(await sauvegarderMaintenant())) { // le message d'erreur est déjà affiché
+		Object.assign(etat.cv, { contenu, amelioreParIa });
+		sauvegarde.revisionEnregistree = sauvegarde.revision; // le serveur a toujours l'ancienne version
+		u.enregistrement = false;
+		afficherUnClic();
+		return;
+	}
+	etat.unClic = null;
+	etat.etape = ETAPES.length - 1;
+	afficherUnClic();
+	afficherPanneau();
+	afficherApercu();
+	window.scrollTo({ top: 0, behavior: "smooth" });
+	notifier(`Votre CV a été mis à jour : ${pluriel(u.appliquees.length, "modification")} de l'IA.`);
+}
+
+function afficherUnClic() {
+	const u = etat.unClic;
+	$("[data-etapes]").hidden = Boolean(u);
+	$(".colonnes").hidden = Boolean(u);
+	["[data-barre-un-clic]", "[data-note-un-clic]", "[data-comparaison]"].forEach(zone => { $(zone).hidden = !u; });
+	$("[data-chiffres-un-clic]").hidden = !u || Boolean(u.chargement) || !(u.chiffres.length || u.conseils.length);
+	if (!u) return;
+
+	const titre = etat.cv.titre.trim();
+	const occupe = u.chargement || u.enregistrement ? " disabled" : "";
+	const sections = new Set(u.appliquees?.map(p => p.section)).size;
+	const resumeVersion = u.chargement ? `L'IA prépare la version ${u.version}…`
+		: `Version ${u.version} · ${pluriel(u.appliquees.length, "modification")} dans ${pluriel(sections, "section")}`;
+	$("[data-barre-un-clic]").innerHTML = `<span class="mode">✦ Améliorer en un clic</span><span class="resume-un-clic" role="status">${resumeVersion}</span>
+<button type="button" class="lien" style="align-self:center" data-quitter-un-clic>Annuler</button>
+<button type="button" class="bouton" data-autre-version${occupe}>↻ Générer une autre version</button>
+<button type="button" class="bouton bouton-jaune" data-appliquer-version${occupe}>${u.enregistrement ? "Enregistrement…" : "Appliquer à mon CV"}</button>`;
+	$("[data-note-un-clic]").textContent = `« Appliquer à mon CV » remplace le contenu de votre CV « ${titre} ». Pour garder l'original, dupliquez-le d'abord depuis Mes CV.`;
+	$("[data-sous-titre-origine]").textContent = `Votre CV « ${titre} », tel qu'il est enregistré`;
+	// Pendant une nouvelle génération, la version précédente reste affichée, estompée.
+	const affichee = u.chargement ? u.precedente : u;
+	$("[data-sous-titre-ameliore]").textContent = u.chargement ? `Version ${u.version} en préparation` : `Version ${u.version} · rien n'est encore enregistré`;
+
+	mettreEnPage($("[data-cadre-origine]"), etat.cv);
+	const cadre = $("[data-cadre-ameliore]");
+	cadre.hidden = !affichee;
+	cadre.classList.toggle("estompe", Boolean(u.chargement));
+	$("[data-attente-un-clic]").hidden = Boolean(affichee);
+	if (affichee) {
+		const marques = new Map(affichee.appliquees.map(p => [p.chemin, "ia-acceptee"]));
+		mettreEnPage(cadre, { ...etat.cv, contenu: affichee.contenu }, marques);
+	}
+	ajusterAttente();
+	if (!u.chargement && (u.chiffres.length || u.conseils.length)) {
+		const occupe = u.enregistrement ? " disabled" : "";
+		$("[data-chiffres-un-clic]").innerHTML = `<span class="alerte-ronde" aria-hidden="true">!</span>
+<div><strong>L'IA a amélioré votre CV avec les informations qu'il contient déjà.</strong>
+Vous pouvez encore enrichir votre CV en parcourant chaque section avec l’intelligence artificielle.</div>
+<div class="actions-suite"><button type="button" class="bouton bouton-jaune" data-appliquer-version${occupe}>Appliquer à mon CV</button></div>`;
+	}
+}
+
+function quitterIa() {
+	const acceptees = etat.ia?.propositions?.filter(p => p.statut === "acceptee").length ?? 0;
+	etat.ia = null;
+	etat.etape = ETAPES.length - 1;
+	afficherPanneau();
+	afficherApercu();
+	if (acceptees) notifier(`${pluriel(acceptees, "proposition")} ${acceptees > 1 ? "appliquées" : "appliquée"} à votre CV, enregistré automatiquement.`);
+}
+
+// Les deux fonctions renvoient true quand le CV a changé (il faut alors l'enregistrer).
+function accepterProposition(p) {
+	if (!chiffresComplets(p)) return false;
+	if (texteActuel(p.chemin) !== p.avant) { // une autre proposition acceptée a déjà changé ce texte
+		p.statut = "perimee";
+		return false;
+	}
+	let k = 0;
+	p.texte = p.apres.replace(NOMBRE, () => p.chiffres[k++].trim());
+	p.statut = "acceptee";
+	ecrireTexte(p.chemin, p.texte);
+	return true;
+}
+
+function annulerChoix(p) {
+	if (p.statut !== "acceptee") {
+		p.statut = "attente";
+		return false;
+	}
+	if (texteActuel(p.chemin) !== p.texte) {
+		notifier("Ce texte a changé depuis : modifiez-le directement dans sa section.");
+		return false;
+	}
+	ecrireTexte(p.chemin, p.avant);
+	p.statut = "attente";
+	return true;
+}
+
+async function reformuler(p, consigne) {
+	p.enCours = true;
+	afficherPanneau();
+	try {
+		const reponse = await reformulerProposition(etat.cv.id, p, consigne);
+		if (rempli(reponse?.apres)) {
+			p.apres = reponse.apres;
+			p.raison = reponse.raison ?? p.raison;
+			p.chiffres = [];
+		}
+	} catch (erreur) {
+		notifier(erreur.message || "L'IA n'a pas pu proposer une autre version. Réessayez.");
+	} finally {
+		p.enCours = false;
+		if (etat.ia?.propositions?.includes(p)) afficherPanneau({ focus: `[data-accepter-ia="${etat.ia.propositions.indexOf(p)}"]:not([disabled]), [data-chiffre^="${etat.ia.propositions.indexOf(p)}."]` });
+	}
+}
+
+// Le candidat répond à un conseil : l'IA propose une nouvelle version du champ, à accepter ou refuser comme les autres.
+async function integrer(conseil) {
+	const ia = etat.ia;
+	const reponse = conseil.reponse.trim();
+	if (!ia || !reponse || conseil.enCours) return;
+	conseil.enCours = true;
+	afficherPanneau();
+	let proposition = null;
+	try {
+		const avant = texteActuel(conseil.chemin);
+		const resultat = await integrerReponse(etat.cv.id, { chemin: conseil.chemin, avant, question: conseil.message, reponse });
+		if (etat.ia !== ia || texteActuel(conseil.chemin) !== avant) return;
+		if (!rempli(resultat?.apres) || resultat.apres === avant) {
+			notifier(resultat?.raison || "L'IA n'a pas pu intégrer cette réponse dans ce champ. Complétez-le directement.");
+			return;
+		}
+		proposition = ia.propositions.find(p => p.chemin === conseil.chemin && p.statut === "attente");
+		const existait = Boolean(proposition);
+		// La question et la réponse suivent la proposition : « Reformuler » les renvoie pour que l'IA garde ces faits.
+		const source = { question: conseil.message, reponse };
+		if (proposition) Object.assign(proposition, { apres: resultat.apres, raison: resultat.raison ?? "", chiffres: [], avecReponse: true, source });
+		else {
+			proposition = { chemin: conseil.chemin, avant, apres: resultat.apres, raison: resultat.raison ?? "", section: conseil.section, statut: "attente", chiffres: [], depuisReponse: true, avecReponse: true, source };
+			ia.propositions.push(proposition);
+		}
+		conseil.integre = true;
+		// La carte peut être loin sous les questions : on dit où est passée la réponse (voir aussi le défilement plus bas).
+		const lieu = [lieuProposition(conseil.chemin), nomDuChamp(conseil.chemin)].filter(Boolean).join(" › ");
+		notifier(`${existait ? "Votre réponse a été ajoutée à la proposition" : "Votre réponse est devenue une proposition"} « ${lieu} ». Acceptez-la pour l'appliquer au CV.`);
+	} catch (erreur) {
+		notifier(erreur.message || "L'IA n'a pas pu intégrer votre réponse. Réessayez.");
+	} finally {
+		conseil.enCours = false;
+		if (etat.ia?.conseils?.includes(conseil)) {
+			const i = proposition ? etat.ia.propositions.indexOf(proposition) : -1;
+			afficherPanneau({ focus: i >= 0 ? `[data-accepter-ia="${i}"]:not([disabled]), [data-chiffre^="${i}."]` : undefined });
+			afficherApercu();
+			const carte = i >= 0 ? $(`[data-panneau] [data-proposition="${i}"]`) : null;
+			if (carte) {
+				carte.classList.add("recente");
+				carte.scrollIntoView({ behavior: "smooth", block: "center" });
+			}
+		}
+	}
+}
+
+// ----- Affichage -----
+
+function afficherPanneau({ focus } = {}) {
+	$("[data-panneau]").innerHTML = etat.ia ? panneauIa() : PANNEAUX[etat.etape]();
+	// La barre de la relecture repart de son pourcentage si le panneau est redessiné pendant l'attente.
+	suiviRelecture?.arreter();
+	suiviRelecture = null;
+	if (etat.ia?.chargement) {
+		suiviRelecture = progression($("[data-progression-relecture]"), { libelle: "Avancement de la relecture", etapes: ETAPES_RELECTURE });
+		suiviRelecture.demarrer(etat.ia.debut);
+	}
+	afficherEtapes();
+	$(".panneau > .navigation").hidden = Boolean(etat.ia); // le mode IA a sa propre navigation
+	$("[data-blocs-verification]").innerHTML = !etat.ia && etat.etape === ETAPES.length - 1 ? blocsVerification() : "";
+	const precedent = $("[data-precedent]");
+	precedent.hidden = etat.etape === 0;
+	precedent.textContent = etat.etape > 0 ? `← ${ETAPES[etat.etape - 1]}` : "";
+	$("[data-suivant]").textContent = etat.etape < ETAPES.length - 1 ? `${ETAPES[etat.etape + 1]} →` : "Terminer";
+	if (focus) $(`[data-panneau] ${focus}`)?.focus();
+}
+
+const COCHE_ETAPE = `<span class="fait"><svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></span>`;
+
+// Pastilles : coche verte = section remplie, cercle vide = à compléter, fond foncé = étape en cours.
+// « Vérification » : coche verte si toutes les sections sont remplies, sinon point d'exclamation jaune.
+function afficherEtapes() {
+	const barre = $("[data-etapes]");
+	barre.classList.toggle("mode-ia", Boolean(etat.ia));
+	barre.setAttribute("aria-label", etat.ia ? "Sections relues par l'IA" : "Étapes");
+	if (etat.ia) {
+		barre.innerHTML = etapesIa();
+		return;
+	}
+	const derniere = ETAPES.length - 1;
+	const remplies = ETAPES.slice(0, derniere).map((_, i) => sectionRemplie(etat.cv.contenu, i));
+	const datesInvalides = sectionsAvecDatesInvalides();
+	for (const etape of datesInvalides) remplies[etape] = false;
+	const incompletes = new Set([...sectionsAvecEntreesIncompletes(etat.cv.contenu), ...datesInvalides]);
+	const manquantes = new Set([...sectionsEssentiellesManquantes(etat.cv.contenu), ...incompletes]).size;
+	$("[data-etapes]").innerHTML = ETAPES.map((nom, i) => {
+		const remplie = i < derniere ? remplies[i] : manquantes === 0;
+		const marque = remplie ? COCHE_ETAPE : i === derniere ? `<span class="alerte" aria-hidden="true">!</span>` : `<span class="rond" aria-hidden="true"></span>`;
+		const classe = remplie ? ' class="remplie"' : "";
+		const courante = i === etat.etape ? ' aria-current="step"' : "";
+		const facultative = ETAPES_FACULTATIVES.has(i) && !incompletes.has(i);
+		const titre = i < derniere ? (remplie ? " (remplie)" : facultative ? " (facultative)" : " (à compléter)")
+			: remplie ? " (toutes les sections essentielles sont remplies)" : ` (${pluriel(manquantes, "section")} à compléter)`;
+		return `<li${classe}${courante}><button type="button" data-aller="${i}" title="${nom}${titre}">${marque}${nom}</button></li>`;
+	}).join("") + `<li class="etape-ia reglage"><button type="button" data-menu="ia" aria-haspopup="true" aria-expanded="false">✦ Améliorer avec l'IA${CHEVRON}</button>
+<div class="menu-reglage menu-ia" role="menu" aria-label="Améliorer avec l'IA" hidden>
+<button type="button" role="menuitem" data-ameliorer-ia="guide">Section par section<span>Vous acceptez ou refusez chaque proposition.</span></button>
+<button type="button" role="menuitem" data-ameliorer-ia="un-clic">En un clic<span>Comparez avant et après, puis gardez une copie.</span></button></div></li>`;
+}
+
+// ----- Barre de réglages de l'aperçu : Modèle, Couleur, Police, Taille, Langue -----
+
+function afficherOutils() {
+	const r = { ...reglages(etat.cv), langue: etat.cv.langue === "EN" ? "EN" : "FR" };
+	$("[data-reglages]").innerHTML = barreReglages(["modele", "couleur", "police", "taille", "interligne", "langue"], r);
+}
+
+// Changer de modèle remet sa police et sa couleur par défaut ; elles restent modifiables ensuite.
+function appliquerReglage(cle, valeur) {
+	if (cle === "modele") {
+		etat.cv.modele = valeur;
+		etat.cv.police = MODELES[valeur].police;
+		etat.cv.couleur = MODELES[valeur].couleur;
+	} else {
+		etat.cv[cle] = valeur;
+	}
+	afficherOutils();
+	afficherApercu();
+	if (cle === "modele" && etat.etape === ETAPES.length - 1) afficherPanneau();
+	planifierSauvegarde();
+}
+
+function afficherApercu() {
+	afficherCv($("[data-feuille] article"), etat.cv, marquesRelecture(), { editable: true });
+	ajusterEchelle();
+}
+
+// ----- Aperçu modifiable : on corrige un texte sur la feuille sans changer d'étape -----
+
+const feuille = $("[data-feuille] article");
+
+// Le champ du formulaire qui porte le même texte (s'il est affiché) reçoit la nouvelle valeur, sans redessiner l'étape.
+function synchroniserFormulaire(chemin) {
+	const panneau = $("[data-panneau]");
+	const valeur = lireChemin(etat.cv.contenu, chemin);
+	const liste = chemin.replace(/\.\d+$/, "");
+	const champ = panneau.querySelector(`[data-chemin="contenu.${chemin}"]`);
+	if (champ) champ.value = valeur ?? "";
+	const virgules = panneau.querySelector(`[data-virgules="contenu.${chemin}"]`);
+	if (virgules) virgules.value = (valeur ?? []).join(", ");
+	const lignes = liste !== chemin && panneau.querySelector(`[data-lignes="contenu.${liste}"]`);
+	if (lignes) lignes.value = lireChemin(etat.cv.contenu, liste).join("\n");
+}
+
+brancherFeuille(feuille, {
+	contenu: () => etat.cv.contenu,
+	saisie: champ => {
+		synchroniserFormulaire(champ.dataset.chemin);
+		ajusterEchelle(); // repagine sans redessiner : le curseur reste en place
+		afficherEtapes();
+		planifierSauvegarde();
+	},
+	structure: focus => {
+		afficherPanneau();
+		afficherApercu();
+		if (focus) feuille.querySelector(`[data-chemin="${focus}"]`)?.closest("li")?.classList.add("ligne-ouverte");
+		placerCurseur(feuille, focus);
+		planifierSauvegarde();
+	},
+});
+
+// En quittant la feuille, l'étape ouverte est redessinée (résumés des listes, conseils),
+// sauf si l'on clique dans le formulaire : le champ visé disparaîtrait sous le clic.
+feuille.addEventListener("focusout", evenement => {
+	evenement.target.closest?.("li.ligne-ouverte")?.classList.remove("ligne-ouverte");
+	const vers = evenement.relatedTarget;
+	if (!evenement.target.closest("[data-chemin]") || feuille.contains(vers) || $("[data-panneau]").contains(vers)) return;
+	afficherPanneau();
+});
+
+// ----- Aperçu en pages A4 -----
+
+const ICONE_OK = `<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 10"/></svg>`;
+
+// Pagine un aperçu en feuilles A4 et le met à l'échelle de son cadre. Avec un CV, l'aperçu est d'abord redessiné.
+function mettreEnPage(cadre, cv, marques) {
+	const feuille = cadre.querySelector(".feuille");
+	const article = feuille.querySelector("article");
+	if (cv) afficherCv(article, cv, marques);
+	const pages = dessinerPages(feuille);
+	const echelle = Math.min(1.25, cadre.clientWidth / 794); // jusqu'à 125 %, comme la feuille des ateliers
+	feuille.style.transform = `scale(${echelle})`;
+	feuille.style.left = `${Math.max(0, (cadre.clientWidth - 794 * echelle) / 2)}px`;
+	cadre.style.height = `${Math.ceil(feuille.offsetHeight * echelle)}px`;
+	return pages;
+}
+
+function ajusterEchelle() {
+	const cadre = $("[data-cadre]");
+	if (cadre.clientWidth) { // caché pendant « en un clic »
+		const pages = mettreEnPage(cadre);
+		// Le nombre de pages alimente un conseil de Vérification : on met l'étape à jour si elle est ouverte.
+		if (pages !== etat.pages) {
+			etat.pages = pages;
+			if (etat.etape === ETAPES.length - 1 && !etat.ia) afficherPanneau();
+		}
+	}
+	if (etat.unClic) {
+		mettreEnPage($("[data-cadre-origine]"));
+		if (!$("[data-cadre-ameliore]").hidden) mettreEnPage($("[data-cadre-ameliore]"));
+		ajusterAttente();
+	}
+}
+
+// L'emplacement de la version améliorée a la taille de la feuille d'origine.
+function ajusterAttente() {
+	$("[data-attente-un-clic]").style.height = $("[data-cadre-origine]").style.height;
+}
+
+// Le grand titre est le titre du CV : on le renomme sur place (double-clic ou crayon), depuis n'importe quelle étape.
+function afficherEnTete() {
+	const titre = etat.cv.titre?.trim() || "Nouveau CV";
+	$("[data-titre-page]").textContent = titre;
+	const fil = $("[data-fil]"); // absent quand la page est ouverte depuis un rapport (fil « Analyser un CV › … »)
+	if (fil) fil.textContent = titre;
+	document.title = `${titre} · Suivi Candidatures`;
+}
+
+function ouvrirRenommage() {
+	const saisie = $("[data-titre-saisie]");
+	saisie.value = etat.cv.titre ?? "";
+	saisie.setAttribute("aria-invalid", String(Boolean(etat.erreurs.titre)));
+	$(".titre-cv").hidden = true;
+	saisie.hidden = false;
+	saisie.focus();
+	saisie.select();
+}
+
+// Entrée ou sortie du champ : on garde le nouveau titre ; Échap ou titre vide : on garde l'ancien.
+// Au clavier, le focus revient au crayon ; après un clic ailleurs, on le laisse où l'utilisateur a cliqué.
+function fermerRenommage(garder, auClavier = false) {
+	const saisie = $("[data-titre-saisie]");
+	if (saisie.hidden) return;
+	const titre = saisie.value.trim();
+	saisie.hidden = true;
+	$(".titre-cv").hidden = false;
+	if (garder && titre && titre !== etat.cv.titre?.trim()) {
+		etat.cv.titre = titre;
+		delete etat.erreurs.titre;
+		afficherEnTete();
+		apresModification();
+	}
+	if (auClavier) $("[data-renommer]").focus();
+}
+
+// ----- Enregistrement -----
+
+function verifierObligatoires() {
+	etat.erreurs = {};
+	if (!etat.cv.titre?.trim()) etat.erreurs.titre = "Donnez un titre à ce CV, par exemple « Data engineer ».";
+	if (!etat.cv.contenu.identite.prenom?.trim()) etat.erreurs["contenu.identite.prenom"] = "Le prénom est obligatoire.";
+	if (!etat.cv.contenu.identite.nom?.trim()) etat.erreurs["contenu.identite.nom"] = "Le nom est obligatoire.";
+	return Object.keys(etat.erreurs).length === 0;
+}
+
+function signalerChampsObligatoires() {
+	etat.etape = 0;
+	const erreurTitre = etat.erreurs.titre;
+	afficherPanneau({ focus: erreurTitre ? undefined : "[aria-invalid=true]" });
+	if (erreurTitre) {
+		ouvrirRenommage();
+		notifier(erreurTitre);
+	}
+}
+
+const obligatoiresRemplis = () => Boolean(etat.cv.titre?.trim() && etat.cv.contenu.identite.prenom?.trim() && etat.cv.contenu.identite.nom?.trim());
+const FORMAT_SAUVEGARDE = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+function afficherStatut(texte, etatStatut = "") {
+	const statut = $("[data-statut]");
+	statut.textContent = texte;
+	statut.dataset.etat = etatStatut;
+}
+
+function* erreursDatesCv() {
+	for (const cle of Object.keys(DATES_PAR_LISTE)) {
+		for (const [index, element] of etat.cv.contenu[cle].entries()) {
+			for (const [champ, message] of Object.entries(verifierDates(element, cle).erreurs)) {
+				yield { cle, index, champ, message };
+			}
+		}
+	}
+}
+
+function sectionsAvecDatesInvalides() {
+	return new Set([...erreursDatesCv()].map(({ cle }) => SECTION_IA[cle]));
+}
+
+// « automatique » : sauvegarde en arrière-plan, sans message ni retour à l'étape Profil si un champ manque.
+async function enregistrer({ automatique = false } = {}) {
+	if (automatique ? !obligatoiresRemplis() : !verifierObligatoires()) {
+		if (!automatique) {
+			signalerChampsObligatoires();
+			if (!etat.erreurs.titre) notifier("Le prénom et le nom sont obligatoires.");
+		}
+		return false;
+	}
+	const [date] = erreursDatesCv();
+	if (date) {
+		afficherStatut(`Non enregistré · ${date.message}`, "erreur");
+		if (!automatique) {
+			etat.etape = SECTION_IA[date.cle];
+			fermerEditeurs();
+			etat.ouvert[date.cle] = date.index;
+			afficherPanneau({ focus: `[data-date-annee="contenu.${date.cle}.${date.index}.${date.champ}"]` });
+		}
+		return false;
+	}
+	const revision = sauvegarde.revision;
+	afficherStatut("Sauvegarde…", "attente");
+	try {
+		// On garde la saisie locale : la réponse du serveur ne doit pas effacer ce qui a été tapé pendant l'envoi.
+		if (etat.cv.id) {
+			await enregistrerCv(etat.cv);
+		} else {
+			etat.cv.id = (await creerCv(etat.cv)).id;
+			history.replaceState(null, "", `?id=${etat.cv.id}`);
+			afficherEnTete();
+		}
+		sauvegarde.revisionEnregistree = revision;
+		if (revision === sauvegarde.revision) afficherStatut(`Sauvegarde automatique · ${FORMAT_SAUVEGARDE.format(new Date())}`, "ok");
+		return true;
+	} catch (erreur) {
+		const message = erreur.message || "L'enregistrement a échoué. Réessayez.";
+		if (revision === sauvegarde.revision) afficherStatut(`Non enregistré · ${message}`, "erreur");
+		if (!automatique) notifier(message);
+		return false;
+	}
+}
+
+// ----- Sauvegarde en temps réel : 1,2 s après la dernière modification, une seule requête à la fois -----
+
+const sauvegarde = { minuteur: null, enCours: null, revision: 0, revisionEnregistree: 0 };
+
+function planifierSauvegarde() {
+	sauvegarde.revision += 1;
+	clearTimeout(sauvegarde.minuteur);
+	sauvegarde.minuteur = null;
+	if (!obligatoiresRemplis()) {
+		afficherStatut("Non enregistré : ajoutez le titre, le prénom et le nom", "attente");
+		return;
+	}
+	afficherStatut("Modifications non enregistrées…", "attente");
+	sauvegarde.minuteur = setTimeout(() => sauvegarderMaintenant({ automatique: true }), 1200);
+}
+
+async function sauvegarderMaintenant(options = {}) {
+	do {
+		while (sauvegarde.enCours) await sauvegarde.enCours;
+		clearTimeout(sauvegarde.minuteur);
+		sauvegarde.minuteur = null;
+		sauvegarde.enCours = enregistrer(options);
+		try {
+			if (!(await sauvegarde.enCours)) return false;
+		} finally {
+			sauvegarde.enCours = null;
+		}
+	} while (!options.automatique && sauvegarde.revision !== sauvegarde.revisionEnregistree);
+	return true;
+}
+
+window.addEventListener("beforeunload", evenement => {
+	if (sauvegarde.revision !== sauvegarde.revisionEnregistree) {
+		evenement.preventDefault();
+		evenement.returnValue = true;
+	}
+});
+
+// ----- Événements -----
+
+function apresModification() {
+	afficherApercu();
+	afficherEtapes();
+	planifierSauvegarde();
+}
+
+document.addEventListener("input", evenement => {
+	const cible = evenement.target;
+	if (feuille.contains(cible)) return; // la feuille a sa propre saisie (brancherFeuille)
+	const d = cible.dataset;
+	if (d.reponseConseil) {
+		const conseil = etat.ia.conseils[Number(d.reponseConseil)];
+		conseil.reponse = cible.value;
+		$(`[data-integrer="${d.reponseConseil}"]`).disabled = !rempli(cible.value);
+		return;
+	}
+	if (d.rapide) {
+		$(`[data-valider-rapide="${d.rapide}"]`).disabled = !rempli(cible.value);
+		const message = $(`[data-erreur-rapide="${d.rapide}"]`);
+		if (message) message.hidden = true;
+		cible.removeAttribute("aria-invalid");
+		return;
+	}
+	if (d.chiffre) {
+		const [i, k] = d.chiffre.split(".").map(Number);
+		const p = etat.ia.propositions[i];
+		p.chiffres[k] = cible.value;
+		cible.setAttribute("aria-invalid", String(chiffreInvalide(cible.value, morceauxAvantChiffre(p)[k])));
+		$(`[data-erreur-chiffres="${i}"]`).hidden = !chiffresInvalides(p);
+		$(`[data-accepter-ia="${i}"]`).disabled = !chiffresComplets(p);
+		return;
+	}
+	if (d.chemin && cible.type !== "checkbox") {
+		ecrire(d.chemin, cible.value);
+		const messageLien = cible.parentElement.querySelector("[data-erreur-lien]");
+		if (messageLien) {
+			messageLien.hidden = !rempli(cible.value) || Boolean(adresseWeb(cible.value));
+			cible.setAttribute("aria-invalid", String(!messageLien.hidden));
+		}
+		if (etat.erreurs[d.chemin] && cible.value.trim()) {
+			delete etat.erreurs[d.chemin];
+			cible.removeAttribute("aria-invalid");
+			cible.parentElement.querySelector(".erreur")?.remove();
+		}
+	} else if (d.virgules) {
+		ecrire(d.virgules, cible.value.split(",").map(t => t.trim()).filter(Boolean));
+	} else if (d.lignes) {
+		ecrire(d.lignes, cible.value.split("\n").map(t => t.trim()).filter(Boolean));
+	} else if (d.dateAnnee || d.dateMois) {
+		saisirDate(d.dateAnnee || d.dateMois);
+	} else {
+		return;
+	}
+	if (estBrouillonIa(d.chemin || d.virgules || d.dateAnnee || d.dateMois)) {
+		const formulaire = cible.closest("[data-formulaire-ajout-ia]");
+		formulaire.querySelector("[type=submit]").disabled =
+			[...formulaire.querySelectorAll("[required]")].some(champ => !rempli(champ.value));
+		return;
+	}
+	apresModification();
+});
+
+document.addEventListener("change", evenement => {
+	const cible = evenement.target;
+	if (cible.dataset.coche) {
+		ecrire(cible.dataset.coche, cible.checked);
+		if (cible.dataset.coche.endsWith(".enCours")) {
+			const { element, cle } = contexteDate(cible.dataset.coche);
+			appliquerDates(element, cle);
+		}
+		if (estBrouillonIa(cible.dataset.coche)) {
+			afficherPanneau({ focus: `[data-coche="${cible.dataset.coche}"]` });
+			return;
+		}
+		afficherPanneau();
+		apresModification();
+	} else if (cible.tagName === "SELECT" && cible.dataset.chemin) {
+		ecrire(cible.dataset.chemin, cible.value);
+		if (estBrouillonIa(cible.dataset.chemin)) return;
+		apresModification();
+		if (etat.ia) afficherPanneau(); // le conseil sur ce niveau de langue est traité
+	}
+});
+
+document.addEventListener("submit", async evenement => {
+	const section = evenement.target.dataset.formulaireAjoutIa;
+	if (section === undefined) return;
+	evenement.preventDefault();
+	await ajouterAvecIa(evenement.target);
+});
+
+document.addEventListener("click", async evenement => {
+	const bouton = evenement.target.closest("button");
+	if (!bouton) return;
+	const d = bouton.dataset;
+
+	if (d.aller !== undefined) {
+		etat.etape = Number(d.aller);
+		fermerEditeurs();
+		afficherPanneau();
+	} else if (d.ajouter) {
+		const liste = lire(d.ajouter);
+		const cle = d.ajouter.split(".").pop();
+		liste.push(cle === "realisations" ? "" : structuredClone(VIDES[cle]));
+		if (cle in etat.ouvert) etat.ouvert[cle] = liste.length - 1;
+		afficherPanneau({ focus: cle === "realisations" ? ".ligne-liste:last-of-type input" : ".editeur input, .rangee:last-of-type input, .groupe-competences:last-of-type input" });
+		apresModification();
+	} else if (d.ouvrir) {
+		const [liste, index] = d.ouvrir.split(".");
+		etat.ouvert[liste] = Number(index);
+		afficherPanneau({ focus: ".editeur input" });
+	} else if (d.fermer !== undefined) {
+		fermerEditeurs();
+		afficherPanneau();
+	} else if (d.supprimer) {
+		const cles = d.supprimer.split(".");
+		const index = Number(cles.pop());
+		lire(cles.join(".")).splice(index, 1);
+		const liste = cles[cles.length - 1];
+		if (liste in etat.ouvert) etat.ouvert[liste] = null;
+		etat.descriptions.clear();
+		afficherPanneau();
+		apresModification();
+	} else if (d.ajouterDescription) {
+		etat.descriptions.add(d.ajouterDescription);
+		afficherPanneau({ focus: ".ligne-texte textarea" });
+	} else if (d.effacer) {
+		ecrire(d.effacer, "");
+		etat.descriptions.delete(d.effacer.replace(/\.description$/, ""));
+		afficherPanneau();
+		apresModification();
+	} else if (d.permis) {
+		const permis = etat.cv.contenu.identite.permis;
+		const position = permis.indexOf(d.permis);
+		if (position >= 0) permis.splice(position, 1);
+		else permis.splice(PERMIS.filter(p => permis.includes(p) || p === d.permis).indexOf(d.permis), 0, d.permis);
+		bouton.setAttribute("aria-pressed", String(position < 0));
+		apresModification();
+	} else if (d.renommer !== undefined) {
+		ouvrirRenommage();
+	} else if (d.menu) {
+		basculerMenu(bouton);
+	} else if (d.reglage) {
+		appliquerReglage(d.reglage, d.valeur);
+		$(`[data-menu="${d.reglage}"]`)?.focus();
+	} else if (d.ouvrirMenu) {
+		const menu = $(`[data-menu="${d.ouvrirMenu}"]`);
+		menu.scrollIntoView({ block: "nearest" });
+		menu.click();
+	} else if (d.ameliorerIa !== undefined) {
+		if (d.ameliorerIa === "un-clic") demarrerUnClic();
+		else demarrerIa();
+	} else if (d.autreVersion !== undefined) {
+		demarrerUnClic();
+	} else if (d.appliquerVersion !== undefined) {
+		appliquerVersion();
+	} else if (d.quitterUnClic !== undefined) {
+		quitterUnClic();
+	} else if (d.annulerGeneration !== undefined) {
+		annulerGeneration();
+	} else if (d.completerChiffres !== undefined) {
+		const { propositions, conseils } = etat.suiteIa;
+		etat.suiteIa = null;
+		ouvrirRelecture(propositions, conseils);
+		window.scrollTo({ top: 0, behavior: "smooth" });
+	} else if (d.integrer) {
+		integrer(etat.ia.conseils[Number(d.integrer)]);
+	} else if (d.validerRapide) {
+		validerRapide(d.validerRapide);
+	} else if (d.ouvrirAjoutIa !== undefined) {
+		const section = Number(d.ouvrirAjoutIa);
+		etatAjoutIa(section).brouillon = structuredClone(VIDES[AJOUTS_IA[section].cle]);
+		afficherPanneau({ focus: "[data-formulaire-ajout-ia] [required]" });
+	} else if (d.modifierAjoutIa !== undefined) {
+		const section = etat.ia.section;
+		const index = Number(d.modifierAjoutIa);
+		const ajout = etatAjoutIa(section);
+		ajout.index = index;
+		ajout.brouillon = structuredClone(etat.cv.contenu[AJOUTS_IA[section].cle][index]);
+		afficherPanneau({ focus: "[data-formulaire-ajout-ia] [required]" });
+	} else if (d.fermerAjoutIa !== undefined || d.passerAjoutIa !== undefined) {
+		const ajout = etatAjoutIa(Number(d.fermerAjoutIa ?? d.passerAjoutIa));
+		const index = ajout.index;
+		if (d.passerAjoutIa !== undefined) ajout.passe = true;
+		delete ajout.brouillon;
+		delete ajout.index;
+		afficherPanneau({ focus: index == null ? "[data-ouvrir-ajout-ia]" : `[data-modifier-ajout-ia="${index}"]` });
+	} else if (d.dispoImmediate !== undefined) {
+		etat.cv.contenu.disponibilite = { ...etat.cv.contenu.disponibilite, immediate: true, date: "" };
+		reprendreQuestions();
+	} else if (d.passerRapide) {
+		(etat.ia.passees ??= new Set()).add(d.passerRapide);
+		afficherPanneau({ focus: ".points-ia [data-rapide], .points-ia select, .points-ia textarea" });
+		afficherEtapes();
+	} else if (d.iaSection) {
+		etat.ia.section = Number(d.iaSection);
+		fermerEditeurs();
+		afficherPanneau();
+	} else if (d.quitterIa !== undefined) {
+		quitterIa();
+	} else if (d.accepterIa || d.refuserIa || d.annulerIa) {
+		const i = Number(d.accepterIa ?? d.refuserIa ?? d.annulerIa);
+		const p = etat.ia.propositions[i];
+		let modifie = false;
+		if (d.accepterIa) {
+			modifie = accepterProposition(p);
+			if (modifie) etat.cv.amelioreParIa = true; // le serveur date la première amélioration (« Mes CV »)
+		}
+		else if (d.refuserIa) p.statut = "refusee";
+		else modifie = annulerChoix(p);
+		afficherPanneau({ focus: p.statut === "attente" ? `[data-accepter-ia="${i}"]:not([disabled]), [data-refuser-ia="${i}"]` : `[data-annuler-ia="${i}"]` });
+		afficherApercu();
+		if (modifie) planifierSauvegarde();
+	} else if (d.reformulerIa) {
+		reformuler(etat.ia.propositions[Number(d.reformulerIa)], d.consigne);
+	} else if (d.pdf !== undefined) {
+		bouton.disabled = true;
+		try {
+			if (await sauvegarderMaintenant()) {
+				await telechargerPdf(etat.cv.id);
+			}
+		} catch (erreur) {
+			notifier(erreur.message);
+		} finally {
+			bouton.disabled = false;
+		}
+	}
+});
+
+// L'import crée un nouveau CV et ouvre sa page : on enregistre d'abord le CV ouvert pour ne rien perdre.
+async function avantImport() {
+	const saisi = sauvegarde.revision !== sauvegarde.revisionEnregistree || etat.cv.titre.trim()
+		|| ETAPES.slice(0, -1).some((_, i) => sectionRemplie(etat.cv.contenu, i));
+	if (!etat.cv.id && !saisi) return true;
+	if (await sauvegarderMaintenant()) return true;
+	notifier("Le CV ouvert n'a pas pu être enregistré : complétez les champs obligatoires avant d'importer un autre CV.");
+	return false;
+}
+
+brancherImport({ depot: $("[data-depot]"), avantImport });
+
+document.addEventListener("click", evenement => {
+	if (!evenement.target.closest(".reglage, [data-ouvrir-menu]")) fermerMenus();
+});
+// Entrée dans une question rapide : comme le bouton « Ajouter ».
+document.addEventListener("keydown", evenement => {
+	const cible = evenement.target;
+	if (evenement.key !== "Enter" || cible.tagName !== "INPUT") return;
+	if (cible.dataset.rapide) {
+		evenement.preventDefault();
+		validerRapide(cible.dataset.rapide);
+	}
+});
+
+$("[data-titre-page]").addEventListener("dblclick", ouvrirRenommage);
+$("[data-titre-saisie]").addEventListener("keydown", evenement => {
+	if (evenement.key !== "Enter" && evenement.key !== "Escape") return;
+	evenement.preventDefault();
+	evenement.stopPropagation();
+	fermerRenommage(evenement.key === "Enter", true);
+});
+$("[data-titre-saisie]").addEventListener("blur", () => fermerRenommage(true));
+
+document.addEventListener("keydown", evenement => {
+	if (evenement.key !== "Escape") return;
+	const ouvert = document.querySelector("[data-menu][aria-expanded=true]");
+	fermerMenus();
+	ouvert?.focus();
+});
+
+$("[data-precedent]").addEventListener("click", () => {
+	etat.etape = Math.max(0, etat.etape - 1);
+	fermerEditeurs();
+	afficherPanneau();
+});
+
+$("[data-suivant]").addEventListener("click", async () => {
+	if (etat.etape === 0 && !verifierObligatoires()) {
+		signalerChampsObligatoires();
+		return;
+	}
+	const ok = await sauvegarderMaintenant();
+	if (!ok) return;
+	if (etat.etape < ETAPES.length - 1) {
+		etat.etape += 1;
+		fermerEditeurs();
+		afficherPanneau();
+		window.scrollTo({ top: 0, behavior: "smooth" });
+	} else {
+		window.location.href = "mes-cv.html";
+	}
+});
+
+if ("ResizeObserver" in window) new ResizeObserver(ajusterEchelle).observe($("[data-cadre]"));
+window.addEventListener("resize", ajusterEchelle);
+document.fonts?.ready.then(ajusterEchelle);
+
+// ----- Démarrage -----
+
+const parametres = new URLSearchParams(window.location.search);
+const id = parametres.get("id");
+const rapportDemande = parametres.get("rapport");
+const rapportId = /^\d+$/.test(rapportDemande ?? "") ? rapportDemande : null;
+
+function adresseRapport(relancer = false) {
+	const retour = new URLSearchParams({ id: rapportId, cvRelance: etat.cv.id });
+	if (relancer) retour.set("relancer", "1");
+	return `rapport-analyse.html?${retour}`;
+}
+
+let cvDuRapport = null; // CV sur lequel porte le rapport, pour savoir s'il faut relancer l'analyse au retour
+// « ?etape=verification » ou « ?etape=3 » (lien « À compléter » de Mes CV) ouvre directement cette étape.
+const etapeDemandee = parametres.get("etape");
+if (etapeDemandee === "verification") etat.etape = ETAPES.length - 1;
+else if (/^\d+$/.test(etapeDemandee ?? "") && Number(etapeDemandee) < ETAPES.length) etat.etape = Number(etapeDemandee);
+// Retour d'un import : « importe=1 » (enregistré comme brouillon) ou « importe=a-completer » (prénom ou nom manquant).
+const importe = parametres.get("importe");
+if (importe) {
+	parametres.delete("importe");
+	history.replaceState(null, "", `${window.location.pathname}${parametres.size ? `?${parametres}` : ""}`);
+}
+const cvImporte = importe === "a-completer" ? reprendreCvImporte() : null;
+if (cvImporte) {
+	etat.cv = cvImporte;
+	etat.etape = 0;
+	notifier("CV importé. Ajoutez votre prénom et votre nom, puis enregistrez : il n'est pas encore enregistré.");
+} else if (importe === "1") {
+	notifier("CV importé et enregistré comme brouillon. Relisez chaque section : l'IA a pu se tromper.");
+}
+if (id) {
+	try {
+		etat.cv = await lireCv(id);
+	} catch (erreur) {
+		notifier(`${erreur.message} Un nouveau CV a été ouvert.`);
+		history.replaceState(null, "", window.location.pathname);
+		etat.etape = 0;
+	}
+}
+etat.cv.contenu = normaliserContenu(etat.cv.contenu);
+afficherEnTete();
+afficherOutils();
+afficherPanneau();
+afficherApercu();
+if (etat.cv.id) {
+	afficherStatut(etat.cv.dateModification ? `Sauvegarde automatique · ${FORMAT_SAUVEGARDE.format(new Date(etat.cv.dateModification))}` : "Sauvegarde automatique activée", "ok");
+} else {
+	afficherStatut(obligatoiresRemplis() ? "Modifications non enregistrées…" : "Sauvegarde automatique dès que le titre, le prénom et le nom sont remplis", "attente");
+	if (obligatoiresRemplis()) planifierSauvegarde();
+}
+
+// En haut à droite : « Importer un CV » sur un CV neuf seulement (l'import crée toujours un nouveau CV).
+// Sur un CV existant ouvert depuis une autre page, cette place sert au bouton qui y ramène.
+if (etat.cv.id) {
+	$("[data-importer]").hidden = true;
+	$("[data-intro]").textContent = "Remplissez les sections : l'aperçu se met à jour en direct.";
+}
+
+// Venu d'un rapport d'analyse (« ?rapport=ID ») : on enregistre, puis on y retourne, éventuellement pour relancer
+// l'analyse. On reste visuellement dans « Analyser un CV » (menu de gauche et fil d'Ariane).
+if (rapportId && etat.cv.id) {
+	$("[data-intro]").textContent = "Vous corrigez ce CV après une analyse. Revenez-y quand vous avez fini : elle sera relancée pour afficher votre nouveau score.";
+	$("[data-actions-tete]").insertAdjacentHTML("beforeend",
+		`<button type="button" class="bouton bouton-jaune" data-vers-rapport>← Revenir à mon analyse</button>`);
+	$("[data-vers-rapport]").addEventListener("click", async () => {
+		if (!(await enregistrer())) return;
+		// On relance si le CV a changé pendant la visite, ou si ce n'est plus le CV analysé (copie « En un clic »).
+		const modifie = sauvegarde.revision > 0 || (cvDuRapport !== null && String(etat.cv.id) !== String(cvDuRapport));
+		window.location.assign(adresseRapport(modifie));
+	});
+	activerMenu("analyser-cv.html");
+	$("nav.fil").innerHTML = `<a href="analyser-cv.html">Analyser un CV</a><span aria-hidden="true">›</span>`
+		+ `<a href="${echapper(adresseRapport())}" data-fil-rapport>Rapport d'analyse</a><span aria-hidden="true">›</span>`
+		+ `<span>Modifier mon CV</span>`;
+	lireAnalyse(rapportId).then(rapport => {
+		cvDuRapport = rapport.cv.id;
+		$("[data-fil-rapport]").textContent = [rapport.offre.intitule, rapport.offre.entreprise].filter(Boolean).join(" · ");
+	}).catch(() => { /* rapport supprimé : le lien garde son libellé générique */ });
+}
+
+// Venu du dossier d'une candidature (« ?candidature=ID ») : on enregistre, puis on y retourne.
+// On reste visuellement dans « Mes candidatures » (menu de gauche et fil d'Ariane).
+const candidatureDemandee = parametres.get("candidature");
+if (!rapportId && /^\d+$/.test(candidatureDemandee ?? "") && etat.cv.id) {
+	const dossier = `candidature.html?id=${candidatureDemandee}`;
+	$("[data-intro]").textContent = "Vous adaptez ce CV pour une candidature. Revenez-y quand vous avez fini : relancez l'analyse pour mettre son score à jour.";
+	$("[data-actions-tete]").insertAdjacentHTML("beforeend",
+		`<button type="button" class="bouton bouton-jaune" data-vers-candidature>← Revenir à ma candidature</button>`);
+	// On n'enregistre que si le CV a changé : sinon sa date de modification ferait croire au dossier qu'il faut relancer l'analyse.
+	$("[data-vers-candidature]").addEventListener("click", async () => {
+		if (sauvegarde.revision === 0 || await enregistrer()) window.location.assign(dossier);
+	});
+	activerMenu("mes-candidatures.html");
+	$("nav.fil").innerHTML = `<a href="mes-candidatures.html">Mes candidatures</a><span aria-hidden="true">›</span>`
+		+ `<a href="${dossier}" data-fil-candidature>Ma candidature</a><span aria-hidden="true">›</span>`
+		+ `<span>Modifier mon CV</span>`;
+	fetch(`/api/v1/candidatures/${candidatureDemandee}`, { headers: { Accept: "application/json" } })
+		.then(reponse => reponse.ok ? reponse.json() : null)
+		.then(candidature => {
+			if (candidature) $("[data-fil-candidature]").textContent = `${candidature.intitule} · ${candidature.entreprise}`;
+		})
+		.catch(() => { /* le lien garde son libellé générique */ });
+}
+
+// Met en avant, dans le menu de gauche, la page d'où l'on vient (à la place de « Mes CV »).
+function activerMenu(page) {
+	const lienMesCv = $('.menu-lateral a[href="mes-cv.html"]');
+	const lien = $(`.menu-lateral a[href="${page}"]`);
+	const styleActif = lienMesCv.getAttribute("style");
+	lienMesCv.setAttribute("style", lien.getAttribute("style"));
+	lien.setAttribute("style", styleActif);
+	lienMesCv.removeAttribute("aria-current");
+	lien.setAttribute("aria-current", "page");
+}
+</script>
 </body>
 </html>

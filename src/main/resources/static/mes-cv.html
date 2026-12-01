@@ -6,20 +6,102 @@
 <title>Mes CV · Suivi Candidatures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/commun.css">
 <style>
 body{margin:0;font-family:'Instrument Sans',system-ui,sans-serif;color:#0f2a5c;background:#f1f6fd}
 a{text-decoration:none;color:inherit}
 a:hover{opacity:.88}
 a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #0f2a5c;outline-offset:3px}
 button{font-family:inherit}
+[hidden]{display:none!important}
+/* Menu de gauche : toujours en entier à l'écran, seul le contenu de droite défile (sur mobile, il reste au-dessus). */
+.page-tete{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px}
+.page-tete h1{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:56px;line-height:1;letter-spacing:-.015em;color:#0f2a5c}
+.page-tete p{margin:10px 0 0;max-width:560px;font-size:17px;color:#4a5f86}
+.bouton{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;box-sizing:border-box;padding:0 20px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:14.5px;font-weight:600;cursor:pointer;text-decoration:none}
+.bouton:disabled{opacity:.5;cursor:default}
+.bouton-principal{min-height:50px;padding:0 24px;border:0;background:#ffc933;font-size:15.5px;font-weight:700;box-shadow:0 8px 22px rgba(15,42,92,.14)}
+.filtres{display:flex;flex-wrap:wrap;gap:10px}
+.filtres button{min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:14.5px;font-weight:600;cursor:pointer}
+.filtres button[aria-pressed="true"]{border-color:#2a64cc;background:#2a64cc;color:#fff}
+.grille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-items:stretch}
+@media (max-width:1380px){.grille{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.grille{grid-template-columns:minmax(0,1fr)}}
+.carte{position:relative;display:flex;flex-direction:column;gap:14px;min-width:0;padding:22px;border-radius:24px;background:#fff;box-shadow:0 10px 30px rgba(15,42,92,.08)}
+.carte-entete{display:flex;flex-direction:column;gap:6px}
+.carte-tete{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.carte-infos{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.carte-infos p{margin:0;font-size:13.5px;line-height:1.5;color:#4a5f86}
+/* Titre sur une seule ligne, coupé par « … » s'il est trop long (titre complet au survol). */
+.carte-tete h2{min-width:0;margin:0;overflow:hidden;font-size:20px;font-weight:700;line-height:1.25;white-space:nowrap;text-overflow:ellipsis}
+.langue-cv{display:inline-block;padding:2px 10px;border-radius:999px;background:#e3edfc;color:#1d4fa8;font-size:12.5px;font-weight:700;letter-spacing:.02em}
+.langue-cv.en{background:#fdf0d5;color:#7a4a00}
+.actions-page{display:flex;flex-wrap:wrap;gap:10px}
+.actions-page .bouton{min-height:50px}
+.progression{display:flex;flex-direction:column;gap:8px}
+.progression-tete{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:14.5px}
+.progression-tete span{color:#4a5f86}
+.barre{height:8px;border-radius:999px;background:#e3edfc;overflow:hidden}
+.barre span{display:block;height:100%;border-radius:inherit;background:#2a64cc}
+.etat-complet{display:flex;align-items:center;gap:8px;margin:0;font-size:14.5px;font-weight:600;color:#14573f}
+/* « Amélioré avec l'IA » à côté de « CV complet », sur la même ligne quand il y a la place */
+.etats{display:flex;align-items:center;gap:12px;white-space:nowrap} /* toujours une seule ligne */
+.etat-ia{display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border-radius:999px;background:#fff3c4;color:#5a3d00;font-size:13px;font-weight:700;line-height:1.45;white-space:nowrap}
+.etat-incomplet{display:flex;align-items:center;gap:8px;margin:0;font-size:14.5px;font-weight:600}
+.etat-incomplet a{color:#1d4fa8;text-decoration:underline;text-underline-offset:3px}
+.alerte-cv{display:inline-flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;border-radius:50%;background:#ffc933;color:#3d2a00;font-size:12.5px;font-weight:800;text-decoration:none}
+.miniature{display:block;position:relative;height:300px;overflow:hidden;border-radius:14px;border:1px solid #dbe6f7;background:#fff}
+.miniature:hover{opacity:1;border-color:#9dbbea}
+.miniature-page{position:absolute;top:0;left:0;width:794px;transform-origin:top left;pointer-events:none}
+.miniature:after{content:"";position:absolute;left:0;right:0;bottom:0;height:60px;background:linear-gradient(180deg,rgba(255,255,255,0),#fff)}
+.lien{padding:4px 0;border:0;background:transparent;color:#1d4fa8;font-size:14px;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.carte-actions{display:flex;flex-wrap:wrap;gap:10px;padding-top:14px;border-top:1px solid #e3edfc}
+.menu{position:relative}
+.bouton-menu{flex:none;width:40px;height:40px;margin-right:-8px;border-radius:50%;border:0;background:transparent;color:#0f2a5c;font-size:20px;font-weight:700;line-height:1;cursor:pointer}
+.bouton-menu:hover{background:#f1f6fd}
+.menu-liste{position:absolute;right:0;top:44px;z-index:5;min-width:210px;padding:6px;border-radius:14px;background:#fff;box-shadow:0 12px 32px rgba(15,42,92,.18)}
+.menu-liste button{display:block;width:100%;min-height:40px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#0f2a5c;font-size:14.5px;font-weight:600;text-align:left;cursor:pointer}
+.menu-liste button:hover{background:#f1f6fd}
+.menu-liste .danger{color:#a02738}
+.carte-nouveau{align-items:center;justify-content:center;text-align:center;box-sizing:border-box;border:2px dashed #9dbbea;background:rgba(255,255,255,.55);box-shadow:none}
+.carte-nouveau p{margin:0;max-width:260px;font-size:14.5px;color:#4a5f86}
+.carte-nouveau .actions-page{justify-content:center}
+.carte-nouveau .actions-page .bouton{min-height:44px}
+.bouton-bleu{border-color:#2a64cc;background:#2a64cc;color:#fff}
+.accueil{display:flex;flex-direction:column;gap:24px;padding:36px;border-radius:24px;background:#fff;box-shadow:0 10px 30px rgba(15,42,92,.08)}
+.accueil h2{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:34px;line-height:1.1}
+.accueil>div>p{margin:8px 0 0;font-size:16px;color:#4a5f86}
+.choix{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.choix-carte{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:24px;border-radius:18px;border:1.5px solid #d3e1f6;background:#f8fbff}
+.choix-carte h3{margin:0;font-size:19px;font-weight:700}
+.choix-carte p{margin:0 0 6px;font-size:14.5px;color:#4a5f86}
+.choix-carte .bouton{margin-top:auto}
+/* Le parcours : ① commencer, puis ce que l'on peut faire ensuite avec le CV */
+.partie{display:flex;flex-direction:column;gap:12px}
+.partie-titre{display:flex;align-items:center;gap:10px;margin:0;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4a5f86}
+.num{display:flex;align-items:center;justify-content:center;flex:none;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:2px solid #9dbbea;color:#1d4fa8;font-size:13px;font-weight:700;letter-spacing:0}
+.suite{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;list-style:none;margin:0;padding:0}
+.suite li{display:flex;flex-direction:column;gap:6px;padding:16px 18px;border-radius:18px;background:#f1f6fd}
+.suite strong{margin-top:4px;font-size:15px}
+.suite p{margin:0;font-size:13.5px;line-height:1.45;color:#4a5f86}
+@media (max-width:820px){.suite{grid-template-columns:1fr}}
+.icone{display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:14px;background:#e3edfc;color:#1d4fa8}
+.depot{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(15,42,92,.55);color:#fff;font-size:22px;font-weight:700;pointer-events:none}
+.depot span{padding:28px 40px;border:3px dashed #fff;border-radius:24px}
+.notification{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:20;max-width:min(560px,calc(100% - 32px));padding:12px 18px;border-radius:14px;background:#0f2a5c;color:#fff;font-size:14.5px;box-shadow:0 12px 32px rgba(15,42,92,.3)}
+@media (max-width:700px){.page-tete h1{font-size:44px}}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Inter:wght@400;600;700&family=IBM+Plex+Sans:wght@400;600;700&family=Lato:wght@400;700&family=Open+Sans:wght@400;600;700&family=Roboto:wght@400;500;700&family=EB+Garamond:wght@400;600;700&family=Lora:wght@400;600;700&family=Source+Serif+4:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/cv-modeles.css">
+<link rel="stylesheet" href="/cv-import.css">
+<link rel="stylesheet" href="/progression.css">
 <script type="module" src="/authentification.js"></script>
 </head>
 <body>
-<div style="width:100%;min-height:900px;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:stretch;background:#f1f6fd;font-family:'Instrument Sans',system-ui,sans-serif;color:#0f2a5c;line-height:1.5">
+<div style="width:100%;min-height:100vh;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:stretch;background:#f1f6fd;font-family:'Instrument Sans',system-ui,sans-serif;color:#0f2a5c;line-height:1.5">
 
 <!-- ===== Menu latéral (identique sur tous les écrans) ===== -->
-<aside style="flex:1 1 248px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:30px;padding:28px 20px;background:linear-gradient(180deg,#2a64cc 0%,#3672d6 72%,#5a8de0 100%);color:#fff">
+<aside class="menu-lateral" style="flex:1 1 248px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:30px;padding:28px 20px;background:linear-gradient(180deg,#2a64cc 0%,#3672d6 72%,#5a8de0 100%);color:#fff">
 <div aria-hidden="true" style="position:absolute;left:-90px;bottom:-60px;width:380px;height:190px;background:radial-gradient(closest-side,#fff 0%,rgba(255,255,255,.7) 45%,rgba(255,255,255,0) 100%);opacity:.35"></div>
 <a href="tableau-de-bord.html" style="position:relative;display:flex;align-items:center;gap:10px;padding:0 6px;color:#fff;font-weight:700;font-size:19px;letter-spacing:-.01em">
 <span style="display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:#fff">
@@ -36,7 +118,7 @@ button{font-family:inherit}
 <div style="display:flex;flex-direction:column;gap:6px">
 <div style="padding:0 18px 4px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#e3edff">Préparer</div>
 <a href="mes-cv.html" aria-current="page" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;background:#fff;color:#0f2a5c;font-size:15.5px;font-weight:700;box-shadow:0 6px 18px rgba(15,42,92,.18)">Mes CV</a>
-<a href="analyser-offre.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500">Analyser une offre</a>
+<a href="analyser-cv.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500">Analyser un CV</a>
 <a href="mes-lettres.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500">Mes lettres</a>
 </div>
 </nav>
@@ -50,113 +132,233 @@ button{font-family:inherit}
 </div>
 </aside>
 
-<!-- ===== Page : Mes CV ===== -->
-<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:40px 44px 56px;display:flex;flex-direction:column;gap:28px;background:radial-gradient(520px 220px at 94% -4%,#fff 0%,rgba(255,255,255,0) 100%),linear-gradient(180deg,#d6e6fb 0%,#f1f6fd 300px)">
+<main class="page">
 
-<div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px">
-<div style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:10px">
-<h1 style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:56px;line-height:1;letter-spacing:-.015em;color:#0f2a5c">Mes CV</h1>
-<p style="margin:0;max-width:560px;font-size:17px;color:#4a5f86">Créez un CV, gardez plusieurs versions et vérifiez qu'il est lisible par les logiciels de tri.</p>
+<div class="page-tete">
+<div style="flex:1 1 380px;min-width:0">
+<h1>Mes CV</h1>
+<p>Créez plusieurs versions de votre CV, choisissez leur mise en page et téléchargez-les en PDF.</p>
 </div>
-<div style="display:flex;flex-wrap:wrap;gap:12px">
-<button type="button" style="min-height:48px;padding:0 24px;border-radius:999px;border:1.5px solid #9dbbea;background:#fff;color:#0f2a5c;font-size:15.5px;font-weight:600;cursor:pointer">Importer un CV</button>
-<a href="creer-cv.html" style="display:inline-flex;align-items:center;gap:10px;min-height:48px;box-sizing:border-box;padding:0 26px;border-radius:999px;background:#ffc933;color:#0f2a5c;font-size:15.5px;font-weight:700;box-shadow:0 8px 22px rgba(15,42,92,.16)">
-<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0f2a5c" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-<span>Créer un CV</span>
-</a>
-</div>
+<div class="actions-page" data-actions-page hidden><button type="button" class="bouton" data-importer title="PDF, Word (DOCX), texte ou image (PNG, JPG), 10 Mo maximum. Le contenu est analysé par l'IA d'OpenAI ; le fichier n'est pas conservé. Un nouveau CV est créé : vos CV existants ne sont jamais remplacés.">Importer un CV</button><a class="bouton bouton-principal" href="creer-cv.html">Créer un CV</a></div>
 </div>
 
-<div role="group" aria-label="Filtrer par langue" style="display:flex;flex-wrap:wrap;gap:10px">
-<button type="button" aria-pressed="true" style="min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid #0f2a5c;background:#0f2a5c;color:#fff;font-size:14.5px;font-weight:600;cursor:pointer">Tous (2)</button>
-<button type="button" aria-pressed="false" style="min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:14.5px;font-weight:600;cursor:pointer">Français (2)</button>
-<button type="button" aria-pressed="false" style="min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:14.5px;font-weight:600;cursor:pointer">Anglais (0)</button>
-</div>
+<div class="filtres" role="group" aria-label="Filtrer par langue" data-filtres hidden></div>
 
-<div style="display:flex;flex-wrap:wrap;align-items:stretch;gap:20px">
+<div class="grille" data-grille></div>
 
-<!-- CV 1 -->
-<article style="flex:1 1 280px;min-width:0;max-width:460px;box-sizing:border-box;padding:24px;background:#fff;border-radius:28px;border:2px solid #9dbbea;box-shadow:0 14px 40px rgba(15,42,92,.10);display:flex;flex-direction:column;gap:16px">
-<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
-<div style="min-width:0">
-<h2 style="margin:0;font-size:21px;font-weight:700;line-height:1.2">Data engineer</h2>
-<div style="font-size:14px;color:#4a5f86">Modifié le 18 nov. 2026</div>
-</div>
-<button type="button" aria-label="Plus d'actions pour Data engineer" style="display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-8px -8px 0 0;border-radius:50%;border:0;background:transparent;color:#0f2a5c;cursor:pointer">
-<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="#0f2a5c"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
-</button>
-</div>
-<div style="display:flex;flex-wrap:wrap;gap:8px">
-<span style="padding:4px 12px;border-radius:999px;background:#ffe08a;font-size:12.5px;font-weight:700">Principal</span>
-<span style="padding:4px 12px;border-radius:999px;background:#e3edfc;font-size:12.5px;font-weight:600">FR</span>
-<span style="padding:4px 12px;border-radius:999px;background:#e3edfc;font-size:12.5px;font-weight:600">Créé avec le formulaire</span>
-</div>
-<div aria-hidden="true" style="height:118px;box-sizing:border-box;padding:16px;border-radius:16px;background:#f1f6fd;border:1px solid #e3edfc;display:flex;flex-direction:column;gap:8px">
-<div style="height:7px;width:42%;border-radius:4px;background:#9dbbea"></div>
-<div style="height:6px;width:70%;border-radius:4px;background:#d3e1f6"></div>
-<div style="height:6px;width:24%;border-radius:4px;background:#bcd3f5;margin-top:6px"></div>
-<div style="height:6px;width:92%;border-radius:4px;background:#d3e1f6"></div>
-<div style="height:6px;width:78%;border-radius:4px;background:#d3e1f6"></div>
-</div>
-<div style="display:flex;align-items:center;gap:14px">
-<div role="img" aria-label="Score de 86 sur 100" style="flex:1;height:10px;border-radius:999px;background:#e3edfc;overflow:hidden"><div style="width:86%;height:100%;border-radius:999px;background:#2fa77a"></div></div>
-<div style="font-family:'Instrument Serif',Georgia,serif;font-size:30px;line-height:1;color:#14573f;white-space:nowrap">86 <span style="font-family:'Instrument Sans',system-ui,sans-serif;font-size:14px;color:#4a5f86">/ 100</span></div>
-</div>
-<p style="margin:0;font-size:14px;line-height:1.45;color:#4a5f86"><strong style="color:#0f2a5c">1 conseil</strong> · Ajoutez des résultats chiffrés à l'expérience SARL Vira</p>
-<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:16px;border-top:1px solid #e3edfc">
-<a href="creer-cv.html" style="display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;font-size:14px;font-weight:600">Modifier</a>
-<button type="button" style="min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:14px;font-weight:600;cursor:pointer">Exporter en PDF</button>
-<button type="button" style="min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:14px;font-weight:600;cursor:pointer">Dupliquer</button>
-</div>
-</article>
-
-<!-- CV 2 -->
-<article style="flex:1 1 280px;min-width:0;max-width:460px;box-sizing:border-box;padding:24px;background:#fff;border-radius:28px;border:2px solid #e3edfc;box-shadow:0 10px 30px rgba(15,42,92,.06);display:flex;flex-direction:column;gap:16px">
-<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
-<div style="min-width:0">
-<h2 style="margin:0;font-size:21px;font-weight:700;line-height:1.2">Data analyst</h2>
-<div style="font-size:14px;color:#4a5f86">Modifié le 12 nov. 2026</div>
-</div>
-<button type="button" aria-label="Plus d'actions pour Data analyst" style="display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-8px -8px 0 0;border-radius:50%;border:0;background:transparent;color:#0f2a5c;cursor:pointer">
-<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="#0f2a5c"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
-</button>
-</div>
-<div style="display:flex;flex-wrap:wrap;gap:8px">
-<span style="padding:4px 12px;border-radius:999px;background:#e3edfc;font-size:12.5px;font-weight:600">FR</span>
-<span style="padding:4px 12px;border-radius:999px;background:#e3edfc;font-size:12.5px;font-weight:600">Créé avec le formulaire</span>
-</div>
-<div aria-hidden="true" style="height:118px;box-sizing:border-box;padding:16px;border-radius:16px;background:#f1f6fd;border:1px solid #e3edfc;display:flex;flex-direction:column;gap:8px">
-<div style="height:7px;width:42%;border-radius:4px;background:#9dbbea"></div>
-<div style="height:6px;width:70%;border-radius:4px;background:#d3e1f6"></div>
-<div style="height:6px;width:24%;border-radius:4px;background:#bcd3f5;margin-top:6px"></div>
-<div style="height:6px;width:86%;border-radius:4px;background:#d3e1f6"></div>
-<div style="height:6px;width:64%;border-radius:4px;background:#d3e1f6"></div>
-</div>
-<div style="display:flex;align-items:center;gap:14px">
-<div role="img" aria-label="Score de 61 sur 100" style="flex:1;height:10px;border-radius:999px;background:#e3edfc;overflow:hidden"><div style="width:61%;height:100%;border-radius:999px;background:#e08a00"></div></div>
-<div style="font-family:'Instrument Serif',Georgia,serif;font-size:30px;line-height:1;color:#8a5a00;white-space:nowrap">61 <span style="font-family:'Instrument Sans',system-ui,sans-serif;font-size:14px;color:#4a5f86">/ 100</span></div>
-</div>
-<p style="margin:0;font-size:14px;line-height:1.45;color:#4a5f86"><strong style="color:#0f2a5c">3 conseils</strong> · Dates incohérentes dans « Expériences », section « Compétences » manquante…</p>
-<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:16px;border-top:1px solid #e3edfc">
-<a href="creer-cv.html" style="display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;font-size:14px;font-weight:600">Modifier</a>
-<button type="button" style="min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:14px;font-weight:600;cursor:pointer">Exporter en PDF</button>
-<button type="button" style="min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:14px;font-weight:600;cursor:pointer">Dupliquer</button>
-</div>
-</article>
-
-<!-- Nouveau CV -->
-<div style="flex:1 1 280px;min-width:0;max-width:460px;min-height:340px;box-sizing:border-box;padding:24px;border-radius:28px;border:2px dashed #9dbbea;background:rgba(255,255,255,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center">
-<span aria-hidden="true" style="display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:#dfeafb">
-<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#1d4fa8" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-</span>
-<h2 style="margin:0;font-size:19px;font-weight:700">Créer un nouveau CV</h2>
-<p style="margin:0;max-width:240px;font-size:14.5px;line-height:1.5;color:#4a5f86">Un formulaire guidé, étape par étape : identité, expériences, formation, compétences, langues.</p>
-<a href="creer-cv.html" style="display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 24px;border-radius:999px;background:#2a64cc;color:#fff;font-size:15px;font-weight:600">Commencer</a>
-</div>
-
-</div>
 </main>
+<div class="notification" role="status" data-notification hidden></div>
+<div class="depot" data-depot hidden><span>Déposez votre CV (PDF, Word, texte ou image)</span></div>
 
 </div>
+<script type="module">
+import { listerCv, supprimerCv, dupliquerCv, telechargerPdf } from "./cv-api.js";
+import { MODELES, POLICES, ETAPES, ETAPES_FACULTATIVES, afficherCv, sectionsEssentiellesManquantes, sectionsAvecEntreesIncompletes, echapper } from "./cv-rendu.js";
+import { brancherImport } from "./cv-import.js";
+
+const grille = document.querySelector("[data-grille]");
+const zoneFiltres = document.querySelector("[data-filtres]");
+const notification = document.querySelector("[data-notification]");
+let cvs = [];
+let filtre = "TOUS";
+let minuteur;
+
+const SECTIONS = ETAPES.slice(0, -1); // toutes les étapes sauf « Vérification »
+const ICONE_OK = `<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 10"/></svg>`;
+const ICONE_CREER = `<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg>`;
+const ICONE_IMPORTER = `<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>`;
+
+const formatDate = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+
+function notifier(message) {
+	notification.textContent = message;
+	notification.hidden = false;
+	clearTimeout(minuteur);
+	minuteur = setTimeout(() => { notification.hidden = true; }, 4500);
+}
+
+// Sections essentielles remplies (même règle que la barre d'étapes de « Créer un CV ») ; chaque section manquante ouvre son étape.
+function progression(cv, lienModifier) {
+	// Seules les sections essentielles comptent : Projets et Certifications sont facultatives.
+	const essentiellesManquantes = sectionsEssentiellesManquantes(cv.contenu);
+	const manquantes = [...new Set([...essentiellesManquantes, ...sectionsAvecEntreesIncompletes(cv.contenu)])];
+	const total = SECTIONS.length - ETAPES_FACULTATIVES.size;
+	const remplies = total - essentiellesManquantes.length;
+	const pourcentage = Math.round(remplies / total * 100);
+	// Une seule ligne : le détail des sections manquantes est dans l'infobulle et à l'étape Vérification.
+	const etat = manquantes.length
+		? `<p class="etat-incomplet"><span class="alerte-cv" aria-hidden="true">!</span><a href="${lienModifier}&etape=verification" title="Sections à compléter : ${manquantes.map(etape => SECTIONS[etape]).join(", ")}">À compléter</a></p>`
+		: `<p class="etat-complet">${ICONE_OK}CV complet</p>`;
+	// Date enregistrée la première fois qu'une proposition de l'IA est acceptée (ou une version « en un clic » gardée).
+	const ia = cv.dateAmeliorationIa
+		? `<span class="etat-ia" title="Amélioré avec l'IA le ${formatDate.format(new Date(cv.dateAmeliorationIa))}">✦ Amélioré avec l'IA</span>` : "";
+	return `<div class="progression">
+<div class="progression-tete"><strong>${remplies}/${total} sections essentielles</strong><span>${pourcentage} %</span></div>
+<div class="barre" role="progressbar" aria-label="Sections essentielles remplies" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${remplies}"><span style="width:${pourcentage}%"></span></div>
+<div class="etats">${etat}${ia}</div></div>`;
+}
+
+function carte(cv) {
+	const modele = MODELES[cv.modele]?.nom ?? cv.modele;
+	const lienModifier = `creer-cv.html?id=${cv.id}`;
+	const titre = echapper(cv.titre);
+	return `<article class="carte" data-id="${cv.id}">
+<div class="carte-entete">
+<div class="carte-tete">
+<h2 title="${titre}">${titre}</h2>
+<div class="menu">
+<button type="button" class="bouton-menu" aria-haspopup="true" aria-expanded="false" aria-label="Autres actions pour ${titre}" data-action="menu">&#8943;</button>
+<div class="menu-liste" hidden>
+<button type="button" data-action="dupliquer">Dupliquer</button>
+<button type="button" class="danger" data-action="supprimer">Supprimer</button>
+</div>
+</div>
+</div>
+<div class="carte-infos"><p>Modifié le ${formatDate.format(new Date(cv.dateModification))}<br>Modèle ${echapper(modele)}</p>${cv.langue === "EN" ? '<span class="langue-cv en">Anglais</span>' : '<span class="langue-cv">Français</span>'}</div>
+</div>
+<a class="miniature" href="${lienModifier}" aria-label="Ouvrir le CV ${titre}"><div class="miniature-page" aria-hidden="true"><article></article></div></a>
+${progression(cv, lienModifier)}
+<div class="carte-actions">
+<a class="bouton" href="${lienModifier}">Modifier</a>
+<button type="button" class="bouton" data-action="pdf">Télécharger le PDF</button>
+</div>
+</article>`;
+}
+
+// Dernière carte de la grille : ajouter une autre version du CV.
+function carteNouveau() {
+	return `<div class="carte carte-nouveau">
+<span class="icone">${ICONE_CREER}</span>
+<h2 style="margin:0;font-size:19px;font-weight:700">Ajouter un CV</h2>
+<p>Une autre version, par exemple en anglais ou pour un autre poste.</p>
+<div class="actions-page"><a class="bouton bouton-bleu" href="creer-cv.html">Créer</a><button type="button" class="bouton" data-importer>Importer</button></div>
+</div>`;
+}
+
+// Écran d'accueil quand il n'y a encore aucun CV : les deux façons de commencer.
+function accueil() {
+	return `<section class="accueil" style="grid-column:1/-1">
+<div><h2>Vous n'avez pas encore de CV</h2><p>Partez de zéro avec le formulaire guidé, ou importez le CV que vous avez déjà.</p></div>
+<div class="partie">
+<h3 class="partie-titre"><span class="num" aria-hidden="true">1</span>Commencez</h3>
+<div class="choix">
+<div class="choix-carte"><span class="icone">${ICONE_CREER}</span><h3>Créer un CV</h3>
+<p>Un formulaire guidé en ${SECTIONS.length + 1} étapes, avec l'aperçu en direct, ${Object.keys(MODELES).length} modèles et ${Object.keys(POLICES).length} polices.</p>
+<a class="bouton bouton-principal" href="creer-cv.html">Créer un CV</a></div>
+<div class="choix-carte"><span class="icone">${ICONE_IMPORTER}</span><h3>Importer un CV</h3>
+<p>PDF, Word (DOCX), texte ou image (PNG, JPG), 10 Mo maximum. Vous pouvez aussi le glisser sur la page. Le contenu est analysé par l'IA d'OpenAI ; le fichier n'est pas conservé.</p>
+<button type="button" class="bouton" data-importer>Importer un CV</button></div>
+</div></div>
+<div class="partie">
+<h3 class="partie-titre">Ensuite</h3>
+<ol class="suite">
+<li><span class="num" aria-hidden="true">2</span><strong>Améliorer avec l'IA</strong><p>L'IA relit votre CV et propose des formulations plus claires, sans rien inventer.</p></li>
+<li><span class="num" aria-hidden="true">3</span><strong>Analyser face à une offre</strong><p>Un score sur 100 et un plan d'action : ce qui correspond, ce qu'il faut renforcer.</p></li>
+<li><span class="num" aria-hidden="true">4</span><strong>Adapter à chaque candidature</strong><p>Une copie retravaillée pour chaque offre, avec l'aide de l'IA. Votre CV de base ne change pas.</p></li>
+</ol>
+</div></section>`;
+}
+
+function ajusterMiniatures() {
+	grille.querySelectorAll(".miniature").forEach(cadre => {
+		const page = cadre.querySelector(".miniature-page");
+		page.style.transform = `scale(${cadre.clientWidth / 794})`;
+	});
+}
+
+function afficher() {
+	const compte = langue => cvs.filter(cv => langue === "TOUS" || cv.langue === langue).length;
+	zoneFiltres.innerHTML = [["TOUS", "Tous"], ["FR", "Français"], ["EN", "Anglais"]].map(([valeur, libelle]) =>
+		`<button type="button" data-filtre="${valeur}" aria-pressed="${valeur === filtre}">${libelle} (${compte(valeur)})</button>`).join("");
+
+	const visibles = cvs.filter(cv => filtre === "TOUS" || cv.langue === filtre);
+	// Sans CV, l'écran d'accueil remplace les boutons du haut et les filtres.
+	zoneFiltres.hidden = !cvs.length;
+	document.querySelector("[data-actions-page]").hidden = !cvs.length;
+	if (!cvs.length) {
+		grille.innerHTML = accueil();
+		return;
+	}
+	grille.innerHTML = visibles.map(carte).join("") + carteNouveau();
+	visibles.forEach(cv => afficherCv(grille.querySelector(`[data-id="${cv.id}"] .miniature-page article`), cv));
+	ajusterMiniatures();
+}
+
+async function charger() {
+	cvs = await listerCv();
+	afficher();
+}
+
+function fermerMenus(sauf) {
+	grille.querySelectorAll(".menu-liste").forEach(liste => {
+		if (liste === sauf) return;
+		liste.hidden = true;
+		liste.previousElementSibling.setAttribute("aria-expanded", "false");
+		const suppression = liste.querySelector("[data-action=supprimer]");
+		suppression.textContent = "Supprimer";
+		delete suppression.dataset.confirmer;
+	});
+}
+
+zoneFiltres.addEventListener("click", evenement => {
+	const bouton = evenement.target.closest("[data-filtre]");
+	if (!bouton) return;
+	filtre = bouton.dataset.filtre;
+	afficher();
+});
+
+grille.addEventListener("click", async evenement => {
+	const bouton = evenement.target.closest("[data-action]");
+	if (!bouton) return;
+	const carteCv = bouton.closest("[data-id]");
+	const id = Number(carteCv?.dataset.id);
+
+	switch (bouton.dataset.action) {
+		case "menu": {
+			const liste = bouton.nextElementSibling;
+			fermerMenus(liste);
+			liste.hidden = !liste.hidden;
+			bouton.setAttribute("aria-expanded", String(!liste.hidden));
+			break;
+		}
+		case "dupliquer": {
+			const copie = await dupliquerCv(id);
+			notifier(`« ${copie.titre} » a été créé.`);
+			await charger();
+			break;
+		}
+		case "supprimer": {
+			if (!bouton.dataset.confirmer) {
+				bouton.dataset.confirmer = "oui";
+				bouton.textContent = "Confirmer la suppression";
+				return;
+			}
+			await supprimerCv(id);
+			notifier("Le CV a été supprimé.");
+			await charger();
+			break;
+		}
+		case "pdf":
+			try {
+				await telechargerPdf(id);
+			} catch (erreur) {
+				notifier(erreur.message);
+			}
+			break;
+	}
+});
+
+document.addEventListener("click", evenement => {
+	if (!evenement.target.closest(".menu")) fermerMenus();
+});
+
+if ("ResizeObserver" in window) new ResizeObserver(ajusterMiniatures).observe(grille);
+else window.addEventListener("resize", ajusterMiniatures);
+document.fonts?.ready.then(ajusterMiniatures);
+
+brancherImport({ depot: document.querySelector("[data-depot]") });
+
+charger();
+</script>
 </body>
 </html>

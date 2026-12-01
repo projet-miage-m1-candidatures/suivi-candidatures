@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ma lettre de motivation · Suivi Candidatures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<!-- Polices de la lettre : les mêmes que le CV -->
+<link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Inter:wght@400;600;700&family=IBM+Plex+Sans:wght@400;600;700&family=Lato:wght@400;700&family=Open+Sans:wght@400;600;700&family=Roboto:wght@400;500;700&family=EB+Garamond:wght@400;600;700&family=Lora:wght@400;600;700&family=Source+Serif+4:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/commun.css">
+<link rel="stylesheet" href="/reglages-apercu.css">
+<link rel="stylesheet" href="/analyse.css">
+<link rel="stylesheet" href="/lettre-modele.css">
+<style>
+/* Éditeur de la lettre : on écrit directement sur la feuille, les outils sont à droite. */
+.fil{display:flex;flex-wrap:wrap;gap:8px;font-size:14px;color:#4a5f86}
+.fil a{font-weight:600}
+.tete{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 20px}
+.tete h1{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:46px;line-height:1}
+.tete p{margin:6px 0 0;color:#4a5f86;font-size:15px}
+.tete-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.bouton.sombre{border-color:#2a64cc;background:#2a64cc;color:#fff}
+.bouton.sombre:hover{border-color:#1f56b8;background:#1f56b8;color:#fff}
+.grille{display:grid;grid-template-columns:minmax(0,1fr) var(--colonne-outils);gap:24px;align-items:start}
+@media (max-width:1200px){.grille{grid-template-columns:minmax(0,1fr)}}
+.bureau{display:flex;flex-direction:column;gap:14px;min-width:0}
+
+/* Réglages */
+.reglages:has(:disabled){opacity:.55}
+.bouton-jaune{border:0;background:#ffc933;font-weight:700;box-shadow:0 8px 22px rgba(15,42,92,.14)}
+.reglages-source{margin:0;font-size:13px;color:#4a5f86}
+
+/* Feuille (styles de la lettre : lettre-modele.css) */
+/* Pas de cadre gris : la feuille prend toute la largeur de sa colonne, sous la barre d'outils. */
+.feuille-zone{margin-top:10px}
+.lettre-feuille{margin:0 auto;box-shadow:0 18px 50px rgba(15,42,92,.18)}
+.auto{cursor:help}
+.partie{position:relative;margin-inline:-10px;padding:2px 10px;border-radius:8px;outline:1.5px dashed transparent;transition:outline-color .15s,background .15s}
+.partie:hover{outline-color:#bcd3f5}
+.partie:focus-within{outline:1.5px solid #2a64cc;background:#f7faff}
+.partie [contenteditable]{outline:none;min-height:1.4em}
+.partie [contenteditable]:empty::before{content:attr(data-vide);color:#9aa8bf;font-style:italic}
+.objet-ligne{display:flex;gap:.35em}
+.objet-ligne [contenteditable]{flex:1;font-weight:700}
+.etiquette,.reecrire{position:absolute;top:-13px;display:none;align-items:center;font-family:'Instrument Sans',system-ui,sans-serif;font-weight:700;line-height:1.6;white-space:nowrap;font-size:11.5px}
+.etiquette{left:-2px;padding:1px 8px;border-radius:999px;background:#2a64cc;color:#fff}
+.reecrire{right:-6px;gap:4px;min-height:26px;padding:0 10px;border:0;border-radius:999px;background:#2a64cc;color:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(15,42,92,.25);font-size:12px}
+.partie:hover .etiquette,.partie:focus-within .etiquette,.partie:hover .reecrire,.partie:focus-within .reecrire{display:inline-flex}
+.sans-ia .reecrire{display:none!important}
+.partie.en-cours{outline:1.5px solid #e0a526;background:#fffbef}
+.partie.en-cours .etiquette{display:inline-flex;background:#b07a00}
+.partie.en-cours [contenteditable]{opacity:.45}
+.partie.en-cours::after{content:"L'IA réécrit cette partie…";position:absolute;right:10px;bottom:-12px;padding:1px 10px;border-radius:999px;background:#fff4d6;color:#6b4a00;font-family:'Instrument Sans',system-ui,sans-serif;font-size:12px;font-weight:700}
+.vide{display:flex;flex-direction:column;align-items:center;gap:14px;margin:3em auto;max-width:420px;padding:28px;border-radius:20px;border:1.5px dashed #bcd3f5;background:#f7faff;text-align:center;font-family:'Instrument Sans',system-ui,sans-serif;color:#0f2a5c;line-height:1.5}
+.vide b{font-size:18px}
+.vide p{font-size:14px;color:#4a5f86}
+
+/* Outils */
+.outils{position:sticky;top:16px;display:flex;flex-direction:column;gap:16px}
+.outils .carte{gap:12px;padding:20px 22px}
+.outils h2{font-family:'Instrument Sans',system-ui,sans-serif;font-size:18px;font-weight:700}
+.mots{display:flex;align-items:baseline;gap:8px}
+.mots b{font-family:'Instrument Serif',Georgia,serif;font-size:40px;font-weight:400;line-height:1}
+.mots span{font-size:14px;color:#4a5f86}
+.jauge{position:relative;height:8px;border-radius:999px;background:#e8eef8}
+.jauge i{position:absolute;left:50%;width:20%;top:0;bottom:0;border-radius:999px;background:#d9f2e8}
+.jauge s{position:absolute;top:-4px;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:#2f9e6b}
+.jauge.hors s{background:#e0a526}
+.petit-texte{margin:0;font-size:13.5px;color:#4a5f86;line-height:1.5}
+.alerte-page{margin:0;padding:10px 12px;border-radius:14px;background:#fdf0d5;color:#5a3d00;font-size:13.5px;line-height:1.5}
+.exigences{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.exigences li{display:flex;gap:8px;align-items:flex-start}
+.exigences i{flex:0 0 20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:700}
+.exigences .oui i{background:#d9f2e8;color:#14573f}
+.exigences .non i{background:#f1f6fd;color:#8093b3}
+.exigences .non span{color:#4a5f86}
+.source{padding:10px 12px;border-radius:14px;background:#f1f6fd;font-size:13.5px;color:#33476b}
+.erreur{margin:0;padding:12px 16px;border-radius:16px;background:#fde3e0;color:#8a2a22;font-size:14.5px}
+/* « Tout réécrire » remplace la lettre : on le confirme dans la carte, pas avec une boîte du navigateur. */
+.confirmer-reecriture{display:flex;flex-direction:column;gap:12px;padding:14px 16px;border-radius:16px;background:#fdf0d5;color:#5a3d00;font-size:14px;line-height:1.5}
+.confirmer-reecriture p{margin:0}
+.confirmer-reecriture div{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+</style>
+<script type="module" src="/authentification.js"></script>
+</head>
+<body>
+
+<div style="width:100%;min-height:100vh;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:stretch;background:#f1f6fd;line-height:1.5">
+
+<aside class="menu-lateral" style="flex:1 1 248px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:30px;padding:28px 20px;background:linear-gradient(180deg,#2a64cc 0%,#3672d6 72%,#5a8de0 100%);color:#fff">
+<div aria-hidden="true" style="position:absolute;left:-90px;bottom:-60px;width:380px;height:190px;background:radial-gradient(closest-side,#fff 0%,rgba(255,255,255,.7) 45%,rgba(255,255,255,0) 100%);opacity:.35"></div>
+<a href="tableau-de-bord.html" style="position:relative;display:flex;align-items:center;gap:10px;padding:0 6px;color:#fff;font-weight:700;font-size:19px;letter-spacing:-.01em;text-decoration:none">
+<span style="display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:#fff">
+<svg aria-hidden="true" viewBox="0 0 120 70" style="width:22px"><path d="M2 38 L118 2 L82 68 L60 46 Z" fill="#2a64cc"/><path d="M2 38 L60 46 L118 2 Z" fill="#6f9ae6"/></svg>
+</span>
+<span>Suivi Candidatures</span>
+</a>
+<nav aria-label="Menu principal" style="position:relative;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="padding:0 18px 4px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#e3edff">Recherche</div>
+<a href="offres.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500;text-decoration:none">Offres</a>
+<a href="mes-candidatures.html" aria-current="page" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;background:#fff;color:#0f2a5c;font-size:15.5px;font-weight:700;box-shadow:0 6px 18px rgba(15,42,92,.18);text-decoration:none">Mes candidatures</a>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="padding:0 18px 4px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#e3edff">Préparer</div>
+<a href="mes-cv.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500;text-decoration:none">Mes CV</a>
+<a href="analyser-cv.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500;text-decoration:none">Analyser un CV</a>
+<a href="mes-lettres.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500;text-decoration:none">Mes lettres</a>
+</div>
+</nav>
+<div data-compte-candidat style="margin-top:auto;position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;background:#fff;color:#0f2a5c">
+<span data-initiales-candidat aria-hidden="true" style="display:flex;align-items:center;justify-content:center;flex:0 0 38px;height:38px;border-radius:50%;background:#ffc933;font-size:14px;font-weight:700"></span>
+<div style="min-width:0">
+<div data-nom-candidat style="font-size:14.5px;font-weight:700;line-height:1.25;overflow-wrap:anywhere"></div>
+<button type="button" data-deconnexion style="padding:0;border:0;background:transparent;font-family:inherit;font-size:12.5px;font-weight:600;color:#1d4fa8;text-decoration:underline;text-underline-offset:2px;cursor:pointer">Se déconnecter</button>
+<p data-erreur-auth role="alert" hidden style="margin:4px 0 0;color:#a02738;font-size:12.5px"></p>
+</div>
+</div>
+</aside>
+
+
+<main class="page" aria-busy="true">
+
+<nav class="fil" aria-label="Fil d'Ariane"><a href="mes-candidatures.html">Mes candidatures</a><span aria-hidden="true">›</span><a data-lien-dossier href="mes-candidatures.html">Candidature</a><span aria-hidden="true">›</span><span>Lettre de motivation</span></nav>
+
+<p class="erreur" role="alert" data-erreur-page hidden></p>
+
+<div class="tete" data-editeur hidden>
+<div><h1>Ma lettre de motivation</h1><p>Écrivez directement sur la feuille : c'est ce que contiendra votre lettre.</p></div>
+<div class="tete-actions">
+<a class="lien" data-retour href="mes-candidatures.html">← Revenir au dossier</a>
+</div>
+</div>
+
+<div class="grille" data-editeur hidden>
+
+<div class="bureau">
+<div class="apercu-bloc">
+<div class="apercu-tete"><h2>Aperçu du PDF</h2><span class="statut" role="status" aria-live="polite" data-etat-sauvegarde></span>
+<a class="bouton bouton-jaune" data-pdf hidden>Télécharger le PDF</a></div>
+<div class="reglages" role="group" aria-label="Mise en forme de la lettre" data-reglages></div>
+<p class="reglages-source" data-reglages-source></p>
+</div>
+
+<div class="feuille-zone">
+<article class="lettre-feuille" data-feuille aria-label="Lettre de motivation, modifiable">
+<header class="l-entete auto" title="Repris de votre CV : modifiez-le dans « Mes CV »">
+<p class="l-nom" data-nom></p>
+<p class="l-coordonnees" data-coordonnees></p>
+</header>
+<p class="l-destinataire auto" title="Repris de l'offre" data-destinataire></p>
+<p class="l-date auto" data-date></p>
+
+<div class="vide" data-vide hidden></div>
+
+<div data-texte hidden>
+<div class="partie l-objet objet-ligne" data-partie="objet"><span class="etiquette">Objet</span><button type="button" class="reecrire" data-reecrire="objet">↻ Réécrire</button><span data-libelle-objet>Objet :</span><span contenteditable="plaintext-only" spellcheck="true" role="textbox" aria-label="Objet" data-vide="Objet de la lettre"></span></div>
+<p class="l-appel auto" data-appel></p>
+<div class="partie l-partie" data-partie="accroche"><span class="etiquette">Accroche</span><button type="button" class="reecrire" data-reecrire="accroche">↻ Réécrire</button><div contenteditable="plaintext-only" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Accroche" data-vide="Pourquoi ce poste, dans cette entreprise : deux ou trois phrases."></div></div>
+<div class="partie l-partie" data-partie="corps"><span class="etiquette">Corps</span><button type="button" class="reecrire" data-reecrire="corps">↻ Réécrire</button><div contenteditable="plaintext-only" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Corps de la lettre" data-vide="Deux ou trois paragraphes appuyés sur votre CV : ce que vous avez fait, ce que vous apporterez."></div></div>
+<div class="partie l-partie" data-partie="conclusion"><span class="etiquette">Conclusion</span><button type="button" class="reecrire" data-reecrire="conclusion">↻ Réécrire</button><div contenteditable="plaintext-only" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Conclusion" data-vide="Votre disponibilité et la demande d'entretien."></div></div>
+<div class="partie l-partie" data-partie="politesse"><span class="etiquette">Formule de politesse</span><button type="button" class="reecrire" data-reecrire="politesse">↻ Réécrire</button><div contenteditable="plaintext-only" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Formule de politesse" data-vide="Formule de politesse."></div></div>
+<p class="l-signature auto" data-signature></p>
+</div>
+</article>
+</div>
+</div>
+
+<aside class="outils" aria-label="Outils">
+<section class="carte" data-carte-mots hidden>
+<h2>Longueur</h2>
+<div class="mots"><b data-mots>0</b><span>mots · idéal 250 à 350</span></div>
+<div class="jauge" data-jauge aria-hidden="true"><i></i><s data-repere></s></div>
+<p class="petit-texte">Une page, lue en une minute : c'est ce que le recruteur attend.</p>
+<p class="alerte-page" role="status" data-alerte-page hidden>Votre lettre dépasse une page : le PDF en fera deux. Raccourcissez-la.</p>
+</section>
+
+<section class="carte" data-carte-exigences hidden>
+<h2>Ce que l'offre demande</h2>
+<p class="petit-texte">Exigences que votre CV prouve : la lettre doit les citer.</p>
+<ul class="exigences" data-exigences></ul>
+</section>
+
+<section class="carte" data-carte-ia>
+<h2>Réécrire avec l'IA</h2>
+<p class="petit-texte" data-ia-aide></p>
+<p class="source" data-source hidden></p>
+<button type="button" class="bouton" data-tout-reecrire hidden>↻ Tout réécrire</button>
+<div class="confirmer-reecriture" role="group" aria-label="Confirmer la réécriture" data-confirmer-reecriture hidden>
+<p><strong>Réécrire toute la lettre ?</strong> Votre texte actuel sera remplacé.</p>
+<div><button type="button" class="bouton" data-confirmer-oui>↻ Oui, tout réécrire</button><button type="button" class="lien" data-confirmer-non>Annuler</button></div>
+</div>
+<p class="erreur" role="alert" data-erreur-ia hidden></p>
+</section>
+</aside>
+
+</div>
+</main>
+</div>
+
+<script type="module">
+import { appelerApi } from "/api.js";
+import { apiCandidatures, messageErreur } from "/candidatures-outils.js";
+import { COULEURS, POLICES, nomComplet, reglages } from "/cv-rendu.js";
+import { barreReglages, brancherReglages } from "/reglages-apercu.js";
+
+// Page « Ma lettre de motivation » : lettre.html?candidature=ID.
+// Les cinq parties s'écrivent sur la feuille et s'enregistrent seules ; en-tête, destinataire, date,
+// formule d'appel et signature viennent du CV et de l'offre.
+const $ = selecteur => document.querySelector(selecteur);
+const PARTIES = ["objet", "accroche", "corps", "conclusion", "politesse"];
+const id = new URLSearchParams(location.search).get("candidature");
+const api = `${apiCandidatures}/${encodeURIComponent(id)}/lettre`;
+const feuille = $("[data-feuille]");
+const champ = partie => $(`[data-partie="${partie}"] [contenteditable]`);
+const normaliser = texte => (texte ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+
+let candidature;
+let lettre = null;    // réponse de l'API (null tant qu'elle n'existe pas)
+let rapport = null;   // analyse dont part la lettre : CV, offre, exigences
+let cv = null;        // CV actuel (en-tête, mise en forme par défaut) ; null s'il a été supprimé
+let ecriture = false; // « Écrire moi-même » sans lettre enregistrée
+
+function creer(balise, classe, texte) {
+	const element = document.createElement(balise);
+	if (classe) element.className = classe;
+	if (texte !== undefined) element.textContent = texte;
+	return element;
+}
+
+function erreurPage(texte) {
+	$("[data-erreur-page]").textContent = texte;
+	$("[data-erreur-page]").hidden = false;
+	$("main").removeAttribute("aria-busy");
+}
+
+// ---------- Données ----------
+
+async function lireJson(chemin) {
+	const reponse = await appelerApi("GET", chemin);
+	return reponse.ok && reponse.status !== 204 ? reponse.json() : null;
+}
+
+// L'analyse de la lettre, sinon la plus récente de la candidature (même règle que le dossier).
+async function chargerRapport() {
+	let analyseId = lettre?.analyseId;
+	if (!analyseId) {
+		const toutes = (await lireJson("/api/v1/analyses")) ?? [];
+		const c = candidature;
+		analyseId = toutes.find(a => c.offreId ? a.offreId === c.offreId
+			: normaliser(a.intitule) === normaliser(c.intitule) && normaliser(a.entreprise) === normaliser(c.entreprise))?.id;
+	}
+	rapport = analyseId ? await lireJson(`/api/v1/analyses/${analyseId}`) : null;
+	cv = rapport?.cv?.id ? await lireJson(`/api/v1/cv/${rapport.cv.id}`) : null;
+}
+
+const anglais = () => (rapport?.cv?.langue ?? cv?.langue) === "EN";
+
+// ---------- Feuille : parties fixes ----------
+
+function identite() {
+	if (cv) {
+		const i = cv.contenu?.identite ?? {};
+		return { nom: nomComplet(i), lignes: [[i.ville, i.telephone, i.email].filter(Boolean).join(" · "),
+			(i.liens ?? []).map(l => l.url).filter(Boolean).join(" · ")] };
+	}
+	const f = rapport?.ats?.fiche ?? {};
+	return { nom: f.nom ?? "", lignes: [[f.ville, f.telephone, f.email].filter(Boolean).join(" · "), (f.liens ?? []).join(" · ")] };
+}
+
+function afficherCadre() {
+	const { nom, lignes } = identite();
+	$("[data-nom]").textContent = nom || "Votre nom";
+	$("[data-coordonnees]").textContent = lignes.filter(Boolean).join("\n");
+	$("[data-coordonnees]").style.whiteSpace = "pre-line";
+	$("[data-destinataire]").textContent = [candidature.entreprise, candidature.lieu].filter(Boolean).join("\n");
+	$("[data-destinataire]").style.whiteSpace = "pre-line";
+	const ville = (cv?.contenu?.identite?.ville ?? rapport?.ats?.fiche?.ville ?? "").split(/[,(]/)[0].trim();
+	const jour = new Intl.DateTimeFormat(anglais() ? "en-GB" : "fr-FR", { day: "numeric", month: "long", year: "numeric" }).format(new Date());
+	$("[data-date]").textContent = anglais() ? [ville, jour].filter(Boolean).join(", ") : `${ville ? `${ville}, le` : "Le"} ${jour}`;
+	$("[data-libelle-objet]").textContent = anglais() ? "Subject:" : "Objet :";
+	$("[data-appel]").textContent = anglais() ? "Dear Hiring Manager," : "Madame, Monsieur,";
+	$("[data-signature]").textContent = nom;
+	feuille.lang = anglais() ? "en" : "fr";
+}
+
+function afficherTexte() {
+	const avecTexte = Boolean(lettre) || ecriture;
+	$("[data-texte]").hidden = !avecTexte;
+	const vide = $("[data-vide]");
+	vide.hidden = avecTexte;
+	if (avecTexte) {
+		for (const partie of PARTIES) {
+			if (champ(partie) !== document.activeElement) champ(partie).textContent = lettre?.[partie] ?? "";
+		}
+	} else {
+		const titre = creer("b", "", "Votre lettre n'est pas encore rédigée");
+		const aide = creer("p", "", rapport
+			? `L'IA l'écrit à partir de votre CV « ${rapport.cv.titre} » et de ce que l'offre demande. Elle n'invente rien : vous relisez et modifiez ensuite.`
+			: "Pour que l'IA la rédige, analysez d'abord votre CV face à l'offre : elle s'appuiera sur ce qu'il prouve.");
+		const principal = rapport ? creer("button", "bouton bouton-bleu", "Rédiger avec l'IA") : creer("a", "bouton bouton-bleu", "Analyser mon CV");
+		if (rapport) principal.addEventListener("click", () => reecrireTout(principal));
+		else principal.href = candidature.offreId ? `analyser-cv.html?offre=${encodeURIComponent(candidature.offreId)}` : "analyser-cv.html";
+		const moi = creer("button", "lien", "Écrire moi-même");
+		moi.type = "button";
+		moi.addEventListener("click", () => { ecriture = true; afficher(); champ("objet").focus(); });
+		vide.replaceChildren(titre, aide, principal, moi);
+	}
+	feuille.classList.toggle("sans-ia", !rapport);
+	compter();
+}
+
+// ---------- Mise en forme : celle de la lettre, sinon celle du CV ----------
+
+function miseEnForme() {
+	const duCv = cv ? reglages(cv) : { police: "SOURCE_SERIF_4", couleur: "BLEU", taille: "NORMALE", interligne: "NORMAL" };
+	const propre = lettre?.miseEnForme ?? {};
+	return Object.fromEntries(["police", "couleur", "taille", "interligne"].map(cle => [cle, propre[cle] ?? duCv[cle]]));
+}
+
+function appliquerMiseEnForme() {
+	const m = miseEnForme();
+	feuille.style.setProperty("--l-police", POLICES[m.police].css);
+	feuille.style.setProperty("--l-titres", COULEURS[m.couleur].titres);
+	feuille.style.setProperty("--l-texte", COULEURS[m.couleur].texte);
+	feuille.classList.remove("taille-petite", "taille-grande", "interligne-serre", "interligne-aere");
+	if (m.taille !== "NORMALE") feuille.classList.add(`taille-${m.taille.toLowerCase()}`);
+	if (m.interligne !== "NORMAL") feuille.classList.add(`interligne-${m.interligne.toLowerCase()}`);
+
+	$("[data-reglages]").innerHTML = barreReglages(["couleur", "police", "taille", "interligne"], m);
+	if (!lettre) $("[data-reglages]").querySelectorAll("button").forEach(bouton => { bouton.disabled = true; });
+	const propre = Object.values(lettre?.miseEnForme ?? {}).some(Boolean);
+	const source = $("[data-reglages-source]");
+	source.replaceChildren();
+	if (propre && cv) {
+		const reprendre = creer("button", "lien", "Reprendre la mise en forme du CV");
+		reprendre.type = "button";
+		reprendre.addEventListener("click", () => enregistrerMiseEnForme({ police: null, couleur: null, taille: null, interligne: null }));
+		source.append(reprendre);
+	} else if (cv) {
+		source.textContent = `Comme votre CV « ${cv.titre} »`;
+	}
+}
+
+function changerReglage(cle, valeur) {
+	enregistrerMiseEnForme({ ...miseEnFormePropre(), [cle]: valeur });
+}
+
+const miseEnFormePropre = () => ({ police: null, couleur: null, taille: null, interligne: null, ...(lettre?.miseEnForme ?? {}) });
+
+// Passe dans la même file que le texte : deux clics rapides arrivent au serveur dans l'ordre.
+function enregistrerMiseEnForme(valeurs) {
+	if (!lettre) return;
+	lettre = { ...lettre, miseEnForme: valeurs };
+	appliquerMiseEnForme();
+	enCours = enCours.then(async () => {
+		try {
+			const reponse = await appelerApi("PUT", `${api}/mise-en-forme`, valeurs);
+			if (!reponse.ok) throw new Error(await messageErreur(reponse));
+			recevoir(await reponse.json());
+			if (!enAttente()) etatSauvegarde("ok");
+		} catch (probleme) {
+			etatSauvegarde("ko", probleme.message || "La mise en forme n'a pas pu être enregistrée.");
+		}
+	});
+}
+
+// ---------- Enregistrement automatique du texte ----------
+
+let minuterie = null;
+let enCours = Promise.resolve();
+
+/** Réponse d'un enregistrement : ce qui est à l'écran (texte tapé, dernier réglage choisi) reste prioritaire. */
+function recevoir(reponse) {
+	lettre = { ...reponse, ...contenuSaisi(), miseEnForme: lettre?.miseEnForme ?? reponse.miseEnForme };
+}
+
+const contenuSaisi = () => Object.fromEntries(PARTIES.map(partie => [partie, champ(partie).innerText.replace(/\n+$/, "")]));
+
+// Comme Mon CV : « Sauvegarde automatique · 30 nov., 19:33 » une fois enregistré.
+const HORODATAGE = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+function etatSauvegarde(classe, texte, date = new Date()) {
+	const zone = $("[data-etat-sauvegarde]");
+	zone.dataset.etat = { ok: "ok", ko: "erreur" }[classe] ?? "";
+	zone.textContent = classe === "ok" ? `Sauvegarde automatique · ${HORODATAGE.format(date)}` : texte;
+}
+
+feuille.addEventListener("input", () => {
+	compter();
+	etatSauvegarde("", "Modifications non enregistrées…");
+	clearTimeout(minuterie);
+	minuterie = setTimeout(enregistrer, 1000);
+});
+
+/** Enregistre tout de suite ce qui est en attente ; les enregistrements passent les uns après les autres. */
+function enregistrer() {
+	clearTimeout(minuterie);
+	minuterie = null;
+	enCours = enCours.then(async () => {
+		const contenu = contenuSaisi();
+		try {
+			const reponse = await appelerApi("PUT", api, contenu);
+			if (!reponse.ok) throw new Error(await messageErreur(reponse, "Le texte n'a pas pu être enregistré."));
+			const premiere = !lettre;
+			recevoir(await reponse.json());
+			if (premiere) appliquerMiseEnForme(); // les réglages deviennent utilisables
+			if (!enAttente()) etatSauvegarde("ok");
+		} catch (probleme) {
+			etatSauvegarde("ko", probleme.message || "Le texte n'a pas pu être enregistré. Réessayez.");
+		}
+	});
+	return enCours;
+}
+
+const enAttente = () => minuterie !== null;
+
+// « Revenir au dossier » et « PDF » : on enregistre d'abord ce qui vient d'être tapé.
+document.querySelectorAll("[data-retour], [data-pdf]").forEach(lien => lien.addEventListener("click", async evenement => {
+	if (!enAttente()) return;
+	evenement.preventDefault();
+	const adresse = evenement.currentTarget.href; // currentTarget n'existe plus après l'attente
+	await enregistrer();
+	location.href = adresse;
+}));
+window.addEventListener("beforeunload", evenement => {
+	if (enAttente()) evenement.preventDefault();
+});
+
+// ---------- Outils : longueur et exigences citées ----------
+
+function compter() {
+	const texte = Object.values(lettre || ecriture ? contenuSaisi() : {}).join(" ").trim();
+	const mots = texte ? texte.split(/\s+/).length : 0;
+	$("[data-carte-mots]").hidden = !(lettre || ecriture);
+	$("[data-mots]").textContent = mots;
+	$("[data-repere]").style.left = `${Math.min(99, mots / 5)}%`;
+	$("[data-jauge]").classList.toggle("hors", mots < 250 || mots > 350);
+	afficherExigences(normaliser(texte));
+}
+
+function afficherExigences(texte) {
+	const prouvees = (rapport?.exigences ?? []).filter(e => e.statut === "PROUVEE");
+	$("[data-carte-exigences]").hidden = !prouvees.length;
+	$("[data-exigences]").replaceChildren(...prouvees.map(e => {
+		const termes = [e.libelle, ...(e.termesOffre ?? []), ...(e.variantes ?? [])].map(normaliser).filter(t => t.length > 1);
+		const citee = termes.some(t => texte.includes(t));
+		const li = creer("li", citee ? "oui" : "non");
+		li.append(creer("i", "", citee ? "✓" : "○"), creer("span", "", citee ? e.libelle : `${e.libelle} : pas encore dans la lettre`));
+		return li;
+	}));
+}
+
+// ---------- IA ----------
+
+function afficherIa() {
+	const dateAnalyse = rapport ? new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" }).format(new Date(rapport.dateCreation)) : "";
+	$("[data-ia-aide]").textContent = rapport
+		? "Survolez une partie de la feuille et cliquez sur « ↻ Réécrire » pour ne changer qu'elle : les autres restent telles quelles."
+		: "Analysez d'abord votre CV face à l'offre : l'IA s'appuie sur ce qu'il prouve.";
+	$("[data-source]").hidden = !rapport;
+	if (rapport) $("[data-source]").textContent = `Source : CV « ${rapport.cv.titre} », analysé le ${dateAnalyse} (score ${rapport.score}).`;
+	// Après « Écrire moi-même », la feuille est vide : l'IA peut encore tout rédiger.
+	$("[data-confirmer-reecriture]").hidden = true;
+	$("[data-tout-reecrire]").hidden = !rapport || !(lettre || ecriture);
+	$("[data-tout-reecrire]").textContent = lettre ? "↻ Tout réécrire" : "✦ Rédiger toute la lettre";
+	$("[data-pdf]").hidden = !lettre;
+}
+
+function erreurIa(texte) {
+	$("[data-erreur-ia]").textContent = texte;
+	$("[data-erreur-ia]").hidden = !texte;
+}
+
+async function reecrireTout(bouton) {
+	erreurIa("");
+	if (enAttente()) await enregistrer();
+	bouton.disabled = true;
+	const libelle = bouton.textContent;
+	bouton.textContent = "Rédaction en cours… (quelques secondes)";
+	document.querySelectorAll("[data-partie]").forEach(p => p.classList.add("en-cours"));
+	try {
+		const reponse = await appelerApi("POST", api);
+		if (!reponse.ok) throw new Error(await messageErreur(reponse, "La lettre n'a pas pu être rédigée."));
+		lettre = await reponse.json();
+		ecriture = false;
+		afficher();
+		etatSauvegarde("ok");
+	} catch (probleme) {
+		erreurIa(probleme.message);
+		if (!lettre) alert(probleme.message);
+	} finally {
+		bouton.disabled = false;
+		bouton.textContent = libelle;
+		document.querySelectorAll("[data-partie]").forEach(p => p.classList.remove("en-cours"));
+	}
+}
+function confirmerReecriture(ouverte) {
+	$("[data-confirmer-reecriture]").hidden = !ouverte;
+	$("[data-tout-reecrire]").hidden = ouverte;
+	$(ouverte ? "[data-confirmer-oui]" : "[data-tout-reecrire]").focus();
+}
+// Sans lettre, rien n'est perdu : l'IA rédige tout de suite.
+$("[data-tout-reecrire]").addEventListener("click", e => lettre ? confirmerReecriture(true) : reecrireTout(e.currentTarget));
+$("[data-confirmer-non]").addEventListener("click", () => confirmerReecriture(false));
+$("[data-confirmer-oui]").addEventListener("click", () => {
+	confirmerReecriture(false);
+	reecrireTout($("[data-tout-reecrire]"));
+});
+
+feuille.addEventListener("click", async evenement => {
+	const bouton = evenement.target.closest("[data-reecrire]");
+	if (!bouton || bouton.disabled) return;
+	const partie = bouton.dataset.reecrire;
+	const zone = bouton.closest("[data-partie]");
+	erreurIa("");
+	await enregistrer(); // l'IA doit voir les autres parties telles qu'elles sont à l'écran
+	if (!lettre) return;
+	bouton.disabled = true;
+	zone.classList.add("en-cours");
+	try {
+		const reponse = await appelerApi("POST", `${api}/${partie}`);
+		if (!reponse.ok) throw new Error(await messageErreur(reponse, "Cette partie n'a pas pu être réécrite."));
+		const nouvelle = await reponse.json();
+		lettre = { ...nouvelle, ...contenuSaisi(), [partie]: nouvelle[partie] }; // ce qui a été tapé entre-temps est gardé
+		champ(partie).textContent = nouvelle[partie];
+		compter();
+		if (Object.entries(contenuSaisi()).some(([cle, valeur]) => valeur !== nouvelle[cle])) enregistrer();
+		else etatSauvegarde("ok");
+	} catch (probleme) {
+		erreurIa(probleme.message);
+	} finally {
+		bouton.disabled = false;
+		zone.classList.remove("en-cours");
+	}
+});
+
+// ---------- Affichage ----------
+
+function afficher() {
+	afficherCadre();
+	afficherTexte();
+	appliquerMiseEnForme();
+	afficherIa();
+}
+
+// La feuille A4 remplit la largeur de sa colonne (zoom garde la saisie et les clics justes),
+// jusqu'à 125 % sur grand écran pour rester lisible sans devenir énorme.
+const ZOOM_MAX = 1.25;
+const zoneFeuille = $(".feuille-zone");
+new ResizeObserver(() => {
+	feuille.style.zoom = Math.min(ZOOM_MAX, zoneFeuille.clientWidth / feuille.offsetWidth);
+}).observe(zoneFeuille);
+
+// Plus haute qu'une page A4 (rapport 297/210, quel que soit le zoom) : le PDF passera sur une deuxième page.
+// La feuille change de hauteur à la frappe, au chargement des polices et avec la mise en forme.
+new ResizeObserver(() => {
+	$("[data-alerte-page]").hidden = !lettre || feuille.offsetHeight / feuille.offsetWidth <= 297 / 210 + 0.005;
+}).observe(feuille);
+
+async function demarrer() {
+	if (!/^\d+$/.test(id ?? "")) return erreurPage("Aucune candidature indiquée. Ouvrez la lettre depuis le dossier de la candidature.");
+	try {
+		const reponse = await appelerApi("GET", `${apiCandidatures}/${id}`);
+		if (reponse.status === 401) return;
+		if (!reponse.ok) return erreurPage(await messageErreur(reponse, "Impossible de charger la candidature pour le moment."));
+		candidature = await reponse.json();
+		lettre = await lireJson(api);
+		await chargerRapport();
+	} catch {
+		return erreurPage("Le serveur ne répond pas. Vérifiez que l'application est lancée.");
+	}
+	const dossier = `candidature.html?id=${encodeURIComponent(candidature.id)}`;
+	$("[data-lien-dossier]").href = dossier;
+	$("[data-lien-dossier]").textContent = `${candidature.intitule} · ${candidature.entreprise}`;
+	$("[data-retour]").href = dossier;
+	$("[data-pdf]").href = `${api}/pdf`;
+	document.title = `Lettre · ${candidature.intitule} · Suivi Candidatures`;
+	brancherReglages($("[data-reglages]"), changerReglage);
+	afficher();
+	if (lettre) etatSauvegarde("ok", "", new Date(lettre.dateModification));
+	document.querySelectorAll("[data-editeur]").forEach(e => { e.hidden = false; });
+	$("main").removeAttribute("aria-busy");
+}
+demarrer();
+</script>
+</body>
+</html>

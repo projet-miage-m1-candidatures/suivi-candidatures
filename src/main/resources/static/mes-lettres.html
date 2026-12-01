@@ -6,12 +6,54 @@
 <title>Mes lettres · Suivi Candidatures</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Inter:wght@400;600;700&family=IBM+Plex+Sans:wght@400;600;700&family=Lato:wght@400;700&family=Open+Sans:wght@400;600;700&family=Roboto:wght@400;500;700&family=EB+Garamond:wght@400;600;700&family=Lora:wght@400;600;700&family=Source+Serif+4:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/commun.css">
 <style>
 body{margin:0;font-family:'Instrument Sans',system-ui,sans-serif;color:#0f2a5c;background:#f1f6fd}
 a{text-decoration:none;color:inherit}
 a:hover{opacity:.88}
 a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #0f2a5c;outline-offset:3px}
 button{font-family:inherit}
+/* Même grille que « Mes CV » : trois vignettes par ligne, puis deux, puis une */
+.lettres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-items:stretch}
+@media (max-width:1380px){.lettres{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.lettres{grid-template-columns:minmax(0,1fr)}}
+.lettre,.nouvelle{min-width:0;box-sizing:border-box;padding:22px;border-radius:24px;display:flex;flex-direction:column;gap:14px}
+/* La vignette : la feuille du PDF (A4 de 794 px) réduite à la largeur de la carte, avec un fondu en bas */
+.miniature{display:block;position:relative;height:300px;overflow:hidden;border-radius:14px;border:1px solid #dbe6f7;background:#fff}
+.miniature:hover{opacity:1;border-color:#9dbbea}
+.miniature-page{position:absolute;top:0;left:0;width:794px;transform-origin:top left;pointer-events:none}
+.miniature:after{content:"";position:absolute;left:0;right:0;bottom:0;height:60px;background:linear-gradient(180deg,rgba(255,255,255,0),#fff)}
+.lettre{background:#fff;border:2px solid #e3edfc;box-shadow:0 10px 30px rgba(15,42,92,.06)}
+.lettre.recente{border-color:#9dbbea;box-shadow:0 14px 40px rgba(15,42,92,.10)}
+.lettre h2{margin:0;font-size:20px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.sous-titre{font-size:14px;color:#4a5f86}
+.badges{display:flex;flex-wrap:wrap;gap:8px}
+.badge{padding:4px 12px;border-radius:999px;background:#e3edfc;font-size:12.5px;font-weight:600}
+.badge.bonne{background:#d9f2e8;color:#14573f;font-weight:700}
+.badge.a-revoir{background:#ffe9bf;color:#8a5a00;font-weight:700}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:16px;border-top:1px solid #e3edfc}
+.bouton-plein,.bouton-contour,.bouton-jaune{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;font-size:14px;font-weight:700}
+.bouton-plein{background:#2a64cc;color:#fff}
+.bouton-contour{border:1.5px solid #bcd3f5;background:#fff;font-weight:600}
+.bouton-jaune{padding:0 24px;background:#ffc933;font-size:15px}
+.nouvelle{min-height:300px;border:2px dashed #9dbbea;background:rgba(255,255,255,.55);align-items:center;justify-content:center;gap:12px;text-align:center}
+.nouvelle h2{margin:0;font-size:19px;font-weight:700}
+.nouvelle p{margin:0;max-width:260px;font-size:14.5px;line-height:1.5;color:#4a5f86}
+.plus{display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:#dfeafb}
+/* Aucune lettre : une carte compacte qui explique le parcours en trois étapes (même style qu'Analyser un CV) */
+.vide{grid-column:1/-1;display:flex;flex-direction:column;gap:22px;box-sizing:border-box;padding:30px 32px;border-radius:28px;background:#fff;box-shadow:0 12px 40px rgba(15,42,92,.07)}
+.vide h2{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:30px;line-height:1.1}
+.vide p{margin:0;color:#4a5f86}
+.vide-intro{display:flex;flex-direction:column;gap:6px}
+.etapes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;list-style:none;margin:0;padding:0}
+.etapes li{display:flex;flex-direction:column;gap:6px;padding:16px 18px;border-radius:20px;background:#f1f6fd}
+.etapes strong{margin-top:4px;font-size:15px}
+.etapes p{font-size:13.5px;line-height:1.45}
+.numero{display:flex;align-items:center;justify-content:center;flex:none;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:2px solid #9dbbea;color:#1d4fa8;font-size:13px;font-weight:700}
+.vide-boutons{display:flex;flex-wrap:wrap;gap:10px}
+@media (max-width:820px){.etapes{grid-template-columns:1fr}.vide{padding:24px 20px}}
+.erreur{margin:0;padding:12px 16px;border-radius:16px;background:#fde3e0;color:#8a2a22;font-size:14.5px}
 </style>
 <script type="module" src="/authentification.js"></script>
 </head>
@@ -19,7 +61,7 @@ button{font-family:inherit}
 <div style="width:100%;min-height:900px;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:stretch;background:#f1f6fd;font-family:'Instrument Sans',system-ui,sans-serif;color:#0f2a5c;line-height:1.5">
 
 <!-- ===== Menu latéral (identique sur tous les écrans) ===== -->
-<aside style="flex:1 1 248px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:30px;padding:28px 20px;background:linear-gradient(180deg,#2a64cc 0%,#3672d6 72%,#5a8de0 100%);color:#fff">
+<aside class="menu-lateral" style="flex:1 1 248px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:30px;padding:28px 20px;background:linear-gradient(180deg,#2a64cc 0%,#3672d6 72%,#5a8de0 100%);color:#fff">
 <div aria-hidden="true" style="position:absolute;left:-90px;bottom:-60px;width:380px;height:190px;background:radial-gradient(closest-side,#fff 0%,rgba(255,255,255,.7) 45%,rgba(255,255,255,0) 100%);opacity:.35"></div>
 <a href="tableau-de-bord.html" style="position:relative;display:flex;align-items:center;gap:10px;padding:0 6px;color:#fff;font-weight:700;font-size:19px;letter-spacing:-.01em">
 <span style="display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:#fff">
@@ -36,7 +78,7 @@ button{font-family:inherit}
 <div style="display:flex;flex-direction:column;gap:6px">
 <div style="padding:0 18px 4px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#e3edff">Préparer</div>
 <a href="mes-cv.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500">Mes CV</a>
-<a href="analyser-offre.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500">Analyser une offre</a>
+<a href="analyser-cv.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500">Analyser un CV</a>
 <a href="mes-lettres.html" aria-current="page" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;background:#fff;color:#0f2a5c;font-size:15.5px;font-weight:700;box-shadow:0 6px 18px rgba(15,42,92,.18)">Mes lettres</a>
 </div>
 </nav>
@@ -51,76 +93,132 @@ button{font-family:inherit}
 </aside>
 
 <!-- ===== Page : Mes lettres ===== -->
-<main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:40px 44px 56px;display:flex;flex-direction:column;gap:28px;background:radial-gradient(520px 220px at 94% -4%,#fff 0%,rgba(255,255,255,0) 100%),linear-gradient(180deg,#d6e6fb 0%,#f1f6fd 300px)">
+<main class="page" style="gap:28px" aria-busy="true">
 
 <div style="display:flex;flex-direction:column;gap:10px">
 <h1 style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:56px;line-height:1;letter-spacing:-.015em">Mes lettres</h1>
-<p style="margin:0;max-width:620px;font-size:17px;color:#4a5f86">Une lettre de motivation par offre, écrite à partir de votre CV.</p>
+<p style="margin:0;max-width:620px;font-size:17px;color:#4a5f86">Une lettre de motivation par candidature, écrite à partir de votre CV.</p>
 </div>
 
-<div style="display:flex;flex-wrap:wrap;align-items:stretch;gap:20px">
-
-<article style="flex:1 1 280px;min-width:0;max-width:460px;box-sizing:border-box;padding:24px;background:#fff;border-radius:28px;border:2px solid #9dbbea;box-shadow:0 14px 40px rgba(15,42,92,.10);display:flex;flex-direction:column;gap:14px">
-<div>
-<h2 style="margin:0;font-size:20px;font-weight:700;line-height:1.25">Data engineer</h2>
-<div style="font-size:14px;color:#4a5f86">Nova Logistique · modifiée le 19 nov. 2026</div>
-</div>
-<p style="margin:0;font-size:14.5px;line-height:1.55;color:#35476b">« Nova Logistique prépare la migration de son entrepôt de données vers Snowflake et veut donner à ses équipes métier des tableaux de bord fiables… »</p>
-<div style="display:flex;flex-wrap:wrap;gap:8px">
-<span style="padding:4px 12px;border-radius:999px;background:#e3edfc;font-size:12.5px;font-weight:600">284 mots</span>
-<span style="padding:4px 12px;border-radius:999px;background:#d9f2e8;color:#14573f;font-size:12.5px;font-weight:700">4 vérifications sur 4</span>
-<span style="padding:4px 12px;border-radius:999px;background:#ffe9bf;color:#8a5a00;font-size:12.5px;font-weight:700">Mots de l'offre : 5 sur 6</span>
-</div>
-<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:16px;border-top:1px solid #e3edfc">
-<a href="documents.html" style="display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;background:#2a64cc;color:#fff;font-size:14px;font-weight:700">Ouvrir</a>
-<button type="button" style="min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:14px;font-weight:600;cursor:pointer">Télécharger en PDF</button>
-</div>
-</article>
-
-<article style="flex:1 1 280px;min-width:0;max-width:460px;box-sizing:border-box;padding:24px;background:#fff;border-radius:28px;border:2px solid #e3edfc;box-shadow:0 10px 30px rgba(15,42,92,.06);display:flex;flex-direction:column;gap:14px">
-<div>
-<h2 style="margin:0;font-size:20px;font-weight:700;line-height:1.25">Développeur Java</h2>
-<div style="font-size:14px;color:#4a5f86">Nordlys · modifiée le 12 nov. 2026</div>
-</div>
-<p style="margin:0;font-size:14.5px;line-height:1.55;color:#35476b">« Votre alternance de développeur Java à Puteaux rejoint mon projet : approfondir Spring Boot tout en poursuivant mon M1 MIAGE… »</p>
-<div style="display:flex;flex-wrap:wrap;gap:8px">
-<span style="padding:4px 12px;border-radius:999px;background:#e3edfc;font-size:12.5px;font-weight:600">301 mots</span>
-<span style="padding:4px 12px;border-radius:999px;background:#d9f2e8;color:#14573f;font-size:12.5px;font-weight:700">4 vérifications sur 4</span>
-</div>
-<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:16px;border-top:1px solid #e3edfc">
-<a href="documents.html" style="display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;background:#2a64cc;color:#fff;font-size:14px;font-weight:700">Ouvrir</a>
-<button type="button" style="min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:14px;font-weight:600;cursor:pointer">Télécharger en PDF</button>
-</div>
-</article>
-
-<article style="flex:1 1 280px;min-width:0;max-width:460px;box-sizing:border-box;padding:24px;background:#fff;border-radius:28px;border:2px solid #e3edfc;box-shadow:0 10px 30px rgba(15,42,92,.06);display:flex;flex-direction:column;gap:14px">
-<div>
-<h2 style="margin:0;font-size:20px;font-weight:700;line-height:1.25">Data analyst</h2>
-<div style="font-size:14px;color:#4a5f86">Atelier Vega · modifiée le 5 nov. 2026</div>
-</div>
-<p style="margin:0;font-size:14.5px;line-height:1.55;color:#35476b">« Atelier Vega cherche un data analyst capable de transformer des données de vente en indicateurs clairs pour ses équipes… »</p>
-<div style="display:flex;flex-wrap:wrap;gap:8px">
-<span style="padding:4px 12px;border-radius:999px;background:#e3edfc;font-size:12.5px;font-weight:600">266 mots</span>
-<span style="padding:4px 12px;border-radius:999px;background:#ffe9bf;color:#8a5a00;font-size:12.5px;font-weight:700">À relire : mots de l'offre 4 sur 6</span>
-</div>
-<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:16px;border-top:1px solid #e3edfc">
-<a href="documents.html" style="display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;background:#2a64cc;color:#fff;font-size:14px;font-weight:700">Ouvrir</a>
-<button type="button" style="min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:14px;font-weight:600;cursor:pointer">Télécharger en PDF</button>
-</div>
-</article>
-
-<div style="flex:1 1 280px;min-width:0;max-width:460px;min-height:300px;box-sizing:border-box;padding:24px;border-radius:28px;border:2px dashed #9dbbea;background:rgba(255,255,255,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center">
-<span aria-hidden="true" style="display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:#dfeafb">
-<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#1d4fa8" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-</span>
-<h2 style="margin:0;font-size:19px;font-weight:700">Écrire une nouvelle lettre</h2>
-<p style="margin:0;max-width:240px;font-size:14.5px;line-height:1.5;color:#4a5f86">La lettre se prépare à partir d'une offre analysée.</p>
-<a href="analyser-offre.html" style="display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 24px;border-radius:999px;background:#ffc933;color:#0f2a5c;font-size:15px;font-weight:700">Analyser une offre</a>
-</div>
-
-</div>
-<div style="font-size:12.5px;color:#4a5f86">Données d'exemple</div>
+<p class="erreur" role="alert" data-erreur hidden></p>
+<div class="lettres" data-lettres></div>
 </main>
+
+<script type="module">
+import { appelerApi } from "/api.js";
+import { messageErreur } from "/candidatures-outils.js";
+
+// Liste des lettres (GET /api/v1/lettres), la dernière modifiée en premier.
+const zone = document.querySelector("[data-lettres]");
+const JOUR = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+
+function creer(balise, classe, texte) {
+	const element = document.createElement(balise);
+	if (classe) element.className = classe;
+	if (texte !== undefined) element.textContent = texte;
+	return element;
+}
+
+function lien(texte, href, classe) {
+	const a = creer("a", classe, texte);
+	a.href = href;
+	return a;
+}
+
+// Même repère que l'éditeur : une page lue en une minute, entre 250 et 350 mots.
+function longueur(mots) {
+	if (mots > 350) return creer("span", "badge a-revoir", "À raccourcir");
+	if (mots < 250) return creer("span", "badge a-revoir", "Un peu courte");
+	return creer("span", "badge bonne", "Bonne longueur");
+}
+
+function carte(lettre, premiere) {
+	const id = encodeURIComponent(lettre.candidatureId);
+	const article = creer("article", premiere ? "lettre recente" : "lettre");
+	const tete = creer("div");
+	tete.append(creer("h2", "", lettre.intitule),
+		creer("div", "sous-titre", `${lettre.entreprise} · modifiée le ${JOUR.format(new Date(lettre.dateModification))}`));
+	const miniature = lien("", `lettre.html?candidature=${id}`, "miniature");
+	miniature.setAttribute("aria-label", `Ouvrir la lettre pour ${lettre.entreprise}`);
+	const page = creer("div", "miniature-page");
+	page.dataset.apercu = lettre.candidatureId;
+	page.setAttribute("aria-hidden", "true");
+	miniature.append(page);
+	article.append(tete, miniature);
+	const badges = creer("div", "badges");
+	badges.append(creer("span", "badge", `${lettre.mots} mots`), longueur(lettre.mots));
+	const actions = creer("div", "actions");
+	actions.append(lien("Ouvrir", `lettre.html?candidature=${id}`, "bouton-plein"),
+		lien("Télécharger en PDF", `/api/v1/candidatures/${id}/lettre/pdf`, "bouton-contour"));
+	article.append(badges, actions);
+	return article;
+}
+
+function nouvelle() {
+	const bloc = creer("div", "nouvelle");
+	const plus = creer("span", "plus");
+	plus.setAttribute("aria-hidden", "true");
+	plus.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#1d4fa8" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+	bloc.append(plus, creer("h2", "", "Écrire une nouvelle lettre"),
+		creer("p", "", "Une lettre appartient à une candidature : ouvrez son dossier, puis « Rédiger ma lettre »."),
+		lien("Mes candidatures", "mes-candidatures.html", "bouton-jaune"));
+	return bloc;
+}
+
+// Chaque vignette affiche la feuille du PDF (GET …/lettre/apercu), isolée dans un shadow DOM :
+// ses styles ne touchent pas la page, et ceux de la page ne la touchent pas.
+async function remplirApercu(page) {
+	const reponse = await appelerApi("GET", `/api/v1/candidatures/${encodeURIComponent(page.dataset.apercu)}/lettre/apercu`);
+	if (!reponse.ok) return; // la vignette reste une feuille blanche ; « Ouvrir » et le PDF restent disponibles
+	const doc = new DOMParser().parseFromString(await reponse.text(), "text/html");
+	page.attachShadow({ mode: "open" }).append(...doc.querySelectorAll("style"), ...doc.querySelectorAll("article"));
+}
+
+function ajusterMiniatures() {
+	zone.querySelectorAll(".miniature").forEach(cadre => {
+		cadre.querySelector(".miniature-page").style.transform = `scale(${cadre.clientWidth / 794})`;
+	});
+}
+if ("ResizeObserver" in window) new ResizeObserver(ajusterMiniatures).observe(zone);
+else window.addEventListener("resize", ajusterMiniatures);
+
+// Aucune lettre : le parcours, de l'analyse au PDF. La rédaction par l'IA part toujours d'une analyse.
+function aucuneLettre() {
+	const bloc = creer("section", "vide");
+	bloc.setAttribute("aria-labelledby", "titre-vide");
+	bloc.innerHTML = `<div class="vide-intro"><h2 id="titre-vide">Aucune lettre pour l'instant</h2>
+<p>Une lettre appartient à une candidature. Voici comment en obtenir une.</p></div>
+<ol class="etapes">
+<li><span class="numero" aria-hidden="true">1</span><strong>Analysez votre CV face à l'offre</strong><p>La lettre s'appuie sur le rapport : ce que votre CV prouve et ce que l'offre demande.</p></li>
+<li><span class="numero" aria-hidden="true">2</span><strong>Ouvrez la candidature</strong><p>Dans son dossier, cliquez sur « Rédiger ma lettre ».</p></li>
+<li><span class="numero" aria-hidden="true">3</span><strong>Relisez et téléchargez</strong><p>L'IA rédige les cinq parties. Modifiez-les, régénérez-en une, choisissez la mise en forme, puis le PDF.</p></li>
+</ol>`;
+	const boutons = creer("div", "vide-boutons");
+	boutons.append(lien("Mes candidatures", "mes-candidatures.html", "bouton-jaune"), lien("Analyser un CV", "analyser-cv.html", "bouton-contour"));
+	bloc.append(boutons);
+	return bloc;
+}
+
+async function demarrer() {
+	try {
+		const reponse = await appelerApi("GET", "/api/v1/lettres");
+		if (reponse.status === 401) return;
+		if (!reponse.ok) throw new Error(await messageErreur(reponse, "Impossible de charger vos lettres pour le moment."));
+		const lettres = await reponse.json();
+		zone.replaceChildren(...(lettres.length ? [...lettres.map((lettre, i) => carte(lettre, i === 0)), nouvelle()] : [aucuneLettre()]));
+		ajusterMiniatures();
+		zone.querySelectorAll("[data-apercu]").forEach(page => remplirApercu(page).catch(() => {}));
+	} catch (probleme) {
+		const erreur = document.querySelector("[data-erreur]");
+		erreur.textContent = probleme instanceof TypeError
+			? "Le serveur ne répond pas. Vérifiez que l'application est lancée." : probleme.message;
+		erreur.hidden = false;
+	} finally {
+		document.querySelector("main").removeAttribute("aria-busy");
+	}
+}
+demarrer();
+</script>
 
 </div>
 </body>

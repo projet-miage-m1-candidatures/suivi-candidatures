@@ -1,0 +1,36 @@
+/*
+ * Feuille A4 de la lettre de motivation : l'éditeur l'affiche et on écrit dessus ;
+ * le PDF (étape suivante) reprendra la même feuille.
+ * Variables : --l-police, --l-titres (nom, filet), --l-texte ; mêmes polices et couleurs que le CV.
+ * Classes : taille-petite / taille-grande, interligne-serre / interligne-aere.
+ */
+.lettre-feuille {
+	--l-police: 'Source Serif 4', Georgia, serif;
+	--l-titres: #1d4fa8;
+	--l-texte: #1b1f24;
+	box-sizing: border-box;
+	width: 210mm;
+	min-height: 297mm;
+	padding: 20mm 22mm;
+	background: #fff;
+	color: var(--l-texte);
+	font-family: var(--l-police);
+	font-size: 11pt;
+	line-height: 1.45;
+	overflow-wrap: anywhere;
+}
+.lettre-feuille.taille-petite { font-size: 10pt; }
+.lettre-feuille.taille-grande { font-size: 12pt; }
+.lettre-feuille.interligne-serre { line-height: 1.3; }
+.lettre-feuille.interligne-aere { line-height: 1.6; }
+
+.lettre-feuille p { margin: 0; }
+.l-entete { padding-bottom: 1.1em; border-bottom: 2px solid var(--l-titres); }
+.l-nom { font-size: 1.9em; line-height: 1.1; font-weight: 700; color: var(--l-titres); }
+.l-coordonnees { margin-top: .3em !important; font-size: .85em; line-height: 1.5; opacity: .8; }
+.l-destinataire { width: 50%; margin: 1.8em 0 0 auto !important; text-align: right; }
+.l-date { margin-top: 1.4em !important; text-align: right; }
+.l-objet { margin-top: 1.8em !important; font-weight: 700; }
+.l-appel { margin-top: 1.4em !important; }
+.l-partie { margin-top: .9em !important; white-space: pre-wrap; }
+.l-signature { width: 50%; margin: 1.6em 0 0 auto !important; text-align: right; font-weight: 700; }

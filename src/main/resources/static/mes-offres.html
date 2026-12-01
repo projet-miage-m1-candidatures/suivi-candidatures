@@ -60,7 +60,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #0f2a5c;outline-offset:3p
 <div style="display:flex;flex-direction:column;gap:6px">
 <div style="padding:0 18px 4px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#e3edff">Préparer</div>
 <a href="mes-cv.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500">Mes CV</a>
-<a href="analyser-offre.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500">Analyser une offre</a>
+<a href="analyser-cv.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500">Analyser un CV</a>
 <a href="mes-lettres.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500">Mes lettres</a>
 </div>
 </nav>
@@ -110,6 +110,8 @@ var messageEl = document.getElementById('message');
 var listeEl = document.getElementById('liste');
 var videEl = document.getElementById('vide');
 var compteurEl = document.getElementById('compteur');
+// offreId -> id de la candidature déjà créée pour cette offre
+var candidatures = new Map();
 
 // Crée un élément avec du texte. textContent (et non innerHTML) : le texte d'une offre ne peut pas injecter de HTML.
 function element(balise, classe, texte) {
@@ -136,6 +138,44 @@ function mettreAJour() {
   videEl.hidden = n !== 0;
   compteurEl.hidden = n === 0;
   compteurEl.textContent = n + ' offre' + (n > 1 ? 's gardées' : ' gardée');
+}
+
+function lienCandidature(id) {
+  var lien = element('a', 'mo-bouton mo-secondaire', 'Ouvrir ma candidature →');
+  lien.href = 'candidature.html?id=' + encodeURIComponent(id);
+  return lien;
+}
+
+// « Préparer ma candidature » crée la candidature (POST /api/v1/candidatures) puis ouvre son dossier
+function boutonCandidature(offre) {
+  var bouton = element('button', 'mo-bouton mo-secondaire', 'Préparer ma candidature →');
+  bouton.type = 'button';
+  bouton.addEventListener('click', async function () {
+    bouton.disabled = true;
+    bouton.textContent = 'Création…';
+    try {
+      var reponse = await appelerApi('POST', '/api/v1/candidatures', {
+        offreId: offre.id,
+        intitule: offre.titre,
+        entreprise: (offre.entreprise || '').trim() || 'Entreprise non précisée',
+        lieu: offre.lieu || null,
+        urlOffre: null,
+        descriptionOffre: offre.description ? offre.description.slice(0, 10000) : null
+      });
+      if (reponse.status === 401) return;
+      if (!reponse.ok) {
+        var probleme = await reponse.json().catch(function () { return null; });
+        throw new Error((probleme && probleme.detail) || "La candidature n'a pas pu être créée.");
+      }
+      var creee = await reponse.json();
+      window.location.assign('candidature.html?id=' + encodeURIComponent(creee.id));
+    } catch (e) {
+      bouton.disabled = false;
+      bouton.textContent = 'Préparer ma candidature →';
+      afficherMessage(e.message || "La candidature n'a pas pu être créée. Réessayez dans un instant.");
+    }
+  });
+  return bouton;
 }
 
 function carte(offre, i) {
@@ -178,7 +218,7 @@ function carte(offre, i) {
   var voir = element('a', 'mo-bouton mo-principal', "Voir l'offre");
   voir.href = 'offre.html?id=' + encodeURIComponent(offre.id);
   var analyser = element('a', 'mo-bouton mo-secondaire', 'Analyser avec mon CV');
-  analyser.href = 'analyser-offre.html?offre=' + encodeURIComponent(offre.id);
+  analyser.href = 'analyser-cv.html?offre=' + encodeURIComponent(offre.id);
 
   // « Retirer » supprime le tri (DELETE /api/v1/offres/{id}/tri) : l'offre pourra de nouveau apparaître dans la recherche
   var retirer = element('button', 'mo-bouton mo-retirer', 'Retirer');
@@ -202,10 +242,20 @@ function carte(offre, i) {
     }
   });
 
-  actions.append(voir, analyser, retirer);
+  var candidature = candidatures.has(offre.id) ? lienCandidature(candidatures.get(offre.id)) : boutonCandidature(offre);
+  actions.append(voir, analyser, candidature, retirer);
   corps.append(actions);
   li.append(corps);
   return li;
+}
+
+// Si la liste des candidatures ne se charge pas, on propose quand même « Préparer ma candidature »
+async function chargerCandidatures() {
+  try {
+    var reponse = await appelerApi('GET', '/api/v1/candidatures');
+    if (!reponse.ok) return;
+    (await reponse.json()).forEach(function (c) { if (c.offreId != null) candidatures.set(c.offreId, c.id); });
+  } catch (e) { /* liste indisponible */ }
 }
 
 async function charger() {
@@ -214,6 +264,7 @@ async function charger() {
     if (reponse.status === 401) return; // appelerApi renvoie vers la page de connexion
     if (!reponse.ok) throw new Error();
     var offres = await reponse.json();
+    await chargerCandidatures();
     offres.forEach(function (offre, i) { listeEl.append(carte(offre, i)); });
     afficherMessage('');
     mettreAJour();

@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ma candidature · Suivi Candidatures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/commun.css">
+<link rel="stylesheet" href="/analyse.css">
+<style>
+/* Dossier d'une candidature : en-tête (statut, étapes), l'offre à gauche, documents / envoi / suivi à droite. */
+.fil{display:flex;flex-wrap:wrap;gap:8px;font-size:14px;color:#4a5f86}
+.fil a{font-weight:600}
+.dossier{display:flex;flex-direction:column;gap:24px}
+.grille{display:grid;grid-template-columns:minmax(0,1fr) var(--colonne-outils);gap:24px;align-items:start}
+@media (max-width:1150px){.grille{grid-template-columns:minmax(0,1fr)}}
+.colonne{display:flex;flex-direction:column;gap:24px;min-width:0}
+.carte h2.petit{font-family:'Instrument Sans',system-ui,sans-serif;font-size:21px;font-weight:700;line-height:1.2}
+.carte-tete{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px}
+.surtitre{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#4a5f86}
+.bouton.petit{min-height:40px;padding:0 16px;font-size:14px}
+
+/* En-tête */
+.entete{gap:20px}
+.entete-haut{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:18px}
+.identite{display:flex;gap:18px;min-width:0}
+.logo{flex:0 0 64px;height:64px;border-radius:18px;display:flex;align-items:center;justify-content:center;background:#0f2a5c;color:#ffc933;font-family:'Instrument Serif',Georgia,serif;font-size:30px}
+.entete h1{margin:4px 0 6px;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:48px;line-height:1;letter-spacing:-.015em;overflow-wrap:anywhere}
+@media (max-width:700px){.entete h1{font-size:38px}.logo{display:none}}
+.meta{margin:0;font-size:15.5px;color:#4a5f86;overflow-wrap:anywhere}
+.meta b{color:#0f2a5c}
+.meta .lien{font-size:15.5px;font-weight:600}
+.actions-tete{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.statut-zone{position:relative;color:var(--texte)}
+.statut-zone::before{content:"";position:absolute;left:16px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--point);pointer-events:none}
+.statut{appearance:none;min-height:44px;padding:0 40px 0 34px;border-radius:999px;border:0;background:var(--fond) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230f2a5c' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;color:inherit;font-size:14.5px;font-weight:700;cursor:pointer}
+.statut:disabled{padding-right:20px;background-image:none;cursor:default;opacity:1}
+.date-entretien{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px;border-radius:16px;background:#ddf3ea;font-size:14.5px;font-weight:600}
+.date-entretien span{font-weight:400;color:#4a5f86}
+/* « Refusée » est définitif : on le confirme sous le statut, pas avec une boîte du navigateur. */
+.confirmer-refus{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 16px;border-radius:16px;background:#fdecee;color:#8f1f2e;font-size:14.5px}
+.confirmer-refus p{margin:0}
+.confirmer-refus .bouton{border-color:#a02738;background:#a02738;color:#fff}
+.date-entretien input{min-height:40px;padding:0 12px;border-radius:12px;border:1.5px solid #bcd3f5;font-size:14.5px}
+
+/* Étapes */
+.etapes{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding:14px 18px;border-radius:20px;background:#f1f6fd}
+.etapes ol{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;padding:0;list-style:none}
+.etape{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px 0 6px;border-radius:999px;border:1.5px solid #d6e2f3;background:#fff;font-size:14px;font-weight:600;color:#4a5f86}
+.etape i{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#e8eef8;font-style:normal;font-size:12.5px;font-weight:700}
+.etape.faite{border-color:transparent;background:#d9f2e8;color:#14573f}
+.etape.faite i{background:#2f9e6b;color:#fff}
+.etapes .trait{width:18px;height:2px;background:#d6e2f3}
+.prochaine{margin:0;font-size:14.5px;color:#33476b}
+
+/* L'offre */
+.description{margin:0;font-size:15.5px;line-height:1.6;color:#33476b;white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.tuile{padding:12px 14px;border-radius:16px;background:#f1f6fd}
+.tuile span{display:block;font-size:12.5px;font-weight:600;color:#4a5f86}
+.tuile b{font-size:15px;overflow-wrap:break-word}
+
+/* Préparer mon entretien */
+.entretien{scroll-margin-top:24px;border:1.5px solid #bfe6d4;background:#f3fbf7}
+.entretien h2.petit{color:#14573f}
+.entretien-date{font-size:14.5px;font-weight:600;color:#14573f}
+.entretien-intro,.entretien-etat{margin:0;font-size:14.5px;color:#33476b}
+.entretien-avertissement{margin:0;padding:10px 14px;border-radius:14px;background:#fff4d6;color:#6b4a00;font-size:13.5px}
+.entretien-fiche{font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+.entretien-source{margin:0;font-size:12.5px;color:#4a5f86}
+
+/* Documents */
+.doc{display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:22px;border:1.5px solid #e3edfc}
+.doc-haut{display:flex;gap:14px;align-items:flex-start}
+.doc-texte{flex:1;min-width:0}
+.doc-texte b{display:block;font-size:16px}
+.doc-texte small{font-size:13.5px;color:#4a5f86}
+.boutons{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.anneau{flex:0 0 62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;background:conic-gradient(var(--couleur) calc(var(--v) * 1%),#e8eef8 0)}
+.anneau::after{content:"";position:absolute;inset:6px;border-radius:50%;background:#fff}
+.anneau b{position:relative;z-index:1;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:26px}
+.progres{margin:0;padding:10px 14px;border-radius:14px;background:#f1f6fd;color:#33476b;font-size:14px}
+.alerte{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:0;padding:12px 14px;border-radius:14px;background:#fdf0d5;color:#5a3d00;font-size:14px}
+.bouton.sombre{border-color:#2a64cc;background:#2a64cc;color:#fff}
+.bouton.sombre:hover{border-color:#1f56b8;background:#1f56b8;color:#fff}
+/* Action faite par l'IA : le jaune des boutons principaux du site */
+.bouton.ia{border-color:#ffc933;background:#ffc933;color:#0f2a5c;font-weight:700}
+.bouton.ia:hover{border-color:#f5b800;background:#f5b800}
+/* L'archive : le CV et la lettre en un seul fichier, à joindre à l'envoi */
+.archive{width:100%}
+.archive:hover{color:#fff}
+.lettre{border:1.5px dashed #e8c766;background:#fffbef}
+
+/* Ce que l'offre demande */
+/* Deux colonnes : la liste des exigences tient en moitié moins de hauteur */
+.exigences{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;margin:0;padding:0;list-style:none;border-top:1px solid #eef3fb}
+@media (max-width:700px){.exigences{grid-template-columns:minmax(0,1fr)}}
+.exigences li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-bottom:1px solid #eef3fb}
+.exigences li>div{min-width:0}
+.exigences li>.pastille{flex:none;white-space:nowrap}
+.exigences strong{font-size:15.5px}
+.exigences small{display:block;font-size:13px;color:#4a5f86}
+.exigences .pastille::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.vide{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:20px;border-radius:20px;border:1.5px dashed #bcd3f5;background:#f8fbff;font-size:15px;color:#33476b}
+.lettre .surtitre{color:#8a5a00}
+
+/* Envoi */
+/* Le même jaune que « Améliorer avec l'IA » (Mon CV) */
+.envoi{background:linear-gradient(160deg,#fffaf0 0%,#fff3d1 100%);border:1.5px solid #f3dfa0}
+.envoi p{margin:0;font-size:15px;color:#4a5f86;line-height:1.5}
+.envoi>.lien{align-self:flex-start}
+.envoyee-bloc{display:flex;gap:12px;align-items:center;padding:14px;border-radius:16px;background:#fff}
+.envoyee-bloc i{flex:0 0 28px;height:28px;border-radius:50%;background:#2f9e6b;color:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700}
+.envoyee-bloc b{color:#0f2a5c}
+
+/* Historique : frise verticale, de la plus ancienne étape à la plus récente */
+.frise{list-style:none;margin:0;padding:0}
+.frise li{position:relative;display:grid;gap:2px;padding:0 0 18px 26px}
+.frise li:last-child{padding-bottom:0}
+.frise li::before{content:"";position:absolute;left:5px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--point,#2a64cc)}
+.frise li:not(:last-child)::after{content:"";position:absolute;left:9px;top:20px;bottom:2px;width:2px;background:#e3edfc}
+.frise li.a-venir::before{background:#fff;box-shadow:inset 0 0 0 2px var(--point,#2a64cc)}
+.frise time{font-size:12.5px;font-weight:600;color:#4a5f86}
+.frise b{font-size:15px}
+.frise small{font-size:13.5px;color:#4a5f86;overflow-wrap:anywhere}
+
+</style>
+<script type="module" src="/authentification.js"></script>
+</head>
+<body>
+
+<div style="width:100%;min-height:100vh;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:stretch;background:#f1f6fd;line-height:1.5">
+
+<aside class="menu-lateral" style="flex:1 1 248px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:30px;padding:28px 20px;background:linear-gradient(180deg,#2a64cc 0%,#3672d6 72%,#5a8de0 100%);color:#fff">
+<div aria-hidden="true" style="position:absolute;left:-90px;bottom:-60px;width:380px;height:190px;background:radial-gradient(closest-side,#fff 0%,rgba(255,255,255,.7) 45%,rgba(255,255,255,0) 100%);opacity:.35"></div>
+<a href="tableau-de-bord.html" style="position:relative;display:flex;align-items:center;gap:10px;padding:0 6px;color:#fff;font-weight:700;font-size:19px;letter-spacing:-.01em;text-decoration:none">
+<span style="display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:#fff">
+<svg aria-hidden="true" viewBox="0 0 120 70" style="width:22px"><path d="M2 38 L118 2 L82 68 L60 46 Z" fill="#2a64cc"/><path d="M2 38 L60 46 L118 2 Z" fill="#6f9ae6"/></svg>
+</span>
+<span>Suivi Candidatures</span>
+</a>
+<nav aria-label="Menu principal" style="position:relative;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="padding:0 18px 4px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#e3edff">Recherche</div>
+<a href="offres.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500;text-decoration:none">Offres</a>
+<a href="mes-candidatures.html" aria-current="page" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;background:#fff;color:#0f2a5c;font-size:15.5px;font-weight:700;box-shadow:0 6px 18px rgba(15,42,92,.18);text-decoration:none">Mes candidatures</a>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="padding:0 18px 4px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#e3edff">Préparer</div>
+<a href="mes-cv.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500;text-decoration:none">Mes CV</a>
+<a href="analyser-cv.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500;text-decoration:none">Analyser un CV</a>
+<a href="mes-lettres.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500;text-decoration:none">Mes lettres</a>
+</div>
+</nav>
+<div data-compte-candidat style="margin-top:auto;position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;background:#fff;color:#0f2a5c">
+<span data-initiales-candidat aria-hidden="true" style="display:flex;align-items:center;justify-content:center;flex:0 0 38px;height:38px;border-radius:50%;background:#ffc933;font-size:14px;font-weight:700"></span>
+<div style="min-width:0">
+<div data-nom-candidat style="font-size:14.5px;font-weight:700;line-height:1.25;overflow-wrap:anywhere"></div>
+<button type="button" data-deconnexion style="padding:0;border:0;background:transparent;font-family:inherit;font-size:12.5px;font-weight:600;color:#1d4fa8;text-decoration:underline;text-underline-offset:2px;cursor:pointer">Se déconnecter</button>
+<p data-erreur-auth role="alert" hidden style="margin:4px 0 0;color:#a02738;font-size:12.5px"></p>
+</div>
+</div>
+</aside>
+
+<main class="page" aria-busy="true">
+
+<nav class="fil" aria-label="Fil d'Ariane"><a href="mes-candidatures.html">Mes candidatures</a><span aria-hidden="true">›</span><span data-fil>Candidature</span></nav>
+
+<p class="erreur" role="alert" data-erreur-page hidden></p>
+
+<div class="dossier" data-dossier hidden>
+
+<!-- En-tête : identité, statut, étapes -->
+<section class="carte entete">
+<div class="entete-haut">
+<div class="identite">
+<div class="logo" aria-hidden="true" data-logo></div>
+<div style="min-width:0">
+<div class="surtitre" data-numero></div>
+<h1 data-intitule></h1>
+<p class="meta" data-meta></p>
+</div>
+</div>
+<div class="actions-tete">
+<label class="statut-zone" data-statut-zone>
+<select class="statut" aria-label="Statut de la candidature" data-statut></select>
+</label>
+</div>
+</div>
+<form class="date-entretien" data-form-entretien hidden>
+<label for="date-entretien">Date de l'entretien <span>(facultative)</span></label>
+<input type="date" id="date-entretien" data-date-entretien>
+<button type="submit" class="bouton bouton-bleu petit">Valider</button>
+<button type="button" class="lien" data-annuler-entretien>Annuler</button>
+</form>
+<div class="confirmer-refus" role="group" aria-label="Confirmer le refus" data-confirmer-refus hidden>
+<p><strong>Marquer cette candidature comme refusée ?</strong> Ce statut est définitif.</p>
+<button type="button" class="bouton petit" data-oui-refus>Oui, refusée</button>
+<button type="button" class="lien" data-annuler-refus>Annuler</button>
+</div>
+<p class="erreur" role="alert" data-erreur-statut hidden></p>
+<div class="etapes">
+<ol data-etapes></ol>
+<p class="prochaine" data-prochaine></p>
+</div>
+</section>
+
+<div class="grille">
+
+<!-- Colonne gauche : l'offre -->
+<div class="colonne">
+<section class="carte entretien" id="entretien" data-entretien hidden></section>
+<section class="carte">
+<div class="carte-tete"><h2 class="petit">L'offre</h2><button type="button" class="lien" data-ouvrir-offre>Lire l'annonce complète</button></div>
+<p class="description" data-description></p>
+<div class="tuiles" data-tuiles></div>
+</section>
+<section class="carte" data-exigences></section>
+</div>
+
+<!-- Colonne droite : documents, envoi, suivi -->
+<div class="colonne">
+<section class="carte">
+<div><h2 class="petit">Mes documents</h2><p class="carte-sous-titre" data-documents-sous-titre></p></div>
+<div class="doc" data-doc-cv></div>
+<div class="doc" data-doc-lettre></div>
+<a class="bouton sombre archive" data-archive hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg>Télécharger l'archive ZIP</a>
+</section>
+
+<section class="carte envoi" data-envoi></section>
+
+<section class="carte">
+<h2 class="petit">Historique</h2>
+<ol class="frise" data-historique></ol>
+</section>
+</div>
+
+</div>
+</div>
+</main>
+</div>
+
+
+<script type="module">
+import { appelerApi } from "/api.js";
+import { ouvrirOffre as ouvrirFenetreOffre } from "/fenetre-offre.js";
+import { afficherMarkdown, apiCandidatures, formaterDate, lienSur, lireDate, messageErreur, statuts } from "/candidatures-outils.js";
+
+// Page « Dossier de candidature » : candidature.html?id=ID.
+const $ = selecteur => document.querySelector(selecteur);
+const NOMS_SOURCES = { LA_BONNE_ALTERNANCE: "La bonne alternance", LIEN: "Importée par lien", FRANCE_TRAVAIL: "France Travail" };
+const id = new URLSearchParams(location.search).get("id");
+let candidature;
+let offre = null; // détail de l'offre d'origine (contrat, date de publication, source), s'il y en a une
+let analyses = []; // analyses de cette candidature, de la plus récente à la plus ancienne
+let rapport = null; // rapport complet de la plus récente
+let cvAnalyse = null; // CV de la plus récente (null s'il a été supprimé)
+let lettre = null; // lettre de motivation (null tant qu'elle n'est pas rédigée)
+const entretien = { fiche: null, chargee: false, enCours: false, erreur: "" }; // fiche de préparation IA (statut Entretien)
+const NIVEAUX = {
+	PRET: { libelle: "Prêt à envoyer", classe: "pret", couleur: "#2f9e6b" },
+	A_RENFORCER: { libelle: "À renforcer", classe: "renforcer", couleur: "#e0a526" },
+	A_RETRAVAILLER: { libelle: "À retravailler", classe: "retravailler", couleur: "#c0394b" },
+};
+const STATUTS_EXIGENCE = {
+	PROUVEE: { libelle: "Prouvée", classe: "pret" },
+	PARTIELLE: { libelle: "Seulement listée", classe: "renforcer" },
+	MANQUANTE: { libelle: "Absente du CV", classe: "discrete" },
+};
+const normaliser = texte => (texte ?? "").trim().toLowerCase();
+
+function creer(balise, classe, texte) {
+	const element = document.createElement(balise);
+	if (classe) element.className = classe;
+	if (texte !== undefined) element.textContent = texte;
+	return element;
+}
+
+function erreurPage(texte) {
+	$("[data-erreur-page]").textContent = texte;
+	$("[data-erreur-page]").hidden = false;
+	$("[data-dossier]").hidden = true;
+	$("main").removeAttribute("aria-busy");
+}
+
+function initiales(nom) {
+	const mots = nom.replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s+/).filter(Boolean);
+	return (mots.length > 1 ? mots[0][0] + mots[1][0] : (mots[0] ?? "?").slice(0, 2)).toUpperCase();
+}
+
+// Un lien importé peut donner « OTHER » comme type de contrat : on ne l'affiche pas.
+const contrat = () => offre?.typeContrat && offre.typeContrat !== "OTHER" ? offre.typeContrat : null;
+// Une candidature ajoutée à la main peut n'avoir ni description ni lien : rien à ouvrir alors.
+const aUneAnnonce = () => Boolean(candidature.descriptionOffre?.trim() || lienSur(candidature.urlOffre));
+
+function afficherEntete() {
+	const c = candidature;
+	document.title = `${c.intitule} · Suivi Candidatures`;
+	$("[data-fil]").textContent = `${c.intitule} · ${c.entreprise}`;
+	$("[data-logo]").textContent = initiales(c.entreprise);
+	$("[data-numero]").textContent = `Candidature n° ${c.id}`;
+	$("[data-intitule]").textContent = c.intitule;
+
+	const meta = $("[data-meta]");
+	meta.replaceChildren(creer("b", "", c.entreprise));
+	for (const morceau of [c.lieu, contrat()]) if (morceau) meta.append(` · ${morceau}`);
+
+	// Le statut actuel, puis ceux vers lesquels on peut passer (machine à états du serveur)
+	const choix = $("[data-statut]");
+	choix.replaceChildren(...[c.statut, ...c.transitionsPossibles].map(code => {
+		const option = creer("option", "", code === "EN_ATTENTE" ? "Envoyée · en attente" : statuts[code].court);
+		option.value = code;
+		return option;
+	}));
+	choix.value = c.statut;
+	choix.disabled = c.transitionsPossibles.length === 0;
+	const style = statuts[c.statut];
+	$("[data-statut-zone]").style.cssText = `--fond:${style.fond};--texte:${style.texte};--point:${style.point}`;
+
+	const envoyee = c.statut !== "A_PREPARER";
+	const etapes = [
+		{ texte: analyses.length ? `CV analysé · ${analyses[0].score}/100` : "Mon CV", faite: analyses.length > 0 },
+		{ texte: "Lettre", faite: lettre?.mots > 0 },
+		{ texte: envoyee ? `Envoyée le ${formaterDate(c.dateCandidature)}` : "Envoi", faite: envoyee },
+	];
+	$("[data-etapes]").replaceChildren(...etapes.flatMap((etape, i) => {
+		const li = creer("li", `etape${etape.faite ? " faite" : ""}`);
+		li.append(creer("i", "", etape.faite ? "✓" : String(i + 1)), etape.texte);
+		return i ? [creer("li", "trait"), li] : [li];
+	}));
+	$("[data-etapes]").querySelectorAll(".trait").forEach(trait => trait.setAttribute("aria-hidden", "true"));
+
+	const prochaine = {
+		A_PREPARER: analyses.length
+			? ["Prochaine étape :", " renforcez votre CV si besoin, puis postulez."]
+			: ["Prochaine étape :", " analysez votre CV face à l'offre, puis postulez."],
+		EN_ATTENTE: ["Et maintenant :", ` en attente d'une réponse depuis le ${formaterDate(c.dateCandidature, "long")}.`],
+		ENTRETIEN: ["Et maintenant :", c.dateEntretien ? ` entretien le ${formaterDate(c.dateEntretien, "jour")}.` : " ajoutez la date de l'entretien."],
+		REFUSEE: ["Candidature close :", " elle reste consultable ici."],
+	}[c.statut];
+	$("[data-prochaine]").replaceChildren(creer("b", "", prochaine[0]), prochaine[1]);
+}
+
+function afficherOffre() {
+	const c = candidature;
+	$("[data-description]").textContent = c.descriptionOffre?.trim() || "Pas de description pour cette candidature.";
+	$("[data-ouvrir-offre]").hidden = !aUneAnnonce();
+	const tuiles = [
+		["Contrat", contrat()],
+		["Lieu", c.lieu],
+		["Publiée le", offre?.datePublication && formaterDate(offre.datePublication, "long")],
+		["Source", offre ? NOMS_SOURCES[offre.source] ?? offre.source : "Ajoutée à la main"],
+	].filter(([, valeur]) => valeur);
+	$("[data-tuiles]").replaceChildren(...tuiles.map(([libelle, valeur]) => {
+		const tuile = creer("div", "tuile");
+		tuile.append(creer("span", "", libelle), creer("b", "", valeur));
+		return tuile;
+	}));
+}
+
+// Analyser un CV face à l'offre de la candidature (préremplie quand elle vient de « Mes offres »).
+const adresseAnalyse = () => candidature.offreId ? `analyser-cv.html?offre=${encodeURIComponent(candidature.offreId)}` : "analyser-cv.html";
+
+function lien(texte, href, classe = "lien") {
+	const a = creer("a", classe, texte);
+	a.href = href;
+	return a;
+}
+
+// Télécharger est une action secondaire : un lien sous les boutons, pas un bouton de plus.
+function telechargement(texte, href) {
+	const a = lien(texte, href);
+	a.style.alignSelf = "flex-start";
+	return a;
+}
+
+function afficherDocuments() {
+	const c = candidature;
+	$("[data-documents-sous-titre]").textContent = `Ce que vous enverrez à ${c.entreprise}`;
+	const zone = $("[data-doc-cv]");
+	const texte = (titre, detail) => {
+		const bloc = creer("div", "doc-texte");
+		bloc.append(creer("div", "surtitre", "CV"), creer("b", "", titre), creer("small", "", detail));
+		return bloc;
+	};
+	const haut = creer("div", "doc-haut");
+	const boutons = creer("div", "boutons");
+
+	if (!analyses.length) {
+		haut.append(texte("Analysez votre CV face à l'offre", "Le rapport dit ce qui est prouvé et ce qui manque ; son score s'affichera ici."));
+		boutons.append(lien("Analyser mon CV", adresseAnalyse(), "bouton bouton-principal"));
+		zone.replaceChildren(haut, boutons);
+		return;
+	}
+
+	const derniere = analyses[0];
+	const premiere = analyses.at(-1);
+	const niveau = NIVEAUX[derniere.niveau];
+	const langue = cvAnalyse?.langue ? `${cvAnalyse.langue} · ` : "";
+	const anneau = creer("div", "anneau");
+	anneau.style.cssText = `--v:${derniere.score};--couleur:${niveau.couleur}`;
+	anneau.setAttribute("role", "img");
+	anneau.setAttribute("aria-label", `Score ${derniere.score} sur 100`);
+	anneau.append(creer("b", "", String(derniere.score)));
+	haut.append(texte(derniere.cvTitre, `${langue}analysé le ${formaterDate(derniere.dateCreation.slice(0, 10))}`), anneau);
+
+	const etat = creer("p", "progres");
+	etat.append(creer("span", `pastille ${niveau.classe}`, niveau.libelle));
+	if (analyses.length > 1 && premiere.score !== derniere.score) etat.append(` Score passé de ${premiere.score} à ${derniere.score}.`);
+	const elements = [haut, etat];
+
+	const rapportUrl = `rapport-analyse.html?id=${encodeURIComponent(derniere.id)}`;
+	// L'atelier modifie une copie du CV propre à cette candidature : le CV de base ne change pas.
+	const atelier = `atelier-cv.html?candidature=${encodeURIComponent(c.id)}`;
+	if (cvAnalyse) {
+		// CV retouché après l'analyse : le score affiché n'est plus à jour.
+		if (cvAnalyse.dateModification && new Date(cvAnalyse.dateModification) > new Date(derniere.dateCreation)) {
+			const alerte = creer("div", "alerte");
+			alerte.append(creer("span", "", "Vous avez modifié ce CV depuis l'analyse : relancez-la pour mettre le score à jour."),
+				lien("Relancer l'analyse", `${rapportUrl}&relancer=1`, "bouton petit"));
+			elements.push(alerte);
+		}
+		boutons.append(lien("✦ Adapter à l'offre avec l'IA", atelier, "bouton ia petit"),
+			lien("Voir le rapport", rapportUrl, "bouton petit"));
+		elements.push(boutons, telechargement("Télécharger le CV", `/api/v1/cv/${encodeURIComponent(cvAnalyse.id)}/pdf`));
+	} else {
+		elements.push(creer("p", "alerte", "Le CV analysé a été supprimé. Le rapport reste consultable."));
+		boutons.append(lien("Voir le rapport", rapportUrl, "bouton sombre petit"));
+		elements.push(boutons);
+	}
+	zone.replaceChildren(...elements);
+}
+
+// Lettre de motivation : une par candidature, écrite dans lettre.html.
+function afficherLettre() {
+	const zone = $("[data-doc-lettre]");
+	const adresse = `lettre.html?candidature=${encodeURIComponent(candidature.id)}`;
+	const bloc = creer("div", "doc-texte");
+	bloc.append(creer("div", "surtitre", "Lettre de motivation"));
+	zone.classList.toggle("lettre", !lettre);
+	const archive = $("[data-archive]");
+	archive.hidden = !lettre;
+	archive.href = `${apiCandidatures}/${encodeURIComponent(candidature.id)}/lettre/archive`;
+	if (lettre) {
+		bloc.append(creer("b", "", lettre.objet || "Ma lettre"),
+			creer("small", "", `${lettre.mots} mots · modifiée le ${formaterDate(lettre.dateModification.slice(0, 10))}`));
+		const boutons = creer("div", "boutons");
+		boutons.append(lien("✦ Adapter à l'offre avec l'IA", adresse, "bouton ia petit"));
+		zone.replaceChildren(bloc, boutons,
+			telechargement("Télécharger la lettre", `${apiCandidatures}/${encodeURIComponent(candidature.id)}/lettre/pdf`));
+	} else {
+		bloc.append(creer("b", "", "Pas encore rédigée"),
+			creer("small", "", "L'IA la rédige à partir de votre CV et de l'offre ; vous la relisez et la modifiez sur la feuille."));
+		const rediger = lien("✦ Rédiger avec l'IA", adresse, "bouton ia petit");
+		rediger.style.alignSelf = "flex-start";
+		zone.replaceChildren(bloc, rediger);
+	}
+}
+
+async function chargerLettre() {
+	const reponse = await appelerApi("GET", `${apiCandidatures}/${id}/lettre`);
+	lettre = reponse.status === 200 ? await reponse.json() : null;
+}
+
+function afficherExigences() {
+	const zone = $("[data-exigences]");
+	const tete = creer("div", "carte-tete");
+	tete.append(creer("h2", "petit", "Ce que l'offre demande"));
+	if (!rapport) {
+		const vide = creer("div", "vide");
+		vide.append(creer("span", "", "L'analyse liste les exigences de l'offre et vérifie, pour chacune, si votre CV la prouve."),
+			lien("Analyser mon CV face à l'offre", adresseAnalyse(), "bouton petit"));
+		zone.replaceChildren(tete, vide);
+		return;
+	}
+	tete.append(lien("Voir l'analyse complète", `rapport-analyse.html?id=${encodeURIComponent(rapport.id)}`));
+	const liste = creer("ul", "exigences");
+	liste.append(...rapport.exigences.map(e => {
+		const li = creer("li");
+		const nom = creer("div");
+		nom.append(creer("strong", "", e.libelle), creer("small", "", e.importance === "OBLIGATOIRE" ? "Obligatoire" : "Souhaitée"));
+		const statut = STATUTS_EXIGENCE[e.statut] ?? STATUTS_EXIGENCE.MANQUANTE;
+		li.append(nom, creer("span", `pastille ${statut.classe}`, statut.libelle));
+		return li;
+	}));
+	zone.replaceChildren(tete,
+		creer("p", "carte-sous-titre", `Face à votre CV « ${rapport.cv.titre} », analysé le ${formaterDate(rapport.dateCreation.slice(0, 10), "long")}.`),
+		liste);
+}
+
+function afficherEnvoi() {
+	const c = candidature;
+	const zone = $("[data-envoi]");
+	const url = lienSur(c.urlOffre);
+	const lienSite = texte => {
+		const lien = creer("a", "lien", texte);
+		lien.href = url;
+		lien.target = "_blank";
+		lien.rel = "noopener noreferrer";
+		return lien;
+	};
+	if (c.statut === "A_PREPARER") {
+		const bouton = creer("button", "bouton sombre", "J'ai postulé");
+		bouton.type = "button";
+		bouton.addEventListener("click", () => changerStatut({ statut: "EN_ATTENTE" }, bouton));
+		const boutons = creer("div", "boutons");
+		boutons.append(bouton);
+		if (url) boutons.append(lienSite("Postuler sur le site ↗"));
+		zone.replaceChildren(creer("h2", "petit", "Prêt à postuler ?"),
+			creer("p", "", "Postulez sur le site de l'annonce, puis revenez l'indiquer : la candidature passe « Envoyée · en attente »."),
+			boutons);
+		return;
+	}
+	const bloc = creer("div", "envoyee-bloc");
+	const texte = creer("p");
+	texte.append(creer("b", "", `Le ${formaterDate(c.dateCandidature, "long")}`), ` · ${statuts[c.statut].libelle}.`);
+	bloc.append(creer("i", "", "✓"), texte);
+	zone.replaceChildren(creer("h2", "petit", "Candidature envoyée"), bloc);
+	if (url) zone.append(lienSite("Revoir l'annonce sur le site ↗"));
+}
+
+// Historique déduit des données : les statuts avancent toujours dans le même sens
+// (à préparer → envoyée → entretien → refusée), leurs dates suffisent donc à le reconstruire.
+const instant = valeur => /^\d{4}-\d{2}-\d{2}$/.test(valeur) ? lireDate(valeur) : new Date(valeur);
+const FORMAT_HISTORIQUE = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+
+function evenementsHistorique() {
+	const c = candidature;
+	const evenements = [{ date: c.dateAjout, titre: "Candidature ajoutée", detail: c.offreId ? "Depuis une offre gardée" : "Saisie à la main", couleur: statuts.A_PREPARER.point }];
+	const chronologiques = [...analyses].reverse();
+	chronologiques.forEach((analyse, i) => {
+		const avant = chronologiques[i - 1];
+		evenements.push({
+			date: analyse.dateCreation,
+			titre: avant ? `Analyse relancée : ${avant.score} → ${analyse.score}` : `CV analysé : score ${analyse.score}`,
+			detail: `CV « ${analyse.cvTitre ?? "supprimé"} »`,
+			couleur: NIVEAUX[analyse.niveau]?.couleur,
+		});
+	});
+	if (cvAnalyse?.dateModification && analyses[0] && new Date(cvAnalyse.dateModification) > new Date(analyses[0].dateCreation)) {
+		evenements.push({ date: cvAnalyse.dateModification, titre: "CV modifié depuis l'analyse", detail: `CV « ${cvAnalyse.titre} »`, couleur: "#e0a526" });
+	}
+	if (c.statut !== "A_PREPARER") evenements.push({ date: c.dateCandidature, titre: "Candidature envoyée", couleur: statuts.EN_ATTENTE.point });
+	if (c.statut === "ENTRETIEN") evenements.push({ date: c.dateDernierStatut, titre: "Entretien obtenu", couleur: statuts.ENTRETIEN.point });
+	if (entretien.fiche) evenements.push({ date: entretien.fiche.genereeLe, titre: "Fiche d'entretien générée", couleur: statuts.ENTRETIEN.point });
+	const aVenir = c.dateEntretien && lireDate(c.dateEntretien) >= new Date(new Date().toDateString());
+	// Refusée avant la date prévue : l'entretien n'aura pas lieu, on ne l'affiche pas.
+	if (c.dateEntretien && !(aVenir && c.statut === "REFUSEE")) {
+		evenements.push({ date: c.dateEntretien, titre: aVenir ? "Entretien prévu" : "Entretien", couleur: statuts.ENTRETIEN.point, aVenir });
+	}
+	if (c.statut === "REFUSEE") evenements.push({ date: c.dateDernierStatut, titre: "Candidature refusée", couleur: statuts.REFUSEE.point });
+	// Tri stable : le même jour, l'ordre logique ci-dessus est gardé.
+	return evenements.sort((a, b) => instant(a.date).setHours(0, 0, 0, 0) - instant(b.date).setHours(0, 0, 0, 0));
+}
+
+function afficherHistorique() {
+	$("[data-historique]").replaceChildren(...evenementsHistorique().map(({ date, titre, detail, couleur, aVenir }) => {
+		const li = creer("li", aVenir ? "a-venir" : "");
+		if (couleur) li.style.setProperty("--point", couleur);
+		const temps = creer("time", "", FORMAT_HISTORIQUE.format(instant(date)));
+		temps.dateTime = date;
+		li.append(temps, creer("b", "", titre));
+		if (detail) li.append(creer("small", "", detail));
+		return li;
+	}));
+}
+
+// ---------- Préparation d'entretien (statut Entretien) ----------
+// La fiche déjà générée s'affiche à l'ouverture (?generer=false : aucun appel à l'IA) ;
+// sinon le candidat la génère d'un clic.
+
+async function chargerFiche() {
+	entretien.chargee = true;
+	try {
+		const reponse = await appelerApi("GET", `${apiCandidatures}/${candidature.id}/preparation-entretien?generer=false`);
+		if (reponse.status === 200) entretien.fiche = await reponse.json();
+	} catch {
+		// Pas de fiche affichée : le bouton « Générer » reste proposé.
+	}
+}
+
+async function genererFiche(nouvelle) {
+	entretien.enCours = true;
+	entretien.erreur = "";
+	afficherEntretien();
+	try {
+		const reponse = await appelerApi("GET", `${apiCandidatures}/${candidature.id}/preparation-entretien${nouvelle ? "?regenerer=true" : ""}`);
+		if (reponse.status === 401) return;
+		if (!reponse.ok) throw new Error(await messageErreur(reponse, "La fiche n'a pas pu être générée."));
+		entretien.fiche = await reponse.json();
+	} catch (probleme) {
+		entretien.erreur = probleme.message || "La fiche n'a pas pu être générée. Réessayez dans un instant.";
+	} finally {
+		entretien.enCours = false;
+		afficherEntretien();
+		afficherHistorique();
+	}
+}
+
+function afficherEntretien() {
+	const zone = $("[data-entretien]");
+	zone.hidden = candidature.statut !== "ENTRETIEN";
+	if (zone.hidden) return;
+	if (!entretien.chargee) {
+		// Statut passé à « Entretien » sur cette page : on cherche une fiche déjà générée.
+		zone.replaceChildren(creer("p", "entretien-etat", "Chargement de la préparation…"));
+		chargerFiche().then(() => { afficherEntretien(); afficherHistorique(); });
+		return;
+	}
+
+	const { fiche, enCours, erreur } = entretien;
+	const quand = candidature.dateEntretien ? `Entretien le ${formaterDate(candidature.dateEntretien, "long")}` : "Date de l'entretien à préciser";
+	const tete = creer("div", "carte-tete");
+	tete.append(creer("h2", "petit", "Préparer mon entretien"), creer("span", "entretien-date", quand));
+
+	const bouton = creer("button", fiche ? "bouton petit" : "bouton bouton-bleu petit", fiche ? "Régénérer la fiche" : "Générer ma fiche d'entretien");
+	bouton.type = "button";
+	bouton.disabled = enCours;
+	bouton.addEventListener("click", () => genererFiche(Boolean(fiche)));
+	const etat = creer("p", "entretien-etat", enCours ? "Génération en cours… cela peut prendre jusqu'à une minute." : "");
+	etat.setAttribute("role", "status");
+	const elements = [tete];
+
+	if (fiche) {
+		const contenu = creer("div", "entretien-fiche");
+		afficherMarkdown(fiche.contenuMarkdown, contenu);
+		const generee = new Date(fiche.genereeLe).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" });
+		elements.push(creer("p", "entretien-avertissement", fiche.avertissement), contenu,
+			creer("p", "entretien-source", `Générée le ${generee} · modèle ${fiche.modele}`));
+	} else {
+		elements.push(creer("p", "entretien-intro", "Une fiche rédigée par l'IA à partir de l'offre : l'entreprise en bref, les questions probables et quoi demander au recruteur."));
+	}
+	const actions = creer("div", "boutons");
+	actions.append(bouton, etat);
+	elements.push(actions);
+	if (erreur) {
+		const alerte = creer("p", "erreur", erreur);
+		alerte.setAttribute("role", "alert");
+		elements.push(alerte);
+	}
+	zone.replaceChildren(...elements);
+}
+
+function afficher() {
+	afficherEntete();
+	afficherEntretien();
+	afficherOffre();
+	afficherDocuments();
+	afficherLettre();
+	afficherExigences();
+	afficherEnvoi();
+	afficherHistorique();
+	$("[data-dossier]").hidden = false;
+	$("main").removeAttribute("aria-busy");
+}
+
+function ouvrirOffre() {
+	const c = candidature;
+	ouvrirFenetreOffre({ titre: c.intitule, entreprise: c.entreprise, lieu: c.lieu, texte: c.descriptionOffre, url: c.urlOffre });
+}
+$("[data-ouvrir-offre]").addEventListener("click", ouvrirOffre);
+
+async function changerStatut(corps, declencheur) {
+	const erreur = $("[data-erreur-statut]");
+	erreur.hidden = true;
+	if (declencheur) declencheur.disabled = true;
+	try {
+		const reponse = await appelerApi("PATCH", `${apiCandidatures}/${candidature.id}/statut`, corps);
+		if (!reponse.ok) throw new Error(await messageErreur(reponse, "Le statut n'a pas pu être changé."));
+		candidature = await reponse.json();
+		$("[data-form-entretien]").hidden = true;
+		$("[data-confirmer-refus]").hidden = true;
+		afficher();
+	} catch (probleme) {
+		erreur.textContent = probleme.message || "Le statut n'a pas pu être changé. Réessayez dans un instant.";
+		erreur.hidden = false;
+		$("[data-statut]").value = candidature.statut;
+		$("[data-confirmer-refus]").hidden = true;
+	} finally {
+		if (declencheur) declencheur.disabled = false;
+	}
+}
+
+// Changer le statut : « Entretien » demande d'abord la date (facultative), « Refusée » est définitive.
+$("[data-statut]").addEventListener("change", evenement => {
+	const cible = evenement.target.value;
+	$("[data-form-entretien]").hidden = cible !== "ENTRETIEN";
+	$("[data-confirmer-refus]").hidden = cible !== "REFUSEE";
+	if (cible === "ENTRETIEN") {
+		$("[data-date-entretien]").focus();
+	} else if (cible === "REFUSEE") {
+		$("[data-oui-refus]").focus();
+	} else {
+		changerStatut({ statut: cible }, evenement.target);
+	}
+});
+$("[data-form-entretien]").addEventListener("submit", evenement => {
+	evenement.preventDefault();
+	const date = $("[data-date-entretien]").value;
+	changerStatut({ statut: "ENTRETIEN", ...(date && { dateEntretien: date }) }, evenement.submitter);
+});
+$("[data-annuler-entretien]").addEventListener("click", () => {
+	$("[data-form-entretien]").hidden = true;
+	$("[data-statut]").value = candidature.statut;
+});
+$("[data-oui-refus]").addEventListener("click", evenement => changerStatut({ statut: "REFUSEE" }, evenement.currentTarget));
+$("[data-annuler-refus]").addEventListener("click", () => {
+	$("[data-confirmer-refus]").hidden = true;
+	$("[data-statut]").value = candidature.statut;
+	$("[data-statut]").focus();
+});
+
+// Analyses de cette candidature : même offre, ou même intitulé et même entreprise pour une offre saisie à la main.
+// La plus récente donne le CV et le score affichés ; une relance en crée une nouvelle, le score suit donc.
+async function chargerAnalyses() {
+	try {
+		const reponse = await appelerApi("GET", "/api/v1/analyses");
+		const toutes = reponse.ok ? await reponse.json() : [];
+		const c = candidature;
+		analyses = toutes.filter(a => c.offreId ? a.offreId === c.offreId
+			: normaliser(a.intitule) === normaliser(c.intitule) && normaliser(a.entreprise) === normaliser(c.entreprise));
+		if (!analyses.length) return;
+		const [reponseRapport, reponseCv] = await Promise.all([
+			appelerApi("GET", `/api/v1/analyses/${analyses[0].id}`),
+			analyses[0].cvId ? appelerApi("GET", `/api/v1/cv/${analyses[0].cvId}`) : null,
+		]);
+		rapport = reponseRapport.ok ? await reponseRapport.json() : null;
+		cvAnalyse = reponseCv?.ok ? await reponseCv.json() : null;
+	} catch {
+		// Sans les analyses, le dossier reste utilisable : il propose d'analyser un CV.
+		analyses = [];
+	}
+}
+
+async function demarrer() {
+	if (!/^\d+$/.test(id ?? "")) return erreurPage("Aucune candidature indiquée. Ouvrez-la depuis « Mes candidatures ».");
+	try {
+		const reponse = await appelerApi("GET", `${apiCandidatures}/${id}`);
+		if (reponse.status === 401) return;
+		if (!reponse.ok) return erreurPage(await messageErreur(reponse, "Impossible de charger la candidature pour le moment."));
+		candidature = await reponse.json();
+		if (candidature.offreId) {
+			// Contrat, date de publication et source : un plus, la page s'affiche sans.
+			const reponseOffre = await appelerApi("GET", `/api/v1/offres/${candidature.offreId}`).catch(() => null);
+			if (reponseOffre?.ok) offre = await reponseOffre.json();
+		}
+		await Promise.all([chargerAnalyses(), chargerLettre(), candidature.statut === "ENTRETIEN" ? chargerFiche() : null]);
+		afficher();
+		// Depuis « Préparer mon entretien » (Mes candidatures) : on arrive sur la fiche.
+		if (location.hash === "#entretien" && candidature.statut === "ENTRETIEN") $("#entretien").scrollIntoView({ block: "start" });
+	} catch {
+		erreurPage("Le serveur ne répond pas. Vérifiez que l'application est lancée.");
+	}
+}
+demarrer();
+</script>
+</body>
+</html>

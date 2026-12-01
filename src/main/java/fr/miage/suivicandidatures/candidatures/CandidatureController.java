@@ -66,11 +66,20 @@ public class CandidatureController {
                 candidatureService.changerStatut(id, demande.statut(), demande.dateEntretien()));
     }
 
-    /** Fiche de préparation IA (statut ENTRETIEN uniquement). ?regenerer=true pour en refaire une. */
+    /**
+     * Fiche de préparation IA (statut ENTRETIEN uniquement). ?regenerer=true pour en refaire une.
+     * ?generer=false : seulement la fiche déjà enregistrée, sans appel à l'IA (204 s'il n'y en a pas).
+     */
     @GetMapping("/{id}/preparation-entretien")
-    public PreparationEntretienResponse preparation(@PathVariable Long id,
-                                                    @RequestParam(defaultValue = "false") boolean regenerer) {
+    public ResponseEntity<PreparationEntretienResponse> preparation(@PathVariable Long id,
+                                                                    @RequestParam(defaultValue = "false") boolean regenerer,
+                                                                    @RequestParam(defaultValue = "true") boolean generer) {
+        if (!generer) {
+            return preparationService.existante(id)
+                    .map(fiche -> ResponseEntity.ok(PreparationEntretienResponse.de(fiche, candidatureService.trouver(id))))
+                    .orElseGet(() -> ResponseEntity.noContent().build());
+        }
         PreparationEntretien preparation = preparationService.obtenir(id, regenerer);
-        return PreparationEntretienResponse.de(preparation, candidatureService.trouver(id));
+        return ResponseEntity.ok(PreparationEntretienResponse.de(preparation, candidatureService.trouver(id)));
     }
 }

@@ -1,0 +1,6 @@
+/* Feuille de CV modifiable sur place (atelier CV, aperçu de Mon CV) : chaque texte est un champ. */
+.cv-champ{border-radius:3px;outline:1.5px dashed transparent;outline-offset:1px;transition:outline-color .15s,background .15s;cursor:text}
+.cv-champ:hover{outline-color:#bcd3f5}
+.cv-champ:focus{outline:1.5px solid #2a64cc;background:#f7faff}
+.cv-champ:empty{display:inline-block;min-width:10em}
+.cv-champ:empty::before{content:"Nouvelle ligne : décrivez une réalisation";color:#9aa8bf;font-style:italic}

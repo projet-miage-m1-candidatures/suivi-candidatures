@@ -1,0 +1,39 @@
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${langue}">
+<head>
+	<meta charset="UTF-8" />
+	<title th:text="${titreCv}"></title>
+	<style type="text/css" th:utext="${css}"></style>
+</head>
+<body>
+<article th:class="${classeCv}" th:style="${styleCv}" th:lang="${langue}">
+	<header class="cv-tete"><h1 class="cv-nom"><th:block th:if="${nom != null}" th:text="${nom}"></th:block><span class="cv-vide" th:if="${nom == null}" th:text="${anglais ? 'Your name' : 'Votre nom'}"></span></h1><p class="cv-titre" th:if="${posteVise != null}" th:text="${posteVise}"></p>
+		<p class="cv-contact" th:if="${!contact.isEmpty()}"><th:block th:each="item, position : ${contact}"><th:block th:if="${!position.first}"> · </th:block><a th:if="${item.url != null}" th:href="${item.url}" target="_blank" rel="noopener" th:text="${item.texte}"></a><th:block th:if="${item.url == null}" th:text="${item.texte}"></th:block></th:block></p>
+		<p class="cv-contact" th:if="${!complements.isEmpty()}" th:text="${complements}"></p>
+	</header>
+	<div class="cv-colonnes" th:if="${colonnes}">
+		<div class="cv-cote">
+			<th:block th:replace="~{cv/sections :: profil}"></th:block>
+			<th:block th:replace="~{cv/sections :: competences}"></th:block>
+			<th:block th:replace="~{cv/sections :: langues}"></th:block>
+			<th:block th:replace="~{cv/sections :: certifications}"></th:block>
+			<th:block th:replace="~{cv/sections :: centresInteret}"></th:block>
+		</div>
+		<div class="cv-principal">
+			<th:block th:replace="~{cv/sections :: experiences}"></th:block>
+			<th:block th:replace="~{cv/sections :: projets}"></th:block>
+			<th:block th:replace="~{cv/sections :: formations}"></th:block>
+		</div>
+	</div>
+	<th:block th:unless="${colonnes}">
+		<th:block th:replace="~{cv/sections :: profil}"></th:block>
+		<th:block th:replace="~{cv/sections :: competences}"></th:block>
+		<th:block th:replace="~{cv/sections :: experiences}"></th:block>
+		<th:block th:replace="~{cv/sections :: projets}"></th:block>
+		<th:block th:replace="~{cv/sections :: formations}"></th:block>
+		<th:block th:replace="~{cv/sections :: certifications}"></th:block>
+		<th:block th:replace="~{cv/sections :: langues}"></th:block>
+		<th:block th:replace="~{cv/sections :: centresInteret}"></th:block>
+	</th:block>
+</article>
+</body>
+</html>

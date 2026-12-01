@@ -49,6 +49,10 @@ public class Candidature {
     @Column(name = "date_candidature", nullable = false)
     private LocalDate dateCandidature;
 
+    /** Jour où la candidature a été ajoutée ; ne change plus ensuite (date_candidature devient le jour de l'envoi). */
+    @Column(name = "date_ajout", nullable = false, updatable = false)
+    private LocalDate dateAjout;
+
     @Column(name = "date_entretien")
     private LocalDate dateEntretien;
 
@@ -76,6 +80,7 @@ public class Candidature {
         this.descriptionOffre = descriptionOffre;
         this.statut = StatutCandidature.A_PREPARER;
         this.dateCandidature = LocalDate.now();
+        this.dateAjout = this.dateCandidature;
         this.dateDernierStatut = Instant.now();
     }
 
@@ -102,6 +107,7 @@ public class Candidature {
     public String getDescriptionOffre() { return descriptionOffre; }
     public StatutCandidature getStatut() { return statut; }
     public LocalDate getDateCandidature() { return dateCandidature; }
+    public LocalDate getDateAjout() { return dateAjout; }
     public LocalDate getDateEntretien() { return dateEntretien; }
     public Instant getDateDernierStatut() { return dateDernierStatut; }
 }

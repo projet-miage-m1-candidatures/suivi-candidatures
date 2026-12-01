@@ -1,9 +1,12 @@
 package fr.miage.suivicandidatures.commun.ia;
 
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -32,13 +35,42 @@ class AssistantIaOpenAi implements AssistantIa {
 
 	@Override
 	public String generer(String consignes, String demande) {
+		return generer(consignes, demande, false, false, null);
+	}
+
+	@Override
+	public String genererJson(String consignes, String demande) {
+		return generer(consignes, demande, false, true, null);
+	}
+
+	@Override
+	public String genererJsonRapide(String consignes, String demande) {
+		return generer(consignes, demande, false, true, "low");
+	}
+
+	@Override
+	public String genererAvecImages(String consignes, List<Partie> demande) {
+		List<Map<String, ?>> contenu = demande.stream().map(AssistantIaOpenAi::coderPartie).toList();
+		return generer(consignes, contenu, true, false, null);
+	}
+
+	private static Map<String, ?> coderPartie(Partie partie) {
+		return switch (partie) {
+			case Texte texte -> Map.of("type", "text", "text", texte.contenu());
+			case Image image -> Map.of("type", "image_url", "image_url", Map.of("url",
+					"data:" + image.typeMime() + ";base64," + Base64.getEncoder().encodeToString(image.octets())));
+		};
+	}
+
+	private String generer(String consignes, Object demande, boolean avecImages, boolean json, String effortRaisonnement) {
 		if (proprietes.cle() == null || proprietes.cle().isBlank()) {
 			throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "L'assistant IA n'est pas configuré");
 		}
 
 		Requete corps = new Requete(proprietes.modele(), List.of(
 				Map.of("role", "system", "content", consignes),
-				Map.of("role", "user", "content", demande)));
+				Map.of("role", "user", "content", demande)),
+				json ? Map.of("type", "json_object") : null, effortRaisonnement);
 
 		JsonNode reponse;
 		try {
@@ -56,15 +88,36 @@ class AssistantIaOpenAi implements AssistantIa {
 				throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
 						"Limite de l'assistant IA atteinte, réessayez plus tard");
 			}
+			if (avecImages && (statutHttp == 400 || statutHttp == 415 || statutHttp == 422)) {
+				throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+						"Le modèle d'IA configuré ne sait pas lire les images.");
+			}
 			throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "L'assistant IA a refusé la requête");
 		} catch (RestClientException erreur) {
 			LOG.warn("Appel OpenAI impossible ({})", erreur.getClass().getSimpleName());
 			throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "L'assistant IA est indisponible");
 		}
 
-		String texte = reponse == null ? null : reponse.path("choices").path(0)
-				.path("message").path("content").stringValue(null);
-		if (texte == null || texte.isBlank()) {
+		JsonNode usage = reponse == null ? null : reponse.path("usage");
+		if (usage != null && usage.isObject()) {
+			LOG.info("IA OpenAI {} : {} tokens envoyés (dont {} en cache), {} reçus, {} au total",
+					proprietes.modele(), usage.path("prompt_tokens").asLong(0),
+					usage.path("prompt_tokens_details").path("cached_tokens").asLong(0),
+					usage.path("completion_tokens").asLong(0), usage.path("total_tokens").asLong(0));
+		}
+
+		JsonNode choix = reponse == null ? null : reponse.path("choices").path(0);
+		String texte = choix == null ? null : choix.path("message").path("content").stringValue(null);
+		String motifFin = choix == null ? null : choix.path("finish_reason").stringValue(null);
+		if (motifFin != null && !"stop".equals(motifFin)) {
+			String motifJournalise = switch (motifFin) {
+				case "length", "content_filter", "tool_calls", "function_call" -> motifFin;
+				default -> "inconnu";
+			};
+			LOG.warn("OpenAI : finish_reason={}, longueur de réponse={} caractères", motifJournalise,
+					texte == null ? 0 : texte.length());
+		}
+		if (!json && (texte == null || texte.isBlank())) {
 			throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "L'assistant IA a renvoyé une réponse vide");
 		}
 		return texte;
@@ -85,7 +138,9 @@ class AssistantIaOpenAi implements AssistantIa {
 		LOG.warn("OpenAI HTTP {}", statutHttp);
 	}
 
-	private record Requete(String model, List<Map<String, String>> messages) {
+	private record Requete(String model, List<Map<String, Object>> messages,
+			@JsonProperty("response_format") @JsonInclude(JsonInclude.Include.NON_NULL) Map<String, String> responseFormat,
+			@JsonProperty("reasoning_effort") @JsonInclude(JsonInclude.Include.NON_NULL) String reasoningEffort) {
 
 		@Override
 		public String toString() {

@@ -11,6 +11,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import java.net.SocketTimeoutException;
+import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -44,7 +45,7 @@ class AssistantIaOpenAiTest {
 	}
 
 	@Test
-	void envoieLesDeuxMessagesEtRenvoieLeTexte() {
+	void envoieLesDeuxMessagesEtRenvoieLeTexteSansUsage(CapturedOutput sortie) {
 		serveur.expect(requestTo(CHAT_COMPLETIONS))
 				.andExpect(method(HttpMethod.POST))
 				.andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer " + CLE_FICTIVE))
@@ -59,11 +60,142 @@ class AssistantIaOpenAiTest {
 						}
 						""", JsonCompareMode.STRICT))
 				.andRespond(withSuccess("""
-						{"choices":[{"message":{"role":"assistant","content":"À quoi sert GROUP BY ?"}}]}
+						{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"À quoi sert GROUP BY ?"}}]}
 						""", MediaType.APPLICATION_JSON));
 
 		assertThat(assistant(CLE_FICTIVE).generer("Réponds en français.", "Propose une question SQL."))
 				.isEqualTo("À quoi sert GROUP BY ?");
+		assertThat(sortie.getAll()).doesNotContain("IA OpenAI", "finish_reason");
+	}
+
+	@Test
+	void demandeUnObjetJsonUniquementQuandLeModeEstActive() {
+		serveur.expect(requestTo(CHAT_COMPLETIONS))
+				.andExpect(content().json("""
+						{
+						  "model": "gpt-6-luna",
+						  "messages": [
+						    {"role":"system","content":"Réponds en JSON."},
+						    {"role":"user","content":"Donne un exemple."}
+						  ],
+						  "response_format":{"type":"json_object"}
+						}
+						""", JsonCompareMode.STRICT))
+				.andRespond(withSuccess("""
+						{"choices":[{"message":{"content":"{}"}}]}
+						""", MediaType.APPLICATION_JSON));
+
+		assertThat(assistant(CLE_FICTIVE).genererJson("Réponds en JSON.", "Donne un exemple.")).isEqualTo("{}");
+	}
+
+	@Test
+	void reduitLeRaisonnementUniquementEnModeRapide() {
+		serveur.expect(requestTo(CHAT_COMPLETIONS))
+				.andExpect(content().json("""
+						{
+						  "model": "gpt-6-luna",
+						  "messages": [
+						    {"role":"system","content":"Réponds en JSON."},
+						    {"role":"user","content":"Donne un exemple."}
+						  ],
+						  "response_format":{"type":"json_object"},
+						  "reasoning_effort":"low"
+						}
+						""", JsonCompareMode.STRICT))
+				.andRespond(withSuccess("""
+						{"choices":[{"message":{"content":"{}"}}]}
+						""", MediaType.APPLICATION_JSON));
+
+		assertThat(assistant(CLE_FICTIVE).genererJsonRapide("Réponds en JSON.", "Donne un exemple.")).isEqualTo("{}");
+	}
+
+	@Test
+	void journaliseUniquementLeMotifDeFinReconnuEtLaLongueur(CapturedOutput sortie) {
+		serveur.expect(requestTo(CHAT_COMPLETIONS)).andRespond(withSuccess("""
+				{"choices":[{"finish_reason":"length","message":{"content":"Texte fictif privé"}}]}
+				""", MediaType.APPLICATION_JSON));
+		serveur.expect(requestTo(CHAT_COMPLETIONS)).andRespond(withSuccess("""
+				{"choices":[{"finish_reason":"Motif libre fictif privé","message":{"content":"Autre texte privé"}}]}
+				""", MediaType.APPLICATION_JSON));
+		var assistant = assistant(CLE_FICTIVE);
+		assistant.genererJson("Réponds en JSON.", "CV fictif Alex Moreau, offre Nova Logistique.");
+		assistant.genererJson("Réponds en JSON.", "CV fictif Alex Moreau, offre Nova Logistique.");
+
+		assertThat(sortie.getAll()).contains("finish_reason=length, longueur de réponse=" + "Texte fictif privé".length(),
+				"finish_reason=inconnu, longueur de réponse=" + "Autre texte privé".length())
+				.doesNotContain("Alex Moreau", "Nova Logistique", "Texte fictif privé", "Autre texte privé", "Motif libre fictif privé");
+	}
+
+	@Test
+	void journaliseLaConsommationSansLeContenuNiLaCle(CapturedOutput sortie) {
+		serveur.expect(requestTo(CHAT_COMPLETIONS))
+				.andRespond(withSuccess("""
+						{
+						  "choices": [{"message": {"content": "Réponse privée"}}],
+						  "usage": {
+						    "prompt_tokens": 1734,
+						    "prompt_tokens_details": {"cached_tokens": 1024},
+						    "completion_tokens": 812,
+						    "total_tokens": 2546
+						  }
+						}
+						""", MediaType.APPLICATION_JSON));
+
+		assertThat(assistant(CLE_FICTIVE).generer("Consignes privées", "CV privé")).isEqualTo("Réponse privée");
+		assertThat(sortie.getAll())
+				.containsOnlyOnce("IA OpenAI gpt-6-luna : 1734 tokens envoyés (dont 1024 en cache), 812 reçus, 2546 au total")
+				.doesNotContain("Consignes privées", "CV privé", "Réponse privée", CLE_FICTIVE);
+	}
+
+	@Test
+	void envoieLesImagesEnDataUriDansLeMessageUtilisateur(CapturedOutput sortie) {
+		serveur.expect(requestTo(CHAT_COMPLETIONS))
+				.andExpect(content().json("""
+						{
+						  "model": "gpt-6-luna",
+						  "messages": [
+						    {"role": "system", "content": "Extrais le CV."},
+						    {"role": "user", "content": [
+						      {"type": "text", "text": "<cv>"},
+						      {"type": "image_url", "image_url": {"url": "data:image/png;base64,AQID"}},
+						      {"type": "text", "text": "</cv>"}
+						    ]}
+						  ]
+						}
+						""", JsonCompareMode.STRICT))
+				.andRespond(withSuccess("""
+							{
+							  "choices": [{"message": {"content": "Alex Moreau"}}],
+							  "usage": {"prompt_tokens": 20, "completion_tokens": 3, "total_tokens": 23}
+							}
+						""", MediaType.APPLICATION_JSON));
+
+		assertThat(assistant(CLE_FICTIVE).genererAvecImages("Extrais le CV.", demandeAvecImage()))
+				.isEqualTo("Alex Moreau");
+		assertThat(sortie.getAll())
+				.containsOnlyOnce("IA OpenAI gpt-6-luna : 20 tokens envoyés (dont 0 en cache), 3 reçus, 23 au total")
+				.doesNotContain("AQID", "Alex Moreau", "Extrais le CV.", CLE_FICTIVE);
+	}
+
+	@Test
+	void traduitUnRefusDesImagesEn502(CapturedOutput sortie) {
+		serveur.expect(requestTo(CHAT_COMPLETIONS))
+				.andRespond(withStatus(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON).body("""
+						{"error":{"type":"invalid_request_error","message":"data:image/png;base64,AQID Alex Moreau"}}
+						"""));
+
+		assertThatExceptionOfType(ResponseStatusException.class)
+				.isThrownBy(() -> assistant(CLE_FICTIVE).genererAvecImages("Extrais le CV.", demandeAvecImage()))
+				.satisfies(erreur -> {
+					assertThat(erreur.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
+					assertThat(erreur.getReason()).isEqualTo("Le modèle d'IA configuré ne sait pas lire les images.");
+				});
+		assertThat(sortie.getOut()).contains("OpenAI HTTP 400").doesNotContain("AQID", "Alex Moreau");
+	}
+
+	private static List<AssistantIa.Partie> demandeAvecImage() {
+		return List.of(new AssistantIa.Texte("<cv>"), new AssistantIa.Image("image/png", new byte[] {1, 2, 3}),
+				new AssistantIa.Texte("</cv>"));
 	}
 
 	@Test

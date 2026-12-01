@@ -1,0 +1,27 @@
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${langue}">
+<head>
+	<meta charset="UTF-8" />
+	<title th:text="${titre}"></title>
+	<style type="text/css" th:utext="${css}"></style>
+	<style type="text/css" th:if="${pdf}">
+		/* PDF : les marges de la feuille deviennent celles de la page, et la lettre peut passer sur une deuxième page. */
+		@page { size: A4; margin: 20mm 22mm; }
+		body { margin: 0; }
+		.lettre-feuille { width: auto; min-height: 0; padding: 0; word-wrap: break-word; }
+	</style>
+</head>
+<body>
+<article th:class="${classe}" th:style="${style}">
+	<header class="l-entete">
+		<p class="l-nom" th:if="${!nom.isEmpty()}" th:text="${nom}"></p>
+		<p class="l-coordonnees" th:if="${!coordonnees.isEmpty()}"><th:block th:each="ligne, position : ${coordonnees}"><br th:if="${!position.first}" /><th:block th:text="${ligne}"></th:block></th:block></p>
+	</header>
+	<p class="l-destinataire"><th:block th:each="ligne, position : ${destinataire}"><br th:if="${!position.first}" /><th:block th:text="${ligne}"></th:block></th:block></p>
+	<p class="l-date" th:text="${date}"></p>
+	<p class="l-objet" th:if="${!objet.isEmpty()}"><th:block th:text="${libelleObjet}"></th:block> <th:block th:text="${objet}"></th:block></p>
+	<p class="l-appel" th:text="${appel}"></p>
+	<p class="l-partie" th:each="texte : ${parties}" th:text="${texte}"></p>
+	<p class="l-signature" th:if="${!nom.isEmpty()}" th:text="${nom}"></p>
+</article>
+</body>
+</html>

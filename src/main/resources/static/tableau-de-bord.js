@@ -7,7 +7,7 @@ const $ = selecteur => document.querySelector(selecteur);
 function ligneCandidature(candidature, avecBordure = true) {
 	const item = document.createElement("li");
 	const lien = document.createElement("a");
-	lien.href = `mes-candidatures.html#candidature-${candidature.id}`;
+	lien.href = `candidature.html?id=${candidature.id}`;
 	lien.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:14px 0;color:#0f2a5c"
 		+ (avecBordure ? ";border-top:1px solid #e3edfc" : "");
 	const texte = document.createElement("div");
@@ -80,7 +80,7 @@ function afficherProchainEntretien(candidatures) {
 	date.textContent = prochain.dateEntretien ? formaterDate(prochain.dateEntretien, "jour") : "Date à définir";
 	$("[data-prochain-poste]").textContent = [prochain.intitule, prochain.entreprise, prochain.lieu]
 		.filter(Boolean).join(" · ");
-	lien.href = `mes-candidatures.html#candidature-${prochain.id}`;
+	lien.href = `candidature.html?id=${prochain.id}`;
 	lien.hidden = false;
 }
 
@@ -99,7 +99,7 @@ function afficherEnAttente(candidatures) {
 		const jours = Math.floor((Date.now() - lireDate(candidature.dateCandidature)) / 86_400_000);
 		const item = document.createElement("li");
 		const lien = document.createElement("a");
-		lien.href = `mes-candidatures.html#candidature-${candidature.id}`;
+		lien.href = `candidature.html?id=${candidature.id}`;
 		lien.style.cssText = "display:block;color:#0f2a5c";
 		const titre = document.createElement("div");
 		titre.style.cssText = "font-size:15px;font-weight:600;overflow-wrap:anywhere";

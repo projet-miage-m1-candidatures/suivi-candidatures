@@ -1,0 +1,2 @@
+ALTER TABLE cv
+    ADD COLUMN date_amelioration_ia TIMESTAMP WITH TIME ZONE;

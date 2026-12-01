@@ -1,0 +1,62 @@
+/* Fenêtre « choix de l'offre » (choix-offre.js) : commune à « Analyser un CV » et « Mes candidatures ».
+ * Se charge après analyse.css (boutons, liens, fenêtre, vues). */
+
+/* Les vues de la fenêtre et ses blocs numérotés */
+.vue{display:flex;flex-direction:column;min-height:0;flex:1}
+.vue-pied .actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-left:auto}
+.bloc{display:flex;flex-direction:column;gap:12px}
+.bloc h3{display:flex;align-items:center;gap:10px;margin:0;font-size:16px}
+.numero{display:flex;align-items:center;justify-content:center;flex:none;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:2px solid #9dbbea;color:#1d4fa8;font-size:13px;font-weight:700}
+.numero.fait{border:0;background:#2f9e6b;color:#fff}
+.aide{margin:0;font-size:13.5px;color:#4a5f86}
+.aide[data-aide-offre]{margin-top:8px}
+.manque{margin:0;font-size:13.5px;color:#4a5f86}
+
+/* Listes de choix : offres gardées (et autres CV dans « Analyser un CV ») */
+.choix-liste{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.choix-liste button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;padding:14px 16px;border:1.5px solid #dbe6f7;border-radius:16px;background:#fff;color:#0f2a5c;text-align:left;cursor:pointer}
+.choix-liste button:hover{border-color:#2a64cc;background:#f8fbff}
+.choix-liste.sans-image button{grid-template-columns:minmax(0,1fr) auto}
+.choix-liste button[aria-current="true"]{border:2px solid #2a64cc;background:#f4f8ff}
+.choix-liste strong{display:block;font-size:15.5px;overflow-wrap:anywhere}
+.choix-liste .detail{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:3px;font-size:13.5px;color:#4a5f86}
+.choix-liste .fleche{color:#9dbbea;font-size:20px}
+.choix-liste button[aria-current="true"] .fleche{color:#2a64cc}
+.vue-intro{margin:-10px 0 0;font-size:14.5px;color:#4a5f86}
+
+/* L'offre : un champ, puis une fiche */
+.champ{width:100%;min-height:46px;box-sizing:border-box;padding:0 16px;border-radius:14px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:15px}
+textarea.champ{min-height:200px;padding:12px 16px;line-height:1.5;resize:vertical}
+.champ[aria-invalid="true"]{border-color:#c2364a}
+.champ.a-completer{border-color:#e2a83a;background:#fff8e6}
+.ligne{display:flex;flex-wrap:wrap;gap:10px}
+.ligne .champ{flex:1 1 320px;min-width:0;border-radius:999px;padding:0 18px}
+.fiche{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:22px;padding:20px 22px;border-radius:20px;border:1.5px solid #dbe6f7;background:linear-gradient(180deg,#fff 0%,#f8fbff 100%)}
+@media (max-width:700px){.fiche{grid-template-columns:1fr}.fiche-texte{padding-left:0!important;border-left:0!important}}
+.fiche-infos{display:flex;flex-direction:column;gap:8px;min-width:0}
+.etat{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:#d9f2e8;color:#14573f;font-size:12.5px;font-weight:700}
+.etat.incomplet{background:#fdf0d5;color:#6b4100}
+.fiche-titre{display:flex;gap:14px;align-items:flex-start}
+.fiche h4{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:26px;line-height:1.1;overflow-wrap:anywhere}
+.fiche-meta{font-size:13.5px;color:#4a5f86;overflow-wrap:anywhere}
+.fiche-pastilles{display:flex;flex-wrap:wrap;gap:6px}
+.fiche-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:6px}
+.fiche-texte{display:flex;flex-direction:column;gap:8px;min-width:0;padding-left:22px;border-left:1px solid #e3edfc}
+.fiche-texte small{font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#4a5f86}
+.fiche-texte p{margin:0;font-size:13.5px;color:#33476b;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.alerte{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 16px;border-radius:14px;background:#fff8e6;border:1.5px solid #f0d49a;color:#5a3d00;font-size:14px}
+.bouton-petit{min-height:38px;padding:0 16px;font-size:14px}
+
+/* Vue « Voir l'offre complète » : le titre reste visible, seul le texte défile */
+.complete-tete{padding:14px 28px 16px;border-bottom:1px solid #e3edfc}
+.complete-tete h2{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:32px;line-height:1.1;overflow-wrap:anywhere}
+.complete-tete p{margin:4px 0 0}
+
+/* Vue « Modifier » */
+.champs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+@media (max-width:600px){.champs{grid-template-columns:1fr}}
+.champs label,.zone-texte{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13.5px;font-weight:700}
+.obligatoire{color:#a02738}
+.facultatif{font-weight:400;color:#4a5f86}
+.compteur{align-self:flex-end;font-size:12.5px;font-weight:400;color:#4a5f86}
+.compteur.trop{color:#a02738;font-weight:700}

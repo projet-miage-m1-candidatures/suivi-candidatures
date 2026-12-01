@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adapter mon CV · Suivi Candidatures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<!-- Polices de la lettre : les mêmes que le CV -->
+<link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Inter:wght@400;600;700&family=IBM+Plex+Sans:wght@400;600;700&family=Lato:wght@400;700&family=Open+Sans:wght@400;600;700&family=Roboto:wght@400;500;700&family=EB+Garamond:wght@400;600;700&family=Lora:wght@400;600;700&family=Source+Serif+4:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/commun.css">
+<link rel="stylesheet" href="/analyse.css">
+<link rel="stylesheet" href="/reglages-apercu.css">
+<link rel="stylesheet" href="/feuille-modifiable.css">
+<link rel="stylesheet" href="/pages-cv.css">
+<link rel="stylesheet" href="/cv-modeles.css">
+<style>
+/* Atelier : la copie du CV adaptée à l'offre, modifiable sur la feuille ; le plan d'action à droite. */
+.fil{display:flex;flex-wrap:wrap;gap:8px;font-size:14px;color:#4a5f86}
+.fil a{font-weight:600}
+.tete{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 20px}
+.tete h1{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:46px;line-height:1}
+.tete p{margin:6px 0 0;color:#4a5f86;font-size:15px}
+.tete-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.bouton.sombre{border-color:#2a64cc;background:#2a64cc;color:#fff}
+.bouton.sombre:hover{border-color:#1f56b8;background:#1f56b8;color:#fff}
+.bouton-jaune{border:0;background:#ffc933;font-weight:700;box-shadow:0 8px 22px rgba(15,42,92,.14)}
+.grille{display:grid;grid-template-columns:minmax(0,1fr) var(--colonne-outils);gap:24px;align-items:start}
+@media (max-width:1200px){.grille{grid-template-columns:minmax(0,1fr)}}
+.erreur{margin:0;padding:12px 16px;border-radius:16px;background:#fde3e0;color:#8a2a22;font-size:14.5px}
+
+/* Feuille */
+.bureau{display:flex;flex-direction:column;gap:12px;min-width:0}
+.barre-vue{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 16px;border-radius:20px;background:#fff;box-shadow:0 10px 30px rgba(15,42,92,.06);font-size:14px}
+.segments{display:inline-flex;padding:3px;border-radius:999px;background:#f1f6fd}
+.segments button{min-height:32px;padding:0 14px;border:0;border-radius:999px;background:transparent;font:inherit;font-weight:600;color:#4a5f86;cursor:pointer}
+.segments button[aria-pressed="true"]{background:#fff;color:#0f2a5c;box-shadow:0 2px 6px rgba(15,42,92,.12)}
+.montrer{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:#33476b}
+.resume-changements{margin-left:auto;font-size:13px;color:#4a5f86}
+.cv-champ.cv-modifie,.cv mark.cv-modifie{background:#d6f0e1;color:inherit}
+.cv mark.cv-retire{background:#fdecee;color:inherit;text-decoration:line-through;text-decoration-color:rgba(160,39,56,.5)}
+.vue-base .feuille-cv{opacity:.97}
+.comparaison{display:flex;flex-direction:column;gap:12px}
+.comparaison>p{margin:0}
+.cmp-score{display:flex;align-items:baseline;gap:10px;font-family:'Instrument Serif',Georgia,serif;font-size:34px;color:#0f2a5c}
+.cmp-score small{font-family:'Instrument Sans',system-ui,sans-serif;font-size:14px;font-weight:700}
+.cmp-table{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px 12px;font-size:13.5px;color:#33476b;font-variant-numeric:tabular-nums}
+.cmp-table .t{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#4a5f86}
+.cmp-table .n{text-align:right}
+.plus{color:#2f7d5b;font-weight:700}.moins{color:#a02738;font-weight:700}
+.cmp-exigences{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.cmp-exigences li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.cmp-statuts{display:inline-flex;align-items:center;gap:6px;color:#4a5f86;white-space:nowrap}
+/* Pas de cadre gris : la feuille prend toute la largeur de sa colonne, sous la barre d'outils. */
+.feuille-zone{margin-top:10px}
+.feuille-cv{position:relative;width:794px;margin:0 auto}
+.cv-champ.cv-cible{background:#fff1c2;outline:1.5px solid #e0a526}
+.alerte-page{margin:0;padding:10px 12px;border-radius:14px;background:#fdf0d5;color:#5a3d00;font-size:13.5px;line-height:1.5}
+
+/* Outils */
+.outils{position:sticky;top:16px;display:flex;flex-direction:column;gap:16px}
+.outils .carte{gap:12px;padding:20px 22px}
+.outils h2{font-family:'Instrument Sans',system-ui,sans-serif;font-size:18px;font-weight:700}
+.petit-texte{margin:0;font-size:13.5px;color:#4a5f86;line-height:1.5}
+.score{display:flex;align-items:center;gap:14px}
+.anneau{flex:0 0 62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;background:conic-gradient(var(--couleur) calc(var(--v) * 1%),#e8eef8 0)}
+.anneau::after{content:"";position:absolute;inset:6px;border-radius:50%;background:#fff}
+.anneau b{position:relative;z-index:1;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:26px}
+.carte-tete{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.evolution{display:flex;flex-direction:column;gap:2px;font-size:13px;color:#4a5f86}
+.evolution b{font-size:16px;color:#0f2a5c}
+.evolution.plus b span{color:#2f7d5b}.evolution.moins b span{color:#a02738}
+/* Seul le texte du lien est cliquable, pas toute la largeur de la carte. */
+.rapport-complet{align-self:center}
+.a-jour{margin:0;padding:10px 12px;border-radius:14px;background:#eef4ff;color:#1d4fa8;font-size:13.5px;line-height:1.45}
+.actions{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.actions>li{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:16px;border:1.5px solid #e3edfc}
+.actions>li.faite{opacity:.55}
+.actions>li.faite strong{text-decoration:line-through}
+.actions input{margin-top:3px;width:17px;height:17px;accent-color:#2f9e6b}
+.action-corps{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:14px}
+.action-corps p{margin:0;color:#4a5f86;font-size:13.5px;line-height:1.45}
+.action-tete{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 8px}
+.action-corps>.pastille{align-self:flex-start}
+/* Une action à la fois : les flèches passent de l'une à l'autre. */
+.plan-nav{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:#33476b;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fleche{width:32px;height:32px;border-radius:50%;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font:inherit;font-size:15px;cursor:pointer}
+.fleche:hover:not(:disabled){border-color:#9dbbea;background:#f1f6fd}
+.fleche:disabled{opacity:.4;cursor:default}
+.priorite-HAUTE{background:#fdecee;color:#a02738}.priorite-MOYENNE{background:#fdf0d5;color:#6b4100}.priorite-BASSE{background:#e3edfc;color:#33476b}
+.gain{font-size:12.5px;font-weight:700;color:#2f7d5b;white-space:nowrap}
+.mots{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:#4a5f86}
+.mot{padding:2px 9px;border-radius:999px;border:1.5px dashed #e0a526;background:#fffaf0;color:#5a3d00;font:inherit;font-weight:700;cursor:copy}
+.liens-action{display:flex;flex-wrap:wrap;gap:4px 14px}
+.liens-action .lien{font-size:13px}
+.cv-champ.cv-ajoute{background:#d6f0e1;outline:1.5px solid #2f9e6b}
+.aide-ia{display:flex;flex-direction:column;gap:8px;margin-top:4px;padding:12px;border-radius:14px;background:#f7faff;border:1.5px solid #d6e2f3}
+.aide-question{margin:0!important;color:#0f2a5c!important;font-weight:600}
+.aide-ia textarea,.aide-ia select{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:10px;border:1.5px solid #bcd3f5;font:inherit;font-size:13.5px;color:#0f2a5c;background:#fff;resize:vertical}
+.aide-ou{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:#4a5f86}
+.aide-boutons{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.aide-boutons .lien{font-size:13px}
+.bouton.petit{min-height:36px;padding:0 14px;font-size:13.5px}
+.aide-resultat{display:flex;flex-direction:column;gap:8px}
+.aide-resultat:empty{display:none}
+.aide-comparaison{display:flex;flex-direction:column;gap:4px}
+.aide-etiquette{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#4a5f86}
+.aide-avant{margin:0!important;padding:8px 10px;border-radius:10px;background:#fdecee;color:#5a1d26!important;text-decoration:line-through;text-decoration-color:rgba(160,39,56,.4)}
+.aide-avant.nouvelle{text-decoration:none;background:#f1f6fd;color:#4a5f86!important;font-style:italic}
+.aide-apres{border-color:#2f9e6b!important;background:#f1fbf6!important}
+.aide-info{margin:0!important;padding:8px 10px;border-radius:10px;background:#fff8e6;color:#5a3d00!important}
+.aide-resultat .erreur{padding:8px 10px;font-size:13.5px}
+.aide{margin:0;padding-left:18px;font-size:13.5px;color:#33476b;line-height:1.5}
+.notification{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:20;padding:10px 18px;border-radius:999px;background:#0f2a5c;color:#fff;font-size:14px;font-weight:600;box-shadow:0 10px 30px rgba(15,42,92,.3)}
+.vide{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+</style>
+<script type="module" src="/authentification.js"></script>
+</head>
+<body>
+
+<div style="width:100%;min-height:100vh;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:stretch;background:#f1f6fd;line-height:1.5">
+
+<aside class="menu-lateral" style="flex:1 1 248px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:30px;padding:28px 20px;background:linear-gradient(180deg,#2a64cc 0%,#3672d6 72%,#5a8de0 100%);color:#fff">
+<div aria-hidden="true" style="position:absolute;left:-90px;bottom:-60px;width:380px;height:190px;background:radial-gradient(closest-side,#fff 0%,rgba(255,255,255,.7) 45%,rgba(255,255,255,0) 100%);opacity:.35"></div>
+<a href="tableau-de-bord.html" style="position:relative;display:flex;align-items:center;gap:10px;padding:0 6px;color:#fff;font-weight:700;font-size:19px;letter-spacing:-.01em;text-decoration:none">
+<span style="display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:#fff">
+<svg aria-hidden="true" viewBox="0 0 120 70" style="width:22px"><path d="M2 38 L118 2 L82 68 L60 46 Z" fill="#2a64cc"/><path d="M2 38 L60 46 L118 2 Z" fill="#6f9ae6"/></svg>
+</span>
+<span>Suivi Candidatures</span>
+</a>
+<nav aria-label="Menu principal" style="position:relative;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="padding:0 18px 4px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#e3edff">Recherche</div>
+<a href="offres.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500;text-decoration:none">Offres</a>
+<a href="mes-candidatures.html" aria-current="page" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;background:#fff;color:#0f2a5c;font-size:15.5px;font-weight:700;box-shadow:0 6px 18px rgba(15,42,92,.18);text-decoration:none">Mes candidatures</a>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="padding:0 18px 4px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#e3edff">Préparer</div>
+<a href="mes-cv.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500;text-decoration:none">Mes CV</a>
+<a href="analyser-cv.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500;text-decoration:none">Analyser un CV</a>
+<a href="mes-lettres.html" style="display:flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 18px;border-radius:999px;color:#fff;font-size:15.5px;font-weight:500;text-decoration:none">Mes lettres</a>
+</div>
+</nav>
+<div data-compte-candidat style="margin-top:auto;position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;background:#fff;color:#0f2a5c">
+<span data-initiales-candidat aria-hidden="true" style="display:flex;align-items:center;justify-content:center;flex:0 0 38px;height:38px;border-radius:50%;background:#ffc933;font-size:14px;font-weight:700"></span>
+<div style="min-width:0">
+<div data-nom-candidat style="font-size:14.5px;font-weight:700;line-height:1.25;overflow-wrap:anywhere"></div>
+<button type="button" data-deconnexion style="padding:0;border:0;background:transparent;font-family:inherit;font-size:12.5px;font-weight:600;color:#1d4fa8;text-decoration:underline;text-underline-offset:2px;cursor:pointer">Se déconnecter</button>
+<p data-erreur-auth role="alert" hidden style="margin:4px 0 0;color:#a02738;font-size:12.5px"></p>
+</div>
+</div>
+</aside>
+
+
+<main class="page" aria-busy="true">
+
+<nav class="fil" aria-label="Fil d'Ariane"><a href="mes-candidatures.html">Mes candidatures</a><span aria-hidden="true">›</span><a data-lien-dossier href="mes-candidatures.html">Candidature</a><span aria-hidden="true">›</span><span>Adapter mon CV</span></nav>
+
+<p class="erreur" role="alert" data-erreur-page hidden></p>
+<section class="carte vide" data-vide hidden></section>
+
+<div class="tete" data-atelier hidden>
+<div><h1>Adapter mon CV</h1><p data-sous-titre></p></div>
+<div class="tete-actions">
+<a class="lien" data-retour href="mes-candidatures.html">← Revenir au dossier</a>
+</div>
+</div>
+
+<div class="grille" data-atelier hidden>
+
+<div class="bureau">
+<div class="apercu-bloc">
+<div class="apercu-tete"><h2>Aperçu du PDF</h2><span class="statut" role="status" aria-live="polite" data-etat-sauvegarde></span>
+<a class="bouton bouton-jaune" data-pdf>Télécharger le PDF</a></div>
+<div class="reglages" role="group" aria-label="Mise en forme du CV" data-reglages></div>
+</div>
+<div class="barre-vue" data-barre-vue hidden>
+<span class="segments" role="group" aria-label="CV affiché"><button type="button" data-vue="adapte" aria-pressed="true">CV adapté</button><button type="button" data-vue="base" aria-pressed="false">CV de base</button></span>
+<label class="montrer"><input type="checkbox" data-montrer-changements checked> Changements</label>
+<span class="resume-changements" data-resume-changements></span>
+</div>
+<div class="feuille-zone">
+<div class="feuille-cv" data-feuille><div class="fonds" aria-hidden="true"></div><article aria-label="CV adapté à l'offre, modifiable"></article></div>
+</div>
+</div>
+
+<aside class="outils" aria-label="Score et plan d'action">
+<section class="carte" data-carte-score>
+<div class="carte-tete"><h2>Score face à l'offre</h2><span class="pastille" data-niveau></span></div>
+<div class="score"><div class="anneau" data-anneau role="img"><b data-score></b></div><div class="evolution" data-evolution></div></div>
+<p class="a-jour" data-a-jour hidden></p>
+<button type="button" class="bouton bouton-bleu" data-relancer>Relancer l'analyse</button>
+<a class="lien rapport-complet" data-rapport>Voir le rapport complet</a>
+</section>
+
+<section class="carte" data-carte-comparaison hidden>
+<h2>Avant / après</h2>
+<div class="comparaison" data-comparaison></div>
+</section>
+
+<section class="carte">
+<div class="carte-tete"><h2>Plan d'action</h2>
+<div class="plan-nav" data-plan-nav hidden><button type="button" class="fleche" data-plan-precedente aria-label="Action précédente">←</button><span aria-live="polite" data-plan-position></span><button type="button" class="fleche" data-plan-suivante aria-label="Action suivante">→</button></div></div>
+<p class="petit-texte">Du plus rentable au moins rentable. Ajoutez seulement ce que vous avez vraiment fait : un mot repris sans preuve ne trompe pas le recruteur.</p>
+<p class="alerte-page" role="status" data-alerte-page hidden></p>
+<ol class="actions" data-actions></ol>
+<p class="petit-texte" data-sans-action hidden>Plus rien à corriger face à cette offre.</p>
+</section>
+
+<section class="carte">
+<h2>Modifier la feuille</h2>
+<ul class="aide">
+<li>Cliquez sur un texte pour le changer : il s'enregistre seul.</li>
+<li><b>Entrée</b> dans une expérience ajoute une réalisation ; une ligne vidée puis <b>Effacer</b> la retire.</li>
+<li>Compétences : séparez-les par des virgules.</li>
+</ul>
+<a class="lien" data-editeur-complet>Dates, coordonnées, nouvelles sections : éditeur complet</a>
+</section>
+</aside>
+
+</div>
+</main>
+</div>
+<div class="notification" role="status" data-notification hidden></div>
+
+<script type="module" src="/atelier-cv.js"></script>
+</body>
+</html>

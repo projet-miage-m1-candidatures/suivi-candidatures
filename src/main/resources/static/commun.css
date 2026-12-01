@@ -1,0 +1,31 @@
+/* Mise en page commune aux pages de l'application (menu à gauche, contenu à droite).
+   Une seule largeur et les mêmes marges partout : une page n'a plus à les définir elle-même. */
+
+/* Colonne d'outils à droite (dossier, atelier CV, lettre) : la même largeur sur les trois pages. */
+:root { --colonne-outils: 460px; }
+
+/* Le menu reste visible pendant le défilement, sur grand écran. */
+@media (min-width: 900px) {
+	.menu-lateral { position: sticky !important; top: 0; align-self: flex-start; height: 100vh; overflow-y: auto; }
+}
+
+main.page {
+	flex: 999 1 560px;
+	min-width: 0;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	padding: 28px clamp(16px, 3vw, 44px) 56px;
+	background:
+		radial-gradient(520px 220px at 94% -4%, #fff 0%, rgba(255, 255, 255, 0) 100%),
+		linear-gradient(180deg, #d6e6fb 0%, #f1f6fd 300px);
+}
+
+/* Largeur maximale du contenu (80 rem = 1 280 px), centrée : au-delà, la page ne s'étire plus. */
+main.page > * {
+	width: 100%;
+	max-width: 1280px;
+	margin-inline: auto;
+	box-sizing: border-box;
+}
