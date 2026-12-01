@@ -23,5 +23,7 @@ RUN useradd --system --no-create-home candidatures
 USER candidatures
 
 COPY --from=compilation /projet/application.jar application.jar
+COPY docker/demarrage.sh demarrage.sh
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "application.jar"]
+# CMD et non ENTRYPOINT : Heroku lance le CMD de l'image quand heroku.yml ne précise pas de commande
+CMD ["sh", "demarrage.sh"]
