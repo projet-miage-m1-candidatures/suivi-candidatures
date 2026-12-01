@@ -302,6 +302,30 @@ class CvPdfTests {
 	}
 
 	@Test
+	void neTermineJamaisUnCvCompactParUnePageBlanche() throws IOException {
+		// Le profil s'allonge mot par mot : les dernières sections, courtes, finissent par tomber en bas de la première page.
+		List<ContenuCv.Experience> experiences = IntStream.range(0, 7).mapToObj(CvPdfTests::experience).toList();
+		List<ContenuCv.Certification> certifications = IntStream.range(0, 3)
+				.mapToObj(i -> new ContenuCv.Certification("Certificat " + i, "Organisme", "2026", "")).toList();
+		String[] mots = "Je conçois des traitements de données fiables et je documente leur fonctionnement. "
+				.repeat(40).split(" ");
+		for (int nombre = 0; nombre < 400; nombre += 3) {
+			String profil = String.join(" ", Arrays.copyOf(mots, nombre));
+			ContenuCv contenu = cv(ModeleCv.COMPACT, null, LangueCv.FR, "", experiences, List.of()).getContenu();
+			Cv cv = new Cv(1L, new DemandeCv("CV de test", LangueCv.FR, ModeleCv.COMPACT, PoliceCv.GELASIO, null, null,
+					InterligneCv.SERRE, new ContenuCv(contenu.identite(), "Profil de test " + profil, List.of(), List.of(),
+					List.of("Course à pied", "Natation"), experiences, List.of(), List.of(),
+					List.of(new ContenuCv.Langue("Anglais", "C1"), new ContenuCv.Langue("Espagnol", "B1")), certifications,
+					contenu.disponibilite())), Instant.EPOCH);
+			List<String> pages = pagesPdf(cv);
+			for (int page = 0; page < pages.size(); page++) {
+				assertThat(pages.get(page)).as("profil de %d mots, page %d sur %d", nombre, page + 1, pages.size())
+						.isNotBlank();
+			}
+		}
+	}
+
+	@Test
 	void conserveToutLeTexteDuneExperiencePlusHauteQuunePage() throws IOException {
 		List<String> realisations = IntStream.range(0, 25)
 				.mapToObj(i -> "Repere" + i + "DEBUT " + "Réalisation documentée avec plusieurs résultats. ".repeat(8)

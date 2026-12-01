@@ -120,4 +120,6 @@
 	.cv-section h2 { page-break-after: avoid; }
 	/* En impression, le titre reste dans le flux pour suivre le premier élément. */
 	.modele-compact .cv-section h2 { float: none; height: 0; margin: 0; position: relative; top: 2px; }
+	/* Sans flottant, plus rien à dégager ; ce bloc vide créait une page blanche en fin de PDF. */
+	.modele-compact .cv-section:after { display: none; }
 }
