@@ -427,8 +427,10 @@ class AnalyseControllerTests {
 		analyser(second, cv2, OFFRE).andExpect(status().isCreated());
 		verify(assistant, times(2)).genererJson(eq(PromptAnalyseCv.EXTRACTION), anyString());
 		verify(assistant, times(4)).genererJson(eq(PromptAnalyseCv.REDACTION), anyString());
-		assertThat(jdbc.queryForObject("select count(distinct utilisateur_id) from grille_offre", Integer.class))
-				.isEqualTo(2);
+		// Seulement les deux candidats du test : la base peut contenir d'autres grilles.
+		long[] ids = emails.stream().mapToLong(email -> utilisateurs.findByEmail(email).orElseThrow().getId()).toArray();
+		assertThat(jdbc.queryForObject("select count(distinct utilisateur_id) from grille_offre where utilisateur_id in (?, ?)",
+				Integer.class, ids[0], ids[1])).isEqualTo(2);
 	}
 
 	@Test
