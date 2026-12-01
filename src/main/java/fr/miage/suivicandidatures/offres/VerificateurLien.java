@@ -27,6 +27,19 @@ public class VerificateurLien {
 
     /** Vérifie le texte saisi par le candidat et le transforme en adresse propre (sans la partie après #). */
     public URI verifier(String lien) {
+        URI uri = verifierPourAffichage(lien);
+        verifierDestinationPublique(uri);
+        try {
+            // La partie après # ne change pas la page : on l'enlève pour reconnaître les doublons
+            return new URI(uri.getScheme().toLowerCase(Locale.ROOT), uri.getRawAuthority(), uri.getRawPath(),
+                    uri.getRawQuery(), null);
+        } catch (URISyntaxException e) {
+            throw refus("Ce lien n'est pas une adresse web valide.");
+        }
+    }
+
+    /** Valide un lien destiné à être affiché, sans connexion au site. */
+    URI verifierPourAffichage(String lien) {
         if (lien == null || lien.isBlank()) {
             throw refus("Le lien de l'offre est obligatoire.");
         }
@@ -40,18 +53,17 @@ public class VerificateurLien {
         } catch (URISyntaxException e) {
             throw refus("Ce lien n'est pas une adresse web valide.");
         }
-        verifierAdresse(uri);
-        try {
-            // La partie après # ne change pas la page : on l'enlève pour reconnaître les doublons
-            return new URI(uri.getScheme().toLowerCase(Locale.ROOT), uri.getRawAuthority(), uri.getRawPath(),
-                    uri.getRawQuery(), null);
-        } catch (URISyntaxException e) {
-            throw refus("Ce lien n'est pas une adresse web valide.");
-        }
+        verifierFormatAdresse(uri);
+        return uri;
     }
 
     /** Vérifie une adresse : protocole, absence d'identifiants, port, et machine publique. */
     public void verifierAdresse(URI uri) {
+        verifierFormatAdresse(uri);
+        verifierDestinationPublique(uri);
+    }
+
+    private static void verifierFormatAdresse(URI uri) {
         String protocole = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
         if (!protocole.equals("http") && !protocole.equals("https")) {
             throw refus("Seuls les liens http:// et https:// sont acceptés.");
@@ -65,6 +77,9 @@ public class VerificateurLien {
         if (uri.getPort() != -1 && uri.getPort() != 80 && uri.getPort() != 443) {
             throw refus("Seuls les ports web habituels (80 et 443) sont acceptés.");
         }
+    }
+
+    private static void verifierDestinationPublique(URI uri) {
         InetAddress[] adresses;
         try {
             adresses = InetAddress.getAllByName(uri.getHost());

@@ -1,7 +1,10 @@
 package fr.miage.suivicandidatures.offres;
 
+import fr.miage.suivicandidatures.commun.CandidatCourant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.function.Supplier;
 
 /**
  * Point d'entrée pour lire une offre enregistrée.
@@ -12,14 +15,20 @@ import org.springframework.transaction.annotation.Transactional;
 public class OffreService {
 
     private final OffreRepository offreRepository;
+    private final CandidatCourant candidatCourant;
 
-    public OffreService(OffreRepository offreRepository) {
+    public OffreService(OffreRepository offreRepository, CandidatCourant candidatCourant) {
         this.offreRepository = offreRepository;
+        this.candidatCourant = candidatCourant;
     }
 
     public OffreDetail trouver(Long id) {
+        return OffreDetail.depuis(trouverPour(id, candidatCourant::id));
+    }
+
+    Offre trouverPour(Long id, Supplier<Long> candidat) {
         return offreRepository.findById(id)
-                .map(OffreDetail::depuis)
+                .filter(offre -> offre.accessiblePar(candidat))
                 .orElseThrow(() -> new OffreIntrouvableException(id));
     }
 }

@@ -7,5 +7,7 @@ public enum SourceOffre {
     /** Offre importée depuis le lien d'un autre site. */
     LIEN,
     /** Offre d'alternance trouvée par l'API La bonne alternance (elle inclut aussi des offres France Travail). */
-    LA_BONNE_ALTERNANCE
+    LA_BONNE_ALTERNANCE,
+    /** Annonce collée par un candidat, consultable uniquement par ce candidat. */
+    MANUELLE
 }

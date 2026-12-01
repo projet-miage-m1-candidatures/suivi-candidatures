@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -13,6 +14,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.net.URI;
 import java.util.List;
@@ -26,6 +28,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -51,6 +54,12 @@ class ImportOffreControllerTest {
 
     @Autowired
     private TriOffreRepository triOffreRepository;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
+    private JsonMapper json;
 
     @MockitoBean
     private TelechargeurPage telechargeurPage;
@@ -94,6 +103,55 @@ class ImportOffreControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.titre").value("Offre sur 93.184.215.14"))
                 .andExpect(jsonPath("$.url").value(LIEN));
+    }
+
+    @Test
+    void demande_la_saisie_manuelle_quand_le_texte_est_requis_et_inaccessible() throws Exception {
+        when(telechargeurPage.telecharger(any())).thenReturn(Optional.empty());
+        mockMvc.perform(post("/api/v1/offres/import").with(connecte(CANDIDAT)).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\": \"" + LIEN + "\", \"descriptionRequise\": true}"))
+                .andExpect(status().isUnprocessableContent());
+        assertThat(offreRepository.findBySourceAndIdExterne(SourceOffre.LIEN, LIEN)).isEmpty();
+    }
+
+    @Test
+    void garde_une_offre_saisie_et_la_reserve_a_son_proprietaire() throws Exception {
+        Long candidat = jdbc.queryForObject("""
+                INSERT INTO utilisateur (email, mot_de_passe_hache, prenom, nom)
+                VALUES ('saisie-offre@example.test', 'fictif', 'Alex', 'Exemple')
+                RETURNING id
+                """, Long.class);
+        var creee = mockMvc.perform(post("/api/v1/offres/saisie").with(connecte(candidat)).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                            {"titre":"Alternance data","entreprise":"Corail","lieu":"Paris",
+                             "url":"https://example.test/annonce", "description":"Construire des pipelines."}
+                            """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.source").value("MANUELLE"))
+                .andExpect(jsonPath("$.description").value("Construire des pipelines."))
+                .andReturn();
+        long id = json.readTree(creee.getResponse().getContentAsString()).get("id").asLong();
+
+        mockMvc.perform(get("/api/v1/offres").param("choix", "GARDEE").with(connecte(candidat)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(id));
+        mockMvc.perform(get("/api/v1/offres/{id}", id).with(connecte(candidat)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.url").value("https://example.test/annonce"));
+        mockMvc.perform(get("/api/v1/offres/{id}", id).with(connecte(CANDIDAT)))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/v1/offres/tri").with(connecte(CANDIDAT)).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"offreId\":" + id + ",\"choix\":\"GARDEE\"}"))
+                .andExpect(status().isNotFound());
+        verify(telechargeurPage, never()).telecharger(any());
+    }
+
+    @Test
+    void refuse_une_saisie_sans_texte() throws Exception {
+        mockMvc.perform(post("/api/v1/offres/saisie").with(connecte(CANDIDAT)).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"titre\":\"Alternance data\",\"entreprise\":\"Corail\"}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

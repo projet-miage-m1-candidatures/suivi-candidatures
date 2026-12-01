@@ -17,6 +17,22 @@ button{font-family:inherit}
 button[disabled]{opacity:.45;cursor:not-allowed}
 input,select{font-family:inherit}
 [hidden]{display:none!important}
+.ajout-entete{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.ajout-entete p,.ajout-aide,.ajout-message{margin:0;color:#4a5f86;font-size:13.5px}
+.ajout-fenetre{width:min(780px,calc(100% - 32px))}
+.ajout-fenetre .vue-tete{align-items:flex-start}
+.ajout-fenetre .vue-corps{gap:12px;padding-bottom:26px}
+.ajout-form-lien{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ajout-champ{display:block;width:100%;box-sizing:border-box;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;min-height:46px;padding:9px 16px;border-radius:14px;font-size:15px}
+.ajout-form-lien .ajout-champ{flex:1 1 260px;border-radius:999px}
+.ajout-form-lien .bouton{min-height:46px}
+.ajout-manuel{display:grid;gap:13px}
+.ajout-manuel label{display:grid;gap:5px;font-weight:700;font-size:13.5px}
+.ajout-manuel textarea{min-height:110px;resize:vertical}
+.ajout-manuel .bouton{justify-self:end}
+.ajout-message:not([hidden]){padding:0 28px 22px}
+.ajout-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-width:900px){.ajout-entete{align-items:flex-start}}
 </style>
 <script type="module" src="/authentification.js"></script>
 </head>
@@ -59,10 +75,16 @@ input,select{font-family:inherit}
 <!-- ===== Page : Offres (cartes à faire glisser) ===== -->
 <main class="page">
 
+<header class="page-tete">
 <div style="display:flex;flex-direction:column;gap:10px">
 <h1 style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:56px;line-height:1;letter-spacing:-.015em">Offres</h1>
 <p style="margin:0;max-width:660px;font-size:17px;color:#4a5f86">Glissez une carte à droite si l'offre vous intéresse, à gauche pour passer. Vous préparerez ensuite votre candidature depuis « Mes candidatures ».</p>
 </div>
+<div class="ajout-entete">
+<p>Vous avez trouvé une nouvelle offre ?</p>
+<button type="button" class="bouton bouton-principal" aria-haspopup="dialog" aria-controls="ajout-offre" id="ouvrir-ajout">+ Ajouter une offre</button>
+</div>
+</header>
 
 <!-- Recherche : GET /api/v1/offres/recherche?motsCles=...&metier=...&departement=... (tout est facultatif) -->
 <form id="form-recherche" aria-label="Filtres de recherche" style="box-sizing:border-box;padding:16px 18px;background:#fff;border-radius:28px;box-shadow:0 12px 40px rgba(15,42,92,.07);display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px">
@@ -151,18 +173,34 @@ input,select{font-family:inherit}
 <a href="mes-candidatures.html" style="display:flex;align-items:center;justify-content:center;min-height:48px;box-sizing:border-box;border-radius:999px;background:#2a64cc;color:#fff;font-size:15px;font-weight:700">Voir mes candidatures</a>
 </section>
 
-<form id="form-import" style="box-sizing:border-box;padding:20px 24px;background:#fff;border-radius:28px;box-shadow:0 12px 40px rgba(15,42,92,.07);display:flex;flex-direction:column;gap:10px">
-<label for="lien-offre" style="font-size:14px;font-weight:700">Une offre vue ailleurs ?</label>
-<input id="lien-offre" type="url" required maxlength="2048" placeholder="https://… lien de l'offre" style="box-sizing:border-box;width:100%;min-height:46px;padding:0 16px;border-radius:999px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-size:14.5px;font-weight:500">
-<button id="btn-importer" type="submit" style="min-height:46px;border-radius:999px;border:1.5px solid #9dbbea;background:#fff;color:#0f2a5c;font-size:14.5px;font-weight:600;cursor:pointer">Ajouter à la pile</button>
-<p id="message-import" aria-live="polite" hidden style="margin:0;font-size:14px;color:#35476b"></p>
-</form>
-
 </aside>
 
 </div>
 </main>
 
+<dialog class="fenetre-analyse ajout-fenetre" id="ajout-offre" aria-labelledby="ajout-titre">
+<div class="vue-tete"><h2 id="ajout-titre">Vous avez trouvé une offre ailleurs ?</h2><form method="dialog"><button type="submit" class="fermer" aria-label="Fermer" autofocus>✕</button></form></div>
+<div class="vue-corps" id="ajout-par-lien">
+<form class="ajout-form-lien" id="form-import">
+<label class="ajout-sr" for="lien-offre">Lien de l’annonce</label>
+<input class="ajout-champ" id="lien-offre" type="url" required maxlength="2048" placeholder="Collez le lien de l’annonce" autocomplete="off">
+<button type="submit" class="bouton bouton-bleu">Ajouter l’offre</button>
+</form>
+<p class="ajout-aide">Pas de lien ou site protégé ? <button type="button" class="lien" id="coller-annonce">Coller le texte de l’annonce</button></p>
+</div>
+<div class="vue-corps" id="ajout-par-texte" hidden>
+<div><button type="button" class="lien" id="retour-lien">← Revenir à l’ajout par lien</button></div>
+<form class="ajout-manuel" id="form-saisie-offre">
+<label>Intitulé du poste<input class="ajout-champ" name="titre" maxlength="200" required></label>
+<label>Entreprise<input class="ajout-champ" name="entreprise" maxlength="200" required></label>
+<label>Lieu (facultatif)<input class="ajout-champ" name="lieu" maxlength="200"></label>
+<label>Lien de l’annonce (facultatif)<input class="ajout-champ" name="url" type="url" maxlength="1000" placeholder="https://…"></label>
+<label>Texte de l’annonce<textarea class="ajout-champ" name="description" maxlength="10000" required></textarea></label>
+<button type="submit" class="bouton bouton-bleu">Ajouter l’offre</button>
+</form>
+</div>
+<p id="message-import" class="ajout-message" role="status" hidden></p>
+</dialog>
 </div>
 
 <script type="module">
@@ -426,7 +464,7 @@ import { ouvrirOffre } from "/fenetre-offre.js";
     }
   }
 
-  var NOMS_SOURCES = { LA_BONNE_ALTERNANCE: 'La bonne alternance', LIEN: 'Importée par lien', FRANCE_TRAVAIL: 'France Travail' };
+  var NOMS_SOURCES = { LA_BONNE_ALTERNANCE: 'La bonne alternance', LIEN: 'Importée par lien', FRANCE_TRAVAIL: 'France Travail', MANUELLE: 'Ajoutée manuellement' };
 
   // "2026-11-18" -> "18 nov." (on découpe la chaîne pour éviter les décalages de fuseau horaire)
   function dateCourte(iso) {
@@ -521,11 +559,15 @@ import { ouvrirOffre } from "/fenetre-offre.js";
     }
   }
 
-  // « Une offre vue ailleurs ? » : POST /api/v1/offres/import. L'offre importée est gardée directement.
+  var ajoutOffre = document.getElementById('ajout-offre');
+  var ajoutTitre = document.getElementById('ajout-titre');
+  var ajoutParLien = document.getElementById('ajout-par-lien');
+  var ajoutParTexte = document.getElementById('ajout-par-texte');
   var formImport = document.getElementById('form-import');
+  var formSaisie = document.getElementById('form-saisie-offre');
   var champLien = document.getElementById('lien-offre');
-  var btnImporter = document.getElementById('btn-importer');
   var messageImport = document.getElementById('message-import');
+  var ajoutEnCours = false;
 
   function afficherImport(texte, offre) {
     messageImport.textContent = texte;
@@ -540,30 +582,81 @@ import { ouvrirOffre } from "/fenetre-offre.js";
       });
       messageImport.appendChild(lien);
     }
-    messageImport.hidden = false;
+    messageImport.hidden = !texte;
   }
 
-  formImport.addEventListener('submit', async function (evenement) {
-    evenement.preventDefault();
-    if (!formImport.reportValidity()) return;
-    btnImporter.disabled = true;
-    afficherImport('Import en cours… (le site peut mettre quelques secondes à répondre)');
+  function afficherFormulaireOffre(saisieManuelle) {
+    ajoutParLien.hidden = saisieManuelle;
+    ajoutParTexte.hidden = !saisieManuelle;
+    ajoutTitre.textContent = saisieManuelle ? 'Coller le texte de l’annonce' : 'Vous avez trouvé une offre ailleurs ?';
+    afficherImport('');
+  }
+
+  document.getElementById('ouvrir-ajout').addEventListener('click', function () {
+    afficherFormulaireOffre(false);
+    ajoutOffre.showModal();
+  });
+
+  document.getElementById('coller-annonce').addEventListener('click', function () {
+    var champOrigine = formSaisie.elements.namedItem('url');
+    if (!champOrigine.value && champLien.validity.valid && champLien.value.length <= champOrigine.maxLength) {
+      champOrigine.value = champLien.value;
+    }
+    afficherFormulaireOffre(true);
+    formSaisie.elements.namedItem('titre').focus();
+  });
+
+  document.getElementById('retour-lien').addEventListener('click', function () {
+    afficherFormulaireOffre(false);
+    champLien.focus();
+  });
+
+  ajoutOffre.addEventListener('cancel', function (evenement) {
+    if (ajoutEnCours) evenement.preventDefault();
+  });
+
+  async function enregistrerOffre(formulaire, chemin, donnees, texteAttente, erreurChamps) {
+    if (ajoutEnCours || !formulaire.reportValidity()) return;
+    ajoutEnCours = true;
+    var boutons = ajoutOffre.querySelectorAll('button');
+    boutons.forEach(function (bouton) { bouton.disabled = true; });
+    afficherImport(texteAttente);
     try {
-      var reponse = await appelerApi('POST', '/api/v1/offres/import', { url: champLien.value.trim() });
+      var reponse = await appelerApi('POST', chemin, donnees);
       if (reponse.status === 401) return;
+      if (reponse.status === 422 && formulaire === formImport) {
+        afficherImport('Le texte de l’annonce n’a pas pu être récupéré. Cliquez sur « Coller le texte de l’annonce » pour ajouter cette offre.');
+        return;
+      }
       if (reponse.status === 400) {
-        afficherImport('Ce lien est refusé : il doit commencer par https:// et mener à un site web public.');
+        afficherImport(erreurChamps);
         return;
       }
       if (!reponse.ok) throw new Error();
       var offre = await reponse.json();
       afficherImport('Offre ajoutée à vos offres gardées : ' + offre.titre + '.', offre);
-      champLien.value = '';
+      formulaire.reset();
+      if (formulaire === formSaisie) formImport.reset();
     } catch (e) {
-      afficherImport("L'import a échoué. Réessayez dans un instant.");
+      afficherImport("L’offre n’a pas pu être ajoutée. Réessayez dans un instant.");
     } finally {
-      btnImporter.disabled = false;
+      ajoutEnCours = false;
+      boutons.forEach(function (bouton) { bouton.disabled = false; });
     }
+  }
+
+  formImport.addEventListener('submit', function (evenement) {
+    evenement.preventDefault();
+    enregistrerOffre(formImport, '/api/v1/offres/import',
+      { url: champLien.value.trim(), descriptionRequise: true },
+      'Import en cours…', 'Ce lien est refusé. Vérifiez son adresse ou collez le texte de l’annonce.');
+  });
+
+  formSaisie.addEventListener('submit', function (evenement) {
+    evenement.preventDefault();
+    var donnees = Object.fromEntries(new FormData(formSaisie));
+    enregistrerOffre(formSaisie, '/api/v1/offres/saisie', donnees,
+      'Ajout en cours…', 'Vérifiez l’intitulé, l’entreprise, le texte de l’annonce et le lien éventuel.');
   });
 
   formRecherche.addEventListener('submit', function (evenement) {
