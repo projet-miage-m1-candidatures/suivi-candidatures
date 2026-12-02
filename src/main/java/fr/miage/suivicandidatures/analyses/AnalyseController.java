@@ -1,6 +1,8 @@
 package fr.miage.suivicandidatures.analyses;
 
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Resume;
@@ -25,10 +27,12 @@ import org.springframework.web.bind.annotation.RestController;
 class AnalyseController {
 
 	private final AnalyseService analyses;
+	private final TravauxAnalyse travaux;
 	private final CandidatCourant candidatCourant;
 
-	AnalyseController(AnalyseService analyses, CandidatCourant candidatCourant) {
+	AnalyseController(AnalyseService analyses, TravauxAnalyse travaux, CandidatCourant candidatCourant) {
 		this.analyses = analyses;
+		this.travaux = travaux;
 		this.candidatCourant = candidatCourant;
 	}
 
@@ -36,6 +40,18 @@ class AnalyseController {
 	@ResponseStatus(HttpStatus.CREATED)
 	RapportAnalyse creer(@Valid @RequestBody DemandeAnalyse demande) {
 		return analyses.creer(candidatCourant.id(), demande);
+	}
+
+	/** Lance l'analyse en arrière-plan et répond tout de suite : le navigateur suit le travail avec {@link #suivre}. */
+	@PostMapping("/travaux")
+	@ResponseStatus(HttpStatus.ACCEPTED)
+	Map<String, UUID> lancer(@Valid @RequestBody DemandeAnalyse demande) {
+		return Map.of("id", travaux.lancer(candidatCourant.id(), demande));
+	}
+
+	@GetMapping("/travaux/{id}")
+	TravauxAnalyse.Etat suivre(@PathVariable UUID id) {
+		return travaux.lire(candidatCourant.id(), id);
 	}
 
 	@ExceptionHandler(MethodArgumentNotValidException.class)
