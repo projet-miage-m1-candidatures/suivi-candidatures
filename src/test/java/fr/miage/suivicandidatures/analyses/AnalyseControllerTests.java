@@ -630,6 +630,67 @@ class AnalyseControllerTests {
 		verifyNoInteractions(assistant);
 	}
 
+	@Test
+	void lanceLAnalyseEnArrierePlanEtDonneLeRapportQuandElleEstTerminee() throws Exception {
+		var candidat = connecter();
+		long cvId = creerCv(candidat);
+		String travail = lancer(candidat, cvId, OFFRE).andExpect(status().isAccepted()).andReturn().getResponse()
+				.getContentAsString();
+
+		JsonNode etat = attendre(candidat, json.readTree(travail).path("id").asString());
+		assertThat(etat.path("etat").asString()).isEqualTo("TERMINE");
+		mvc.perform(get(API + "/{id}", etat.path("analyseId").asLong()).cookie(candidat)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.offre.entreprise").value("Nova"));
+	}
+
+	@Test
+	void unTravailEchoueAvecLeStatutEtLeMessageDeLAnalyse() throws Exception {
+		var candidat = connecter();
+		long cvId = creerCv(candidat);
+		repondre("Ce n'est pas du JSON");
+		String travail = lancer(candidat, cvId, OFFRE).andExpect(status().isAccepted()).andReturn().getResponse()
+				.getContentAsString();
+
+		JsonNode etat = attendre(candidat, json.readTree(travail).path("id").asString());
+		assertThat(etat.path("etat").asString()).isEqualTo("ECHEC");
+		assertThat(etat.path("statut").asInt()).isEqualTo(502);
+		assertThat(etat.path("detail").asString()).isEqualTo("L'IA n'a pas réussi à analyser ce CV. Réessayez dans un instant.");
+		assertThat(etat.has("analyseId")).isFalse();
+	}
+
+	@Test
+	void refuseUnTravailInvalideOuDUnAutreCandidat() throws Exception {
+		var proprietaire = connecter();
+		var autre = connecter();
+		lancer(proprietaire, 1L, offreAvec("intitule", " ")).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.detail").value("L'intitulé du poste est obligatoire."));
+		long cvId = creerCv(proprietaire);
+		String id = json.readTree(lancer(proprietaire, cvId, OFFRE).andExpect(status().isAccepted()).andReturn()
+				.getResponse().getContentAsString()).path("id").asString();
+
+		mvc.perform(get(API + "/travaux/{id}", id).cookie(autre)).andExpect(status().isNotFound());
+		mvc.perform(get(API + "/travaux/{id}", UUID.randomUUID()).cookie(proprietaire)).andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.detail").value("Cette analyse n'existe plus. Relancez-la."));
+		attendre(proprietaire, id);
+	}
+
+	private ResultActions lancer(Cookie candidat, long cvId, Object offre) throws Exception {
+		return mvc.perform(post(API + "/travaux").cookie(candidat).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content(json.writeValueAsString(Map.of("cvId", cvId, "offre", offre))));
+	}
+
+	// Comme le navigateur : redemande l'état jusqu'à la fin du travail (5 s au plus).
+	private JsonNode attendre(Cookie candidat, String id) throws Exception {
+		for (int essai = 0; essai < 100; essai++) {
+			JsonNode etat = lire(mvc.perform(get(API + "/travaux/{id}", id).cookie(candidat)).andExpect(status().isOk()));
+			if (!etat.path("etat").asString().equals("EN_COURS")) {
+				return etat;
+			}
+			Thread.sleep(50);
+		}
+		throw new AssertionError("Le travail d'analyse ne s'est pas terminé.");
+	}
+
 	private ResultActions analyser(Cookie candidat, long cvId, Object offre) throws Exception {
 		return mvc.perform(post(API).cookie(candidat).with(csrf()).contentType(MediaType.APPLICATION_JSON)
 				.content(json.writeValueAsString(Map.of("cvId", cvId, "offre", offre))));

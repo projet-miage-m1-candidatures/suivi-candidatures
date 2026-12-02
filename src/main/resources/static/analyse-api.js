@@ -10,9 +10,23 @@ export class ErreurAnalyse extends Error {
 	}
 }
 
+const SUIVI_MS = 2000;
+const pause = ms => new Promise(fin => setTimeout(fin, ms));
+
 // demande : { cvId, offre: { offreId?, intitule, entreprise, lieu?, url?, texte } }. Renvoie le rapport complet.
+// L'analyse tourne en arrière-plan (elle peut dépasser les 30 s qu'accorde l'hébergeur à une requête) :
+// on la lance, puis on demande toutes les 2 s si elle est terminée.
 export async function creerAnalyse(demande) {
-	return requete("POST", API_ANALYSES, demande);
+	const { id } = await requete("POST", `${API_ANALYSES}/travaux`, demande);
+	for (;;) {
+		await pause(SUIVI_MS);
+		const travail = await requete("GET", `${API_ANALYSES}/travaux/${encodeURIComponent(id)}`).catch(erreur => {
+			// Travail perdu (serveur redémarré) : pas un 404, qui veut dire « CV introuvable » pour les pages.
+			throw erreur.statut === 404 ? new ErreurAnalyse(503, erreur.message) : erreur;
+		});
+		if (travail.etat === "TERMINE") return lireAnalyse(travail.analyseId);
+		if (travail.etat === "ECHEC") throw new ErreurAnalyse(travail.statut, travail.detail);
+	}
 }
 
 // Résumés du plus récent au plus ancien : { id, dateCreation, score, niveau, cvTitre, intitule, entreprise }.
