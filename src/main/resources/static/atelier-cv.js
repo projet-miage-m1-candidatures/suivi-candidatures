@@ -334,8 +334,9 @@ const citent = exigence => [...article.querySelectorAll("[data-chemin]")]
 	.filter(champ => termes(exigence).some(t => normaliser(champ.textContent).includes(t)));
 
 // Une action à la fois ; la position reste la même quand le plan est redessiné (après une relance, par exemple).
+// Le plan s'ouvre à la demande (« Adapter le CV »), comme « Améliorer le CV » : ouvrir l'atelier n'appelle pas l'IA.
 let actionCourante = 0;
-let planAffiche = false;
+let planOuvert = false;
 
 function montrerAction(position) {
 	const lignes = [...$("[data-actions]").children];
@@ -354,6 +355,11 @@ function montrerAction(position) {
 }
 $("[data-plan-precedente]").addEventListener("click", () => montrerAction(actionCourante - 1));
 $("[data-plan-suivante]").addEventListener("click", () => montrerAction(actionCourante + 1));
+$("[data-adapter]").addEventListener("click", () => { // à l'ouverture : la première action qui reste à faire
+	planOuvert = true;
+	$("[data-adapter]").parentElement.hidden = true;
+	montrerAction([...$("[data-actions]").children].findIndex(li => !li.classList.contains("faite")));
+});
 
 // « Terminer » en bas d'un bloc masque ses propositions sans les traiter (« Plus rien à corriger » serait faux) ;
 // « Reprendre » y revient là où on en était. Une relance de l'analyse affiche le nouveau plan d'adaptation.
@@ -410,7 +416,6 @@ function afficherPlan() {
 	const elements = [...rapport.actions.filter(a => exigences.has(a.exigenceId))
 		.map(action => ({ action, exigence: exigences.get(action.exigenceId) })), ...actionsDuScore()]
 		.sort((a, b) => b.action.gain - a.action.gain); // le plus rentable d'abord (tri stable)
-	const actions = elements.map(e => e.action);
 
 	$("[data-actions]").replaceChildren(...elements.map(({ action, exigence, chiffres }) => {
 		const faite = deja.has(exigence.id);
@@ -471,11 +476,12 @@ function afficherPlan() {
 		li.append(corps);
 		return li;
 	}));
-	if (!planAffiche) { // à l'ouverture : la première action qui reste à faire
-		planAffiche = true;
-		actionCourante = Math.max(0, actions.findIndex(a => !deja.has(a.exigenceId)));
+	if (planOuvert) {
+		montrerAction(actionCourante);
+	} else { // fermé : le bouton, ou rien à faire
+		$("[data-adapter]").parentElement.hidden = elements.length === 0;
+		$("[data-sans-action]").hidden = elements.length > 0;
 	}
-	montrerAction(actionCourante);
 }
 
 // La proposition d'une action : d'abord la réécriture prête du rapport d'analyse (instantanée), sinon celle de l'IA,
