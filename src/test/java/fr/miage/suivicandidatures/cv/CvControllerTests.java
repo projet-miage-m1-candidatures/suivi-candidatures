@@ -774,6 +774,8 @@ class CvControllerTests {
 			"AUTRE_VERSION, autre construction, Fiabiliser 1 000 dossiers., Fiabiliser 1 000 dossiers.",
 			"SANS_CHIFFRE, aucune valeur à compléter ni [nombre], Process records daily., Process records daily.",
 			"CHIFFRER, réécris le texte pour qu'il montre un résultat mesurable, Processed 700 records daily., Processed [nombre] records daily.",
+			// Dans un CV en anglais, l'IA traduit parfois le marqueur : il redevient [nombre], que la page surligne.
+			"CHIFFRER, réécris le texte pour qu'il montre un résultat mesurable, Processed [number] records daily., Processed [nombre] records daily.",
 			// Rien ne se compte : le texte revient tel quel, sans nouvel essai, et la page passe à la ligne suivante.
 			"CHIFFRER, réécris le texte pour qu'il montre un résultat mesurable, I process 1000 records., I process 1000 records."
 	})

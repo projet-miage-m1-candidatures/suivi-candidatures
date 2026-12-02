@@ -92,9 +92,10 @@ export async function integrerReponse(id, { chemin, avant, question, reponse }) 
 // parmi « chemins », reprend l'un des « termes » exacts (ou sa traduction parmi « variantes » si le CV est dans
 // l'autre langue) et rédige une phrase complète ; « contexte » cite l'offre.
 // Sans réponse (204) : aucune expérience du CV ne relève du domaine demandé.
-export async function proposerPourExigence(id, { libelle, termes, conseil, contexte, chemins, variantes = [], experienceDeDomaine = false }) {
+// aGarder : les termes que la ligne réécrite doit garder (atelier-cv.js, termesAGarder), vérifiés par le serveur.
+export async function proposerPourExigence(id, { libelle, termes, conseil, contexte, chemins, variantes = [], experienceDeDomaine = false, aGarder = [] }) {
 	return requeteCv("POST", `/${encodeURIComponent(id)}/ameliorations/exigence`,
-		{ libelle, termes, conseil, contexte, chemins, variantes, experienceDeDomaine });
+		{ libelle, termes, conseil, contexte, chemins, variantes, experienceDeDomaine, aGarder });
 }
 
 export async function telechargerPdf(id) {

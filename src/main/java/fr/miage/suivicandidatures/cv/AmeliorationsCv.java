@@ -66,7 +66,7 @@ class AmeliorationsCv {
 	private static final String CONSIGNES_PROPOSITIONS = PromptAmeliorationsCv.relecture();
 	private static final Pattern NOMBRE = Pattern.compile(
 			"(?:(?<valeur>(?:(?<![\\p{L}\\p{N}])[+−-])?\\p{Nd}++(?:\\h++\\p{Nd}{3}(?!\\p{Nd}))*+"
-					+ "(?:[.,]\\p{Nd}++)*+)|\\[nombre\\])(?<unite>\\h*%)?");
+					+ "(?:[.,]\\p{Nd}++)*+)|\\[(?i:nombre|number)\\])(?<unite>\\h*%)?"); // « [number] » d'un CV en anglais devient [nombre]
 	private static final Pattern NOUVELLE_REALISATION = Pattern.compile("experiences\\.(\\d+)\\.realisations\\.\\d+");
 	private static final Pattern ESPACES_HORIZONTAUX = Pattern.compile("\\h");
 	private static final Pattern MARQUEUR_NOMBRE = Pattern.compile("\\[nombre\\]");
