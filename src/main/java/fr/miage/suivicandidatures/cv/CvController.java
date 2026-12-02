@@ -3,9 +3,12 @@ package fr.miage.suivicandidatures.cv;
 import java.net.URI;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import fr.miage.suivicandidatures.commun.CandidatCourant;
+import fr.miage.suivicandidatures.commun.Travaux;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
@@ -48,14 +51,16 @@ class CvController {
 	private final CvPdf pdf;
 	private final ImportCvService importCv;
 	private final AmeliorationsCv ameliorations;
+	private final TravauxAmeliorations travaux;
 
 	CvController(CvService service, CandidatCourant candidatCourant, CvPdf pdf, ImportCvService importCv,
-			AmeliorationsCv ameliorations) {
+			AmeliorationsCv ameliorations, TravauxAmeliorations travaux) {
 		this.service = service;
 		this.candidatCourant = candidatCourant;
 		this.pdf = pdf;
 		this.importCv = importCv;
 		this.ameliorations = ameliorations;
+		this.travaux = travaux;
 	}
 
 	@GetMapping
@@ -95,6 +100,21 @@ class CvController {
 		return ameliorations.proposer(service.lire(candidatCourant.id(), id), enUnClic);
 	}
 
+	/** Même relecture, lancée en arrière-plan : le navigateur la suit avec {@link #suivreAmeliorations}. */
+	@PostMapping("/{id}/ameliorations/travaux")
+	@ResponseStatus(HttpStatus.ACCEPTED)
+	Map<String, UUID> lancerAmeliorations(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean enUnClic,
+			@RequestParam(defaultValue = "false") boolean chiffres) {
+		Long candidat = candidatCourant.id();
+		Cv cv = service.lire(candidat, id); // CV introuvable : 404 tout de suite, pas un travail en échec
+		return Map.of("id", travaux.lancer(candidat, () -> ameliorations.proposer(cv, enUnClic, chiffres)));
+	}
+
+	@GetMapping("/ameliorations/travaux/{travail}")
+	Travaux.Etat<AmeliorationsCv.Propositions> suivreAmeliorations(@PathVariable UUID travail) {
+		return travaux.lire(candidatCourant.id(), travail);
+	}
+
 	@PostMapping("/{id}/ameliorations/reformuler")
 	AmeliorationsCv.Reformulation reformuler(@PathVariable Long id,
 			@Valid @RequestBody AmeliorationsCv.DemandeReformulation demande) {
@@ -105,6 +125,17 @@ class CvController {
 	AmeliorationsCv.Reformulation integrer(@PathVariable Long id,
 			@Valid @RequestBody AmeliorationsCv.DemandeIntegration demande) {
 		return ameliorations.integrer(service.lire(candidatCourant.id(), id), demande);
+	}
+
+	/**
+	 * Atelier CV : une proposition prête pour une exigence de l'offre que le CV ne prouve pas encore. 204 : aucune
+	 * expérience du CV ne relève du domaine demandé.
+	 */
+	@PostMapping("/{id}/ameliorations/exigence")
+	ResponseEntity<AmeliorationsCv.Proposition> proposerPourExigence(@PathVariable Long id,
+			@Valid @RequestBody AmeliorationsCv.DemandeExigence demande) {
+		return ameliorations.proposerPourExigence(service.lire(candidatCourant.id(), id), demande)
+				.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.noContent().build());
 	}
 
 	@GetMapping("/{id}/pdf")

@@ -456,7 +456,7 @@ function panneau(courant) {
 // Tout ce qu'il reste à corriger, en deux groupes : face à l'offre, puis la qualité du CV.
 function elementsDuPlan() {
 	const exigence = id => rapport.exigences.find(e => e.id === id);
-	// 1. Les actions rédigées par l'analyse (au plus 6, de la plus rentable à la moins rentable).
+	// 1. Les actions rédigées par l'analyse, de la plus rentable à la moins rentable.
 	const offre = rapport.actions.map(action => {
 		const visee = exigence(action.exigenceId);
 		return { id: action.id, titre: action.titre, detail: action.detail, priorite: action.priorite, exigence: visee?.libelle };

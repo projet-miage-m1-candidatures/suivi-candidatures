@@ -33,7 +33,9 @@ class VerificationAnalyseTests {
 					assertThat(e.termesOffre()).containsExactly("Excel");
 					assertThat(e.variantes()).containsExactly("Calc");
 				});
-		assertThatThrownBy(() -> GrilleOffre.verifier(json.readTree(grille), "Permis B et organisation"))
+		// Une offre courte garde ses deux exigences ; seule une grille vide est illisible.
+		assertThat(GrilleOffre.verifier(json.readTree(grille), "Permis B et organisation")).hasSize(2);
+		assertThatThrownBy(() -> GrilleOffre.verifier(json.readTree(grille), "Salaire attractif"))
 				.isInstanceOf(ApiException.class);
 		assertThat(GrilleOffre.verifier(json.readTree(grille.replace("Calc", "EXCEL")), offre))
 				.first().satisfies(e -> {
@@ -154,7 +156,8 @@ class VerificationAnalyseTests {
 	@Test
 	void lieLesReecrituresAuxExigencesNonProuveesEtVerifieLeTexteExistant() {
 		var contenu = json.readTree("""
-				{"projets":[{"titre":"Entrepôt","description":"Chargements automatisés avec Airflow"}]}
+				{"projets":[{"titre":"Entrepôt","description":"Chargements automatisés avec Airflow"}],
+				 "formations":[{"diplome":"Licence informatique"}]}
 				""");
 		var cv = new Instantane(1L, "CV", "FR", contenu, 1, false);
 		var texte = new TexteCv(contenu);
@@ -164,8 +167,11 @@ class VerificationAnalyseTests {
 		var reponse = json.readTree("""
 				{"reecritures":[
 				  {"chemin":"projets.0.description","avant":"Chargements","apres":"Piloté les chargements","exigences":["ETL"]},
+				  {"chemin":"formations.0.diplome","avant":"Licence informatique","apres":"Licence informatique, ETL","exigences":["ETL"]},
 				  {"chemin":"projets.0.description","avant":"Chargements automatisés avec Airflow",
 				   "apres":"Géré 999","exigences":["ETL"]},
+				  {"chemin":"projets.0.description","avant":"Chargements automatisés avec Airflow",
+				   "apres":"Chargements automatisés avec Airflow ; précisez l'ETL, si vous l'avez utilisé","exigences":["ETL"]},
 				  {"chemin":"projets.0.description","avant":"Chargements automatisés avec Airflow",
 				   "apres":"Piloté les chargements de 999 flux","exigences":["ETL","Airflow","Inventé"]},
 				  {"chemin":"projets.0.description","avant":"Chargements automatisés avec Airflow",
@@ -186,7 +192,7 @@ class VerificationAnalyseTests {
 	}
 
 	@Test
-	void trieEtLimiteLesActionsSansDependreDesConseilsIa() {
+	void trieLesActionsSansLimiteNiDependreDesConseilsIa() {
 		var cv = json.readTree("""
 				{"competences":[{"elements":["Canva"]}]}
 				""");
@@ -196,7 +202,7 @@ class VerificationAnalyseTests {
 		var evaluation = new EvaluationExigences(cv, new TexteCv(cv), LocalDate.of(2026, 11, 29));
 		var exigences = IntStream.range(0, grille.size()).mapToObj(i -> evaluation.evaluer(i, grille.get(i))).toList();
 		var actions = VerificationAnalyse.calculerActions(exigences, grille);
-		assertThat(actions).extracting(Action::exigenceId).containsExactly("e3", "e4", "e2", "e1", "e5", "e6");
+		assertThat(actions).extracting(Action::exigenceId).containsExactly("e3", "e4", "e2", "e1", "e5", "e6", "e7", "e8");
 		assertThat(actions.getFirst().priorite()).isEqualTo(Priorite.HAUTE);
 		assertThat(actions.get(2).priorite()).isEqualTo(Priorite.MOYENNE);
 		assertThat(actions.get(3).priorite()).isEqualTo(Priorite.MOYENNE);

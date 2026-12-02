@@ -1,0 +1,56 @@
+/* Carte d'une proposition de l'IA, commune à Mon CV et à l'atelier CV :
+   où (lieu), ce qu'il y a maintenant dans le CV, la proposition modifiable, puis Accepter · Refuser · Reformuler. */
+.proposition{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;border:1.5px solid #dbe6f7;background:#fff}
+.proposition[data-choix=acceptee]{border-color:#e3edfc;background:#f3faf6}
+.proposition[data-choix=refusee],.proposition[data-choix=perimee]{border-color:#e3edfc;background:#f8f9fb}
+.proposition p{margin:0}
+.proposition .lieu{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;color:#4a5f86}
+.proposition .lieu b{flex:none;color:#a35b00}
+.proposition .lieu i{font-style:normal;color:#0f2a5c}
+.proposition[data-choix=acceptee] .lieu b{color:#14573f}
+.proposition[data-choix=refusee] .lieu b,.proposition[data-choix=perimee] .lieu b{color:#6b7a96}
+
+/* « Maintenant dans votre CV » puis la proposition, l'un sous l'autre. */
+.proposition .version{display:flex;flex-direction:column;gap:6px;padding:10px 14px;border-radius:12px}
+.proposition .version small{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.proposition .avant{background:#f4f6fa;color:#4a5f86;font-size:14px;line-height:1.5}
+.proposition .avant small{color:#4a5f86}
+.proposition .avant.vide p{font-style:italic}
+.proposition .apres{background:#eef8f2;color:#0f2a5c;font-size:15px;font-weight:600;line-height:1.5}
+.proposition .apres small{color:#14573f}
+.proposition[data-choix=refusee] .apres,.proposition[data-choix=perimee] .apres{background:#f4f6fa;color:#6b7a96;font-weight:500}
+.proposition[data-choix=refusee] .apres small,.proposition[data-choix=perimee] .apres small{color:#6b7a96}
+
+/* Le texte proposé, modifiable ; un calque identique placé dessous surligne les passages à remplir. */
+.champ-apres{position:relative;border-radius:10px;background:#fff}
+.champ-apres textarea,.champ-apres-calque{box-sizing:border-box;width:100%;padding:8px 10px;border:1.5px solid transparent;border-radius:10px;font:inherit;font-size:14.5px;font-weight:500;line-height:1.55;white-space:pre-wrap;overflow-wrap:break-word}
+.champ-apres textarea{position:relative;display:block;min-height:3.4em;border-color:#cfe7da;background:transparent;color:#0f2a5c;resize:vertical;transition:border-color .15s,box-shadow .15s}
+.champ-apres textarea:hover{border-color:#a9d4bd}
+.champ-apres textarea:focus,.champ-apres textarea:focus-visible{outline:none;border-color:#3a9a6a;box-shadow:0 0 0 3px rgba(58,154,106,.15)}
+.champ-apres textarea:disabled{color:#6b7a96}
+.champ-apres-calque{position:absolute;inset:0;overflow:hidden;color:transparent;pointer-events:none}
+.champ-apres-calque mark{background:#fff1c2;color:transparent;border-radius:4px;box-shadow:0 0 0 2px #fff1c2}
+.trou{padding:0 4px;border-radius:6px;background:#fff1c2;color:#8a5a00}
+
+.proposition .raison{font-size:13px;color:#4a5f86;line-height:1.5}
+.proposition .consigne-trous{font-size:13px;color:#8a5a00}
+.proposition .erreur{padding:8px 10px;font-size:13.5px}
+
+/* Une seule ligne : Accepter et Reformuler à gauche, le lien Refuser collé au bord droit. */
+.proposition .choix{display:flex;flex-wrap:nowrap;align-items:center;gap:8px 14px}
+.proposition .choix .bouton{min-height:38px;padding:0 18px;font-size:13.5px}
+.proposition .choix .bouton-reformuler{gap:6px;border:1.5px solid #f0d49a;background:#fffaf0;color:#5a3d00;font-weight:700}
+.proposition .choix .bouton-reformuler:hover:not(:disabled){background:#fff1c2}
+.proposition .bouton-reformuler svg{transition:transform .15s}
+.proposition .bouton-reformuler[aria-expanded=true] svg{transform:rotate(180deg)}
+.proposition .choix .lien.lien-refuser{margin-left:auto;color:#b42318;font-weight:700}
+.proposition .choix .bouton:disabled{opacity:.55;cursor:default}
+/* Menu « Reformuler » : Plus court, Autre version. */
+.proposition .reformuler .menu-reglage{left:0;right:auto;min-width:250px}
+.proposition .reformuler .menu-reglage button{flex-direction:column;align-items:flex-start;gap:1px;min-height:0;padding:8px 12px;font-size:14px;font-weight:700}
+.proposition .reformuler .menu-reglage button span{font-size:12.5px;font-weight:500;color:#4a5f86}
+.proposition .choix .lien{align-self:center;padding:4px 0;font-size:13.5px;color:#4a5f86;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
+.proposition .choix .lien:disabled{opacity:.45;cursor:default}
+.proposition .bouton-vert{border:0;background:#3a9a6a;color:#fff;font-weight:700}
+.proposition .bouton-vert:hover:not(:disabled){background:#2f8459}
+@media (max-width:480px){.proposition{padding:12px}.proposition .choix{flex-wrap:wrap;gap:6px 14px}}

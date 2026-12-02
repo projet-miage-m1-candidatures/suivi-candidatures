@@ -49,12 +49,13 @@ class AnalyseService {
 
 	RapportAnalyse creer(Long candidat, DemandeAnalyse demande) {
 		OffreDemandee offre = demande.offre();
+		// Le candidat est passé en paramètre : en arrière-plan, la session n'est pas lisible (404 si l'offre n'est pas à lui).
 		if (offre.offreId() != null) {
-			offres.trouver(offre.offreId());
+			offres.trouverPour(offre.offreId(), candidat);
 		}
 		Instantane cv = cvs.charger(candidat, demande.cvId());
 		LocalDate dateCalcul = LocalDate.now();
-		var grille = grilles.obtenir(candidat, offre.texte(), () -> demander("extraction", PromptAnalyseCv.EXTRACTION,
+		var grille = grilles.obtenir(candidat, cv.langue(), offre.texte(), () -> demander("extraction", PromptAnalyseCv.EXTRACTION,
 				PromptAnalyseCv.messageExtraction(json, cv.langue(), offre.texte()), objet -> GrilleOffre.verifier(objet, offre.texte())));
 		TexteCv texte = new TexteCv(cv.contenu());
 		var evaluation = new EvaluationExigences(cv.contenu(), texte, dateCalcul);

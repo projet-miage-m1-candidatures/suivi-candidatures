@@ -26,6 +26,14 @@ public class OffreService {
         return OffreDetail.depuis(trouverPour(id, candidatCourant::id));
     }
 
+    /**
+     * L'offre telle que la voit ce candidat. Pour un traitement en arrière-plan : la session n'y est pas lisible, on
+     * passe donc le candidat de la requête qui l'a lancé.
+     */
+    public OffreDetail trouverPour(Long id, Long candidat) {
+        return OffreDetail.depuis(trouverPour(id, () -> candidat));
+    }
+
     Offre trouverPour(Long id, Supplier<Long> candidat) {
         return offreRepository.findById(id)
                 .filter(offre -> offre.accessiblePar(candidat))

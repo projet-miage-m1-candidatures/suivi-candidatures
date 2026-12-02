@@ -30,7 +30,15 @@ final class GrilleOffre {
 			"logiciel", "logiciels", "framework", "frameworks", "langage", "langages", "plateforme", "tools", "software",
 			"data integration", "intégration de données", "DevOps", "CI/CD", "conteneurs", "containers")
 			.map(RechercheTerme::normaliser).collect(Collectors.toUnmodifiableSet());
+	/** Mots que presque tout CV contient : seuls, ils prouveraient n'importe quelle exigence (« entreprise », « clients »). */
+	private static final Set<String> TERMES_GENERIQUES = Stream.of("entreprise", "entreprises", "société", "client",
+			"clients", "service", "services", "équipe", "équipes", "poste", "mission", "missions", "travail", "activité",
+			"activités", "projet", "projets", "gérer", "assurer", "participer", "réaliser", "travailler", "company",
+			"customer", "customers", "team", "work", "job", "manage")
+			.map(RechercheTerme::normaliser).collect(Collectors.toUnmodifiableSet());
 	private static final String BORD_MOT = "[\\p{L}\\p{N}]";
+	/** Une durée (« 5 An(s) », « 3 years of experience ») ne prouve rien : seules les dates des expériences la mesurent. */
+	private static final Pattern DUREE = Pattern.compile("(?iu)^\\d+\\s*(?:an\\(s\\)|ans?|années?|years?|mois|months?)(?!\\p{L})");
 
 	static final List<Integer> NIVEAUX_ETUDES = List.of(-1, 0, 2, 3, 5, 8);
 	static final List<String> NIVEAUX_LANGUE = List.of("A1", "A2", "B1", "B2", "C1", "C2");
@@ -54,8 +62,9 @@ final class GrilleOffre {
 				}
 			}
 		}
-		if (exigences.size() < 3) {
-			LOG.warn("Grille : moins de 3 exigences valides à l’extraction ({})", exigences.size());
+		// Une offre courte peut n'avoir qu'une ou deux exigences : seule une grille vide est illisible.
+		if (exigences.isEmpty()) {
+			LOG.warn("Grille : aucune exigence valide à l’extraction");
 			throw reponseIllisible();
 		}
 		return List.copyOf(exigences);
@@ -119,6 +128,13 @@ final class GrilleOffre {
 				ajouter(terme, variantes, dejaVus, MAX_VARIANTES, "variantes", index);
 			}
 		});
+		if (categorie == Categorie.EXPERIENCE) {
+			boolean exactsRetires = exacts.removeIf(GrilleOffre::duree);
+			boolean variantesRetirees = variantes.removeIf(GrilleOffre::duree);
+			if (exactsRetires || variantesRetirees) {
+				corriger(index, "durée retirée des termes : seules les dates des expériences la mesurent");
+			}
+		}
 		retirerFragments(exacts, offre, index);
 		if (exacts.isEmpty() && annees == null
 				&& variantes.stream().noneMatch(t -> !termeCourt(t) && new RechercheTerme(t).trouve(offre))) {
@@ -154,6 +170,10 @@ final class GrilleOffre {
 		if (exacts.removeAll(fragments)) {
 			corriger(index, "terme présent seulement dans un terme plus long retiré : " + String.join(", ", fragments));
 		}
+	}
+
+	static boolean duree(String terme) {
+		return DUREE.matcher(terme).find();
 	}
 
 	static boolean categorieOutil(String terme) {
@@ -243,6 +263,8 @@ final class GrilleOffre {
 			String terme = valeur.stringValue("").strip();
 			if (RechercheTerme.normaliser(terme).isEmpty() || terme.codePointCount(0, terme.length()) > 60) {
 				corriger(index, champ + " : terme vide, non textuel ou trop long ignoré");
+			} else if (TERMES_GENERIQUES.contains(RechercheTerme.normaliser(terme))) {
+				corriger(index, champ + " : terme générique ignoré (« " + terme + " »)");
 			} else {
 				lire.accept(terme);
 			}

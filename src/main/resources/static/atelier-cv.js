@@ -4,11 +4,12 @@
 import { appelerApi } from "/api.js";
 import { apiCandidatures, messageErreur } from "/candidatures-outils.js";
 import { afficherCv, echapper, evaluerCv, MODELES, normaliserContenu, reglages } from "/cv-rendu.js";
-import { barreReglages, basculerMenu, brancherReglages } from "/reglages-apercu.js";
+import { CHEVRON, barreReglages, basculerMenu, brancherReglages, fermerMenus } from "/reglages-apercu.js";
 import { brancherFeuille, ecrireChemin, LIGNE, lireChemin, placerCurseur } from "/feuille-modifiable.js";
 import { dessinerPages, LARGEUR_PAGE } from "/pages-cv.js";
 import { creerAnalyse, demandeDeRelance, NIVEAUX } from "/analyse-api.js";
-import { integrerReponse } from "/cv-api.js";
+import { proposerAmeliorationsEnArrierePlan, proposerPourExigence, reformulerProposition } from "/cv-api.js";
+import { resteARemplir, synchroniser } from "/proposition-ia.js";
 
 const $ = selecteur => document.querySelector(selecteur);
 const id = new URLSearchParams(location.search).get("candidature");
@@ -25,7 +26,6 @@ let cv = null;      // la copie adaptée
 let reference = null; // analyse du CV de base : l'« avant » de la comparaison (null s'il n'y en a pas)
 let base = null;      // CV de base dans son état actuel (null s'il a été supprimé)
 let vue = "adapte";   // feuille affichée : « adapte » (modifiable) ou « base » (lecture seule)
-let cible = null;   // exigence repérée sur la feuille
 
 function creer(balise, classe, texte) {
 	const element = document.createElement(balise);
@@ -58,6 +58,8 @@ async function lireJson(chemin) {
 
 const valeur = chemin => lireChemin(cv.contenu, chemin);
 const ecrire = (chemin, texte) => ecrireChemin(cv.contenu, chemin, texte);
+// Texte actuel d'un champ, comme le serveur l'envoie : une liste de compétences devient « SQL, Python ».
+const texteActuel = chemin => { const v = valeur(chemin); return Array.isArray(v) ? v.join(", ") : v ?? ""; };
 
 // ---------- Feuille ----------
 
@@ -138,7 +140,6 @@ function afficherFeuille(focus) {
 	afficherCv(article, cv, montrer ? differences(cv.contenu, base.contenu, "cv-modifie") : null, { editable: true });
 	article.setAttribute("aria-label", "CV adapté à l'offre, modifiable");
 	resumerChangements();
-	if (cible) reperer(cible, false);
 	paginerFeuille();
 	placerCurseur(article, focus);
 }
@@ -332,51 +333,106 @@ const termes = exigence => [exigence.libelle, ...(exigence.termesOffre ?? []), .
 const citent = exigence => [...article.querySelectorAll("[data-chemin]")]
 	.filter(champ => termes(exigence).some(t => normaliser(champ.textContent).includes(t)));
 
-// Surligne les textes de la feuille qui citent l'exigence (ses termes ou leurs variantes).
-function reperer(exigence, defiler = true) {
-	article.querySelectorAll(".cv-cible").forEach(champ => champ.classList.remove("cv-cible"));
-	const trouves = citent(exigence);
-	trouves.forEach(champ => champ.classList.add("cv-cible"));
-	if (defiler) {
-		if (trouves.length) trouves[0].scrollIntoView({ behavior: "smooth", block: "center" });
-		else notifier(`Votre CV ne cite pas encore « ${exigence.libelle} ».`);
-	}
-}
-
 // Une action à la fois ; la position reste la même quand le plan est redessiné (après une relance, par exemple).
 let actionCourante = 0;
+let planAffiche = false;
 
 function montrerAction(position) {
 	const lignes = [...$("[data-actions]").children];
 	actionCourante = Math.max(0, Math.min(position, lignes.length - 1));
 	lignes.forEach((li, i) => { li.hidden = i !== actionCourante; });
+	$("[data-actions]").hidden = false;
+	$("[data-fin-adaptation]").hidden = true;
+	$("[data-terminer-adaptation]").hidden = lignes.length === 0;
+	lignes[actionCourante]?.querySelectorAll(".champ-apres textarea").forEach(synchroniser);
 	$("[data-sans-action]").hidden = lignes.length > 0;
 	$("[data-plan-nav]").hidden = lignes.length < 2;
 	$("[data-plan-position]").textContent = `${actionCourante + 1} / ${lignes.length}`;
 	$("[data-plan-precedente]").disabled = actionCourante === 0;
 	$("[data-plan-suivante]").disabled = actionCourante === lignes.length - 1;
+	lignes[actionCourante]?.dispatchEvent(new Event("affichee")); // la proposition se prépare quand l'action est vue
 }
 $("[data-plan-precedente]").addEventListener("click", () => montrerAction(actionCourante - 1));
 $("[data-plan-suivante]").addEventListener("click", () => montrerAction(actionCourante + 1));
 
+// « Terminer » en bas d'un bloc masque ses propositions sans les traiter (« Plus rien à corriger » serait faux) ;
+// « Reprendre » y revient là où on en était. Une relance de l'analyse affiche le nouveau plan d'adaptation.
+function brancherTerminer(bloc, caches, reprendre) {
+	$(`[data-terminer-${bloc}]`).addEventListener("click", () => {
+		for (const cache of [...caches, `[data-terminer-${bloc}]`]) $(cache).hidden = true;
+		$(`[data-fin-${bloc}]`).hidden = false;
+	});
+	$(`[data-reprendre-${bloc}]`).addEventListener("click", reprendre);
+}
+brancherTerminer("adaptation", ["[data-actions]", "[data-plan-nav]"], () => montrerAction(actionCourante));
+
+const ETATS = {
+	MANQUANTE: { libelle: "Absent du CV", classe: "etat-manquante" },
+	PARTIELLE: { libelle: "Cité sans preuve", classe: "etat-partielle" },
+};
+
+// Deux actions de plus, tirées du détail du score : l'intitulé du poste et les résultats chiffrés. Chacune porte une
+// pseudo-exigence (id, libellé, mot attendu) pour suivre le même chemin que les exigences de l'offre.
+function actionsDuScore() {
+	const manque = code => {
+		const critere = rapport.detailScore?.find(c => c.code === code);
+		return critere && critere.poids > 0 ? critere.poids - critere.points : 0;
+	};
+	const liste = [];
+	// Sans mention de genre (« H/F », « (m/f/d) »), marque inclusive (« (e) », « ·e ») ni tiret isolé, comme le serveur
+	// (AccordDeGenre) : « Chargé(e) de clientèle - Lyon H/F » → « Chargé de clientèle Lyon ». L'IA l'accorde ensuite au titre.
+	const intitule = rapport.offre?.intitule
+		?.replace(/\(?(?<![\p{L}\p{N}])[HFMWXD](?:\s*\/\s*[HFMWXD]){1,2}(?![\p{L}\p{N}])\)?/giu, " ")
+		.replace(/\s\((?:e|es|ne|nes|le|les|se|ses|ère|ères|euse|euses|rice|trice)\)/giu, "")
+		.replace(/(?<=\p{L})(?:\(\p{L}{1,4}\)|·\p{L}{1,4})/gu, "")
+		.replace(/\s+[-–—|]\s+/g, " ").replace(/\s+/g, " ").trim();
+	if (intitule && manque("INTITULE") > 0) {
+		liste.push({
+			action: { exigenceId: "intitule", titre: "Reprendre l'intitulé de l'offre", priorite: "HAUTE", gain: manque("INTITULE"),
+				detail: "Les recruteurs et les logiciels de tri filtrent d'abord sur l'intitulé : reprenez celui de l'offre dans le poste visé, s'il vous correspond." },
+			exigence: { id: "intitule", libelle: `Intitulé de l'offre : ${intitule}`, termesAbsents: [intitule], chemins: ["identite.titre"] },
+		});
+	}
+	if (manque("RESULTATS") > 0) {
+		liste.push({
+			action: { exigenceId: "resultats", titre: "Chiffrer vos résultats", priorite: "MOYENNE", gain: manque("RESULTATS"), jusqua: true,
+				detail: "Un chiffre rend une réalisation crédible. Une réalisation à la fois : remplacez [nombre] par votre vraie valeur, ou refusez si vous ne la connaissez pas." },
+			exigence: { id: "resultats", libelle: "Résultats mesurables" },
+			chiffres: true,
+		});
+	}
+	return liste;
+}
+
 function afficherPlan() {
 	const deja = faites();
 	const exigences = new Map(rapport.exigences.map(e => [e.id, e]));
-	const actions = rapport.actions.filter(a => exigences.has(a.exigenceId));
-	$("[data-actions]").replaceChildren(...actions.map(action => {
-		const exigence = exigences.get(action.exigenceId);
+	const elements = [...rapport.actions.filter(a => exigences.has(a.exigenceId))
+		.map(action => ({ action, exigence: exigences.get(action.exigenceId) })), ...actionsDuScore()]
+		.sort((a, b) => b.action.gain - a.action.gain); // le plus rentable d'abord (tri stable)
+	const actions = elements.map(e => e.action);
+
+	$("[data-actions]").replaceChildren(...elements.map(({ action, exigence, chiffres }) => {
 		const faite = deja.has(exigence.id);
 		const li = creer("li", faite ? "faite" : "");
-		const coche = creer("input");
-		Object.assign(coche, { type: "checkbox", checked: faite });
-		coche.setAttribute("aria-label", `Fait : ${action.titre}`);
-		coche.addEventListener("change", () => { basculer(exigence.id, coche.checked); li.classList.toggle("faite", coche.checked); });
+		// Acceptée ou refusée, l'action est traitée ; « Revoir » la rouvre avec une proposition.
+		const etatTraitee = creer("p", "traitee", "✓ Traitée · ");
+		const revoir = creer("button", "lien", "Revoir");
+		revoir.type = "button";
+		etatTraitee.append(revoir);
+		etatTraitee.hidden = !faite;
+		const estFaite = () => li.classList.contains("faite");
+		const marquerFaite = oui => { basculer(exigence.id, oui); li.classList.toggle("faite", oui); etatTraitee.hidden = !oui; };
 
 		const corps = creer("div", "action-corps");
 		const tete = creer("div", "action-tete");
 		tete.append(creer("strong", "", action.titre));
-		if (action.gain > 0) tete.append(creer("span", "gain", `+${action.gain} pt${action.gain > 1 ? "s" : ""}`));
-		corps.append(tete, creer("span", `pastille priorite-${action.priorite}`, PRIORITES[action.priorite] ?? ""));
+		if (action.gain > 0) tete.append(creer("span", "gain", `${action.jusqua ? "jusqu'à " : ""}+${action.gain} pt${action.gain > 1 ? "s" : ""}`));
+		const pastilles = creer("div", "pastilles");
+		const etat = ETATS[exigence.statut];
+		if (etat) pastilles.append(creer("span", `pastille ${etat.classe}`, etat.libelle));
+		pastilles.append(creer("span", `pastille priorite-${action.priorite}`, PRIORITES[action.priorite] ?? ""));
+		corps.append(tete, pastilles);
 		if (action.detail) corps.append(creer("p", "", action.detail));
 		const absents = exigence.termesAbsents ?? [];
 		if (absents.length) {
@@ -392,45 +448,254 @@ function afficherPlan() {
 			}
 			corps.append(mots);
 		}
-		const liens = creer("div", "liens-action");
-		const voir = creer("button", "lien", "Repérer sur la feuille");
-		voir.type = "button";
-		voir.addEventListener("click", () => { cible = exigence; reperer(exigence); });
-		const aider = creer("button", "lien", "✦ M'aider avec l'IA");
-		aider.type = "button";
-		aider.setAttribute("aria-expanded", "false");
-		const panneau = aideIa(exigence, () => {
-			coche.checked = true;
-			basculer(exigence.id, true);
-			li.classList.add("faite");
-		});
-		panneau.hidden = true;
-		aider.addEventListener("click", () => {
-			panneau.hidden = !panneau.hidden;
-			aider.setAttribute("aria-expanded", String(!panneau.hidden));
-			if (!panneau.hidden) {
-				panneau.dispatchEvent(new Event("ouvrir"));
-				panneau.querySelector("textarea").focus();
-			}
-		});
-		liens.append(voir, aider);
-		corps.append(liens, panneau);
-		li.append(coche, corps);
+
+		const zone = creer("div", "zone-proposition");
+		// Acceptée ou refusée, l'action est traitée : on passe à la suivante.
+		const traitee = () => { marquerFaite(true); montrerAction(actionCourante + 1); };
+		const fait = FAITS_DU_PARCOURS[exigence.categorie];
+		// Une expérience de domaine (« expérience en administratif », « 2 ans en comptabilité ») se nomme dans une
+		// expérience qui en relève déjà : ses dates comptent alors pour la durée. Une durée seule (« 3 ans
+		// d'expérience », sans terme), ou une analyse antérieure qui ne la distingue pas (duree absente), garde le lien.
+		const domaine = exigence.categorie === "EXPERIENCE"
+			&& (exigence.duree === false || exigence.duree === true && (exigence.termesOffre?.length ?? 0) > 0);
+		const proposition = chiffres ? propositionChiffres(zone, traitee)
+			: fait && !domaine ? faitDuParcours(fait, zone, traitee)
+			: propositionPourAction(action, exigence, zone, traitee, () => {
+				traitee();
+				notifier("D'accord : on n'ajoute au CV que ce que vous avez vraiment fait.");
+			}, domaine);
+		li.addEventListener("affichee", () => { if (!estFaite()) proposition.preparer(); });
+		revoir.addEventListener("click", () => { marquerFaite(false); proposition.preparer(); });
+
+		corps.append(etatTraitee, zone);
+		li.append(corps);
 		return li;
 	}));
-	afficherQualite();
+	if (!planAffiche) { // à l'ouverture : la première action qui reste à faire
+		planAffiche = true;
+		actionCourante = Math.max(0, actions.findIndex(a => !deja.has(a.exigenceId)));
+	}
+	montrerAction(actionCourante);
 }
 
-// Après les actions face à l'offre : les conseils de qualité de Mon CV (mêmes règles), recalculés quand on quitte un champ.
+// La proposition d'une action : d'abord la réécriture prête du rapport d'analyse (instantanée), sinon celle de l'IA,
+// demandée une seule fois, quand l'action s'affiche. Refusée, on peut en demander une autre.
+const propositionsIa = new Map(); // exigence (libellé) → proposition reçue, pour ne pas redemander en changeant d'action
+// Lignes déjà prises pour cette offre : acceptées pendant la séance ou visées par la proposition d'une autre exigence.
+// Elles passent après les autres, pour répartir les compétences dans tout le CV, mais restent proposées : l'IA en
+// choisissait une quand même (refus du serveur), et une ligne déjà riche est parfois la seule qui convient. Les termes
+// acceptés pendant la séance (« aGarder ») ne disparaissent pas d'une ligne réécrite : le serveur le vérifie. (L'écart
+// avec le CV de base ne dit rien : « Améliorer le CV » réécrit souvent toutes les lignes.)
+const lignesEnrichies = new Set();
+const termesAjoutes = new Set();
+function cheminsPour(exigence) {
+	const prises = new Set([...lignesEnrichies,
+		...[...propositionsIa].filter(([libelle]) => libelle !== exigence.libelle).map(([, p]) => p.chemin)]);
+	// Seuls les termes exacts de l'offre comptent ici : une variante large (« données ») citerait presque toutes les lignes.
+	const exacts = [exigence.libelle, ...(exigence.termesOffre ?? [])].map(normaliser).filter(t => t.length > 1);
+	const citantes = new Set([...article.querySelectorAll("[data-chemin]")]
+		.filter(champ => exacts.some(t => normaliser(champ.textContent).includes(t))).map(champ => champ.dataset.chemin));
+	const toutes = destinations(exigence).map(d => d.chemin);
+	const libres = toutes.filter(chemin => !prises.has(chemin) || citantes.has(chemin));
+	return [...libres, ...toutes.filter(chemin => !libres.includes(chemin))].slice(0, 40);
+}
+
+// Les termes qu'une ligne réécrite ne doit pas perdre : ceux acceptés pendant la séance, et ceux qui prouvent déjà une
+// autre exigence de l'offre (« gestion administrative » perdue en réécrivant la ligne pour « réglementation sociale »).
+// Seuls ceux que le CV contient comptent ; le serveur vérifie ceux de la ligne choisie.
+function termesAGarder(exigence) {
+	const texteCv = normaliser(JSON.stringify(cv.contenu));
+	const autres = (rapport.exigences ?? []).filter(e => e.libelle !== exigence.libelle)
+		.flatMap(e => [...(e.termesOffre ?? []), ...(e.variantes ?? [])]);
+	return [...new Set([...termesAjoutes, ...autres])]
+		.filter(terme => terme && terme.length <= 100 && texteCv.includes(normaliser(terme))).slice(0, 40);
+}
+
+function reecriturePour(exigence) {
+	const libelle = normaliser(exigence.libelle);
+	return (rapport.reecritures ?? []).find(r => CHAMP_IA.test(r.chemin)
+		&& (r.exigences ?? []).some(e => normaliser(e) === libelle) && texteActuel(r.chemin) === r.avant);
+}
+
+// Les phrases de l'offre qui citent l'un des termes : l'IA y lit à quoi sert le terme dans le poste.
+function extraitOffre(termesCherches) {
+	const cherches = termesCherches.map(normaliser).filter(Boolean);
+	const phrases = (rapport.offre?.texte ?? "").split(/(?<=[.!?;])\s+|\n+/).map(p => p.trim()).filter(Boolean);
+	let extrait = "";
+	for (const phrase of phrases.filter(p => cherches.some(t => normaliser(p).includes(t)))) {
+		const suite = extrait ? `${extrait} ${phrase}` : phrase.slice(0, 600); // le serveur accepte 600 caractères
+		if (suite.length > 600) break;
+		extrait = suite;
+	}
+	return extrait;
+}
+
+// Une expérience de domaine : seules les lignes déjà écrites d'une expérience peuvent la nommer.
+const LIGNE_EXPERIENCE = /^experiences\.\d+\.(?:description|realisations\.\d+)$/;
+const AUCUNE_EXPERIENCE_DU_DOMAINE = { etape: 2, texte: "Aucune de vos expériences ne relève de ce domaine. Si vous en avez une, ajoutez-la dans vos expériences ; sinon, misez sur vos autres atouts." };
+
+function propositionPourAction(action, exigence, zone, quandAccepte, quandRefuse, domaine = false) {
+	let enDemande = false;
+	let affichee = null; // la proposition montrée, pour savoir si le CV a changé depuis
+	const perimee = proposition => texteActuel(proposition.chemin) !== proposition.avant;
+	const montrer = proposition => {
+		affichee = proposition;
+		zone.replaceChildren(carteProposition(proposition, {
+			autre: () => { propositionsIa.delete(exigence.libelle); demanderIa(); },
+			quandAccepte: () => {
+				lignesEnrichies.add(proposition.chemin);
+				[...(exigence.termesOffre ?? []), ...(exigence.variantes ?? [])] // les termes, pas le libellé
+					.filter(terme => terme && terme.length <= 100 && normaliser(proposition.apres).includes(normaliser(terme)))
+					.forEach(terme => termesAjoutes.add(terme));
+				propositionsIa.delete(exigence.libelle);
+				zone.replaceChildren();
+				quandAccepte();
+			},
+			quandRefuse: () => { propositionsIa.delete(exigence.libelle); zone.replaceChildren(); quandRefuse(); },
+		}));
+	};
+
+	async function demanderIa() {
+		if (enDemande) return;
+		enDemande = true;
+		zone.replaceChildren(creer("p", "aide-attente", "✦ L'IA prépare une proposition à partir de votre CV… (quelques secondes)"));
+		try {
+			if (enAttente()) enregistrer();
+			await enCours; // l'IA lit le CV enregistré
+			const termes = (exigence.termesAbsents?.length ? exigence.termesAbsents : exigence.termesOffre ?? []).slice(0, 8);
+			// Le domaine se nomme dans l'expérience qui en relève, même si une autre exigence a déjà enrichi ses lignes.
+			const chemins = domaine ? destinations(exigence).map(d => d.chemin)
+				.filter(chemin => LIGNE_EXPERIENCE.test(chemin) && texteActuel(chemin).trim()).slice(0, 40)
+				: cheminsPour(exigence);
+			const proposition = chemins.length ? await proposerPourExigence(cv.id, {
+				libelle: exigence.libelle,
+				termes: termes.length ? termes : [exigence.libelle],
+				conseil: action.detail?.slice(0, 300),
+				contexte: extraitOffre(termes.length ? termes : [exigence.libelle]),
+				chemins,
+				variantes: (exigence.variantes ?? []).slice(0, 8), // dont la traduction, pour un CV dans l'autre langue
+				experienceDeDomaine: domaine,
+				aGarder: termesAGarder(exigence),
+			}) : undefined;
+			if (!proposition) { // 204 : aucune expérience du CV ne relève de ce domaine
+				faitDuParcours(AUCUNE_EXPERIENCE_DU_DOMAINE, zone, quandAccepte).preparer();
+				return;
+			}
+			propositionsIa.set(exigence.libelle, proposition);
+			montrer(proposition);
+		} catch (probleme) {
+			const reessayer = creer("button", "lien", "Réessayer");
+			reessayer.type = "button";
+			reessayer.addEventListener("click", () => demanderIa());
+			zone.replaceChildren(creer("p", "erreur", probleme.message || "L'IA n'a pas pu proposer de texte."), reessayer);
+		} finally {
+			enDemande = false;
+		}
+	}
+
+	return {
+		// Une autre action a pu modifier la même ligne : une proposition périmée est redemandée, sans message d'erreur.
+		preparer() {
+			if (enDemande || (zone.childElementCount && !(affichee && perimee(affichee)))) return; // à jour, ou en cours
+			affichee = null;
+			zone.replaceChildren();
+			const deja = propositionsIa.get(exigence.libelle);
+			// La réécriture du rapport ne cite pas de preuve : pas pour une expérience de domaine.
+			const prete = deja && !perimee(deja) ? deja : domaine ? null : reecriturePour(exigence);
+			if (prete) montrer(prete);
+			else demanderIa();
+		},
+	};
+}
+
+// Une durée d'expérience, un diplôme ou une langue sont des faits du parcours : aucune phrase ne les prouve, et l'IA
+// en inventait (un secteur dans un poste qui n'y était pas, « mon parcours ne justifie pas encore… » dans le résumé).
+// Pas de proposition : le lien vers la section de Mon CV qui porte ce fait (étapes de creer-cv.html). Une expérience
+// de domaine, avec ou sans durée, passe par l'IA, limitée aux expériences qui en relèvent déjà (propositionPourAction).
+const FAITS_DU_PARCOURS = {
+	EXPERIENCE: { etape: 2, texte: "Une expérience se prouve par vos postes et leurs dates, pas par une phrase ajoutée. Si vous l'avez, vérifiez qu'elle figure dans vos expériences ; sinon, misez sur vos autres atouts." },
+	FORMATION: { etape: 4, texte: "Un diplôme se prouve dans la section Formation : si vous l'avez, indiquez son intitulé exact." },
+	LANGUE: { etape: 6, texte: "Une langue se prouve dans la section Langues : si vous la parlez, indiquez votre niveau (B2, C1…)." },
+};
+
+function faitDuParcours(fait, zone, quandTraitee) {
+	return {
+		preparer() {
+			const lien = creer("a", "lien", "Corriger dans Mon CV");
+			lien.href = `creer-cv.html?${new URLSearchParams({ id: cv.id, candidature: candidature.id, etape: fait.etape })}`;
+			lien.dataset.monCv = ""; // enregistre d'abord (écouteur des liens qui quittent l'atelier)
+			const noter = creer("button", "lien", "Marquer comme traitée");
+			noter.type = "button";
+			noter.addEventListener("click", quandTraitee);
+			const liens = creer("div", "liens-action");
+			liens.append(lien, noter);
+			zone.replaceChildren(creer("p", "aide-info", fait.texte), liens);
+		},
+	};
+}
+
+// « Chiffrer vos résultats » : une réalisation (ou une description de projet) sans chiffre à la fois. L'IA propose une
+// version avec [nombre] ; acceptée ou refusée, on passe à la suivante, jusqu'à la dernière.
+// Un nombre isolé compte, sauf une année (« 2026 ») ou un niveau collé à des lettres (« M1 », « bac+5 »).
+const chiffree = texte => [...texte.matchAll(/(?<![\p{L}\p{N}+])\p{N}+/gu)].some(([n]) => !/^(19[5-9]\d|20\d\d)$/.test(n));
+
+function propositionChiffres(zone, quandTermine) {
+	const vues = new Set(); // chemins déjà proposés pendant cette visite
+	let enDemande = false;
+	const restantes = () => [
+		...cv.contenu.experiences.flatMap((e, i) => e.realisations.map((texte, j) => ({ chemin: `experiences.${i}.realisations.${j}`, texte }))),
+		...cv.contenu.projets.map((p, i) => ({ chemin: `projets.${i}.description`, texte: p.description ?? "" })),
+	].filter(r => r.texte.trim() && !chiffree(r.texte) && !vues.has(r.chemin));
+
+	async function suivante() {
+		const unite = restantes()[0];
+		if (!unite) {
+			zone.replaceChildren();
+			return quandTermine();
+		}
+		enDemande = true;
+		zone.replaceChildren(creer("p", "aide-attente", "✦ L'IA cherche le chiffre à mettre en avant… (quelques secondes)"));
+		try {
+			if (enAttente()) enregistrer();
+			await enCours; // le serveur vérifie le texte actuel sur le CV enregistré
+			const version = await reformulerProposition(cv.id, { chemin: unite.chemin, avant: unite.texte, apres: unite.texte }, "CHIFFRER");
+			const passer = () => { vues.add(unite.chemin); suivante(); };
+			// Texte rendu tel quel : rien ne se compte dans cette ligne (encaissement, réunion…), on passe sans rien demander.
+			if (version.apres.trim() === unite.texte.trim()) return passer();
+			// Où on en est : sans compteur, la suite des lignes (toujours « 10 / 10 ») ressemble à une boucle.
+			const compteur = creer("p", "petit-texte", `Ligne ${vues.size + 1} sur ${vues.size + restantes().length} à chiffrer`);
+			zone.replaceChildren(compteur, carteProposition({ chemin: unite.chemin, avant: unite.texte, apres: version.apres, raison: version.raison },
+				{ quandAccepte: passer, quandRefuse: passer }));
+		} catch (probleme) {
+			const reessayer = creer("button", "lien", "Réessayer");
+			reessayer.type = "button";
+			reessayer.addEventListener("click", () => suivante());
+			const passer = creer("button", "lien", "Passer à la suivante");
+			passer.type = "button";
+			passer.addEventListener("click", () => { vues.add(unite.chemin); suivante(); });
+			zone.replaceChildren(creer("p", "erreur", probleme.message || "L'IA n'a pas pu proposer de chiffre."), reessayer, passer);
+		} finally {
+			enDemande = false;
+		}
+	}
+
+	return {
+		preparer() {
+			if (zone.childElementCount || enDemande) return;
+			suivante();
+		},
+	};
+}
+
+// Bloc « Améliorer le CV » : les conseils de qualité de Mon CV (mêmes règles), recalculés quand on quitte un champ.
 function afficherQualite() {
-	const zone = $("[data-actions]");
-	zone.querySelectorAll(".qualite").forEach(li => li.remove());
+	const zone = $("[data-qualite]");
 	const monCv = etape => `creer-cv.html?${new URLSearchParams({ id: cv.id, candidature: candidature.id, etape })}`;
 	const conseils = evaluerCv(cv.contenu).aCompleter.map(c => ({ texte: c.texte, href: monCv(c.etape) }));
 	if (MODELES[reglages(cv).modele].colonnes) {
 		conseils.push({ texte: "Votre CV est présenté sur deux colonnes : certains logiciels de recrutement (ATS) les lisent mal. Pour une candidature en ligne, préférez un modèle à une colonne.", menu: "modele" });
 	}
-	zone.append(...conseils.map(conseil => {
+	zone.replaceChildren(...conseils.map(conseil => {
 		const li = creer("li", "qualite");
 		const corps = creer("div", "action-corps");
 		corps.append(creer("span", "pastille discrete", "Qualité du CV"), creer("p", "", conseil.texte));
@@ -456,30 +721,25 @@ function afficherQualite() {
 		li.append(corps);
 		return li;
 	}));
-	montrerAction(actionCourante);
-}
-
-// ---------- Aide de l'IA : une question, la réponse du candidat, une proposition avant / après ----------
-
-// Question du rapport pour cette exigence, sinon une question qui fait dire ce qui a été fait (jamais un oui seul).
-function questionPour(exigence) {
-	const duRapport = rapport.questions?.find(q => q.exigenceId === exigence.id)?.questions?.join(" ");
-	const outil = ["OUTIL", "COMPETENCE", "METHODE"].includes(exigence.categorie);
-	const question = duRapport || (outil
-		? `Avez-vous utilisé « ${exigence.libelle} » ? Si oui, pour quoi faire, et avec quel résultat ?`
-		: `Avez-vous une expérience de « ${exigence.libelle} » ? Si oui, où, et avec quel résultat ?`);
-	return question.slice(0, 300);
+	zone.hidden = !conseils.length;
 }
 
 // Où écrire : d'abord les lignes qui citent déjà l'exigence (on les renforce), puis une nouvelle réalisation
 // dans chaque expérience, la description de chaque projet, le résumé.
 function destinations(exigence) {
+	if (exigence.chemins) return exigence.chemins.map(chemin => ({ chemin }));
 	const court = texte => texte.length > 50 ? `${texte.slice(0, 50)}…` : texte;
 	const options = citent(exigence).filter(champ => CHAMP_IA.test(champ.dataset.chemin) && champ.textContent.trim())
 		.map(champ => ({ chemin: champ.dataset.chemin, libelle: `Renforcer « ${court(champ.textContent.trim())} »` }));
+	// Puis toutes les lignes rédigées de chaque expérience et de chaque projet : l'IA choisit celle où le terme
+	// s'intègre le mieux, pas seulement une description de projet.
 	const c = cv.contenu;
-	c.experiences.forEach((e, i) => options.push({ chemin: `experiences.${i}.realisations.${e.realisations.length}`,
-		libelle: `Nouvelle réalisation · ${[e.poste, e.entreprise].filter(Boolean).join(" — ") || `expérience ${i + 1}`}` }));
+	c.experiences.forEach((e, i) => {
+		const nom = [e.poste, e.entreprise].filter(Boolean).join(" — ") || `expérience ${i + 1}`;
+		if (e.description?.trim()) options.push({ chemin: `experiences.${i}.description`, libelle: `Description · ${nom}` });
+		e.realisations.forEach((r, j) => { if (r.trim()) options.push({ chemin: `experiences.${i}.realisations.${j}`, libelle: `Réalisation · ${nom}` }); });
+		options.push({ chemin: `experiences.${i}.realisations.${e.realisations.length}`, libelle: `Nouvelle réalisation · ${nom}` });
+	});
 	c.projets.forEach((p, i) => options.push({ chemin: `projets.${i}.description`, libelle: `Description du projet · ${p.titre || `projet ${i + 1}`}` }));
 	options.push({ chemin: "profil", libelle: "Résumé du profil" });
 	return options.filter((o, i) => options.findIndex(x => x.chemin === o.chemin) === i);
@@ -499,115 +759,225 @@ function enMots(texte) {
 }
 
 // Une zone de saisie grandit avec son texte.
-function ajuster(zone) {
-	zone.style.height = "auto";
-	zone.style.height = `${zone.scrollHeight + 2}px`;
-}
+// ---------- Une proposition : avant / après, à accepter, modifier, reformuler ou refuser ----------
 
-function aideIa(exigence, quandAjoute) {
-	const panneau = creer("div", "aide-ia");
-	const question = questionPour(exigence);
-	const reponse = creer("textarea");
-	Object.assign(reponse, { rows: 3, maxLength: 500, placeholder: "Ce que vous avez vraiment fait : où, avec quoi, pour quel résultat (avec un chiffre si vous l'avez)." });
-	reponse.setAttribute("aria-label", "Votre réponse");
-	reponse.addEventListener("input", () => ajuster(reponse));
-	const ou = creer("select");
-	ou.setAttribute("aria-label", "Où l'écrire dans le CV");
-	const proposer = creer("button", "bouton bouton-bleu petit", "Proposer une formulation");
-	proposer.type = "button";
-	const pasFait = creer("button", "lien", "Je ne l'ai pas fait");
-	pasFait.type = "button";
-	const resultat = creer("div", "aide-resultat");
-	const boutons = creer("div", "aide-boutons");
-	boutons.append(proposer, pasFait);
-	const etiquette = creer("label", "aide-ou", "Où l'écrire");
-	etiquette.append(ou);
-	panneau.append(creer("p", "aide-question", question), reponse, etiquette, boutons, resultat);
+/**
+ * proposition : { chemin, avant, apres, raison, preuve? } ; avant vide = nouvelle ligne ; preuve : le passage de
+ * l'expérience qui relève déjà du domaine demandé.
+ * autre : remplace « Reformuler » par « Autre proposition » (une exigence de l'offre : la reformulation générale
+ * ne connaît pas le terme exact à garder).
+ */
+function carteProposition(proposition, { lieu, autre, quandAccepte = () => {}, quandRefuse = () => {} } = {}) {
+	const { chemin, avant } = proposition;
+	const nouvelle = avant === "";
+	const carte = creer("article", "proposition");
+	const enTete = creer("div", "lieu");
+	enTete.append(creer("span", "", lieu ?? libelleChamp(chemin)));
 
-	// Les destinations suivent la feuille (une réalisation ajoutée décale l'indice de la suivante).
-	const remplir = () => ou.replaceChildren(...destinations(exigence).map(d => new Option(d.libelle, d.chemin)));
-	panneau.addEventListener("ouvrir", remplir);
-	remplir();
+	const actuel = creer("div", nouvelle ? "version avant vide" : "version avant");
+	actuel.append(creer("small", "", nouvelle ? "Nouvelle ligne dans votre CV" : "Maintenant dans votre CV"),
+		creer("p", "", nouvelle ? emplacement(chemin) : avant));
+	const texteApres = creer("textarea");
+	Object.assign(texteApres, { rows: 2, value: proposition.apres });
+	texteApres.setAttribute("aria-label", "Proposition, modifiable");
+	const calque = creer("div", "champ-apres-calque");
+	calque.setAttribute("aria-hidden", "true");
+	const champApres = creer("div", "champ-apres");
+	champApres.append(calque, texteApres);
+	const propose = creer("div", "version apres");
+	propose.append(creer("small", "", "Proposition · modifiable"), champApres);
 
-	pasFait.addEventListener("click", () => {
-		panneau.hidden = true;
-		notifier("D'accord : on n'ajoute au CV que ce que vous avez vraiment fait.");
-	});
-
-	proposer.addEventListener("click", async () => {
-		const texte = reponse.value.trim();
-		if (!texte) return reponse.focus();
-		const chemin = ou.value;
-		proposer.disabled = true;
-		proposer.textContent = "L'IA rédige… (quelques secondes)";
-		resultat.replaceChildren();
-		try {
-			if (enAttente()) enregistrer();
-			await enCours; // l'IA vérifie le texte actuel du champ sur le CV enregistré
-			const avant = valeur(chemin) ?? "";
-			const proposition = await integrerReponse(cv.id, { chemin, avant, question, reponse: texte });
-			montrer(proposition, chemin, avant);
-		} catch (probleme) {
-			resultat.replaceChildren(creer("p", "erreur", probleme.message || "L'IA n'a pas pu répondre. Réessayez."));
-		} finally {
-			proposer.disabled = false;
-			proposer.textContent = "Proposer une formulation";
+	const raison = creer("p", "raison", enMots(proposition.raison));
+	raison.hidden = !proposition.raison;
+	const aRemplir = creer("p", "consigne-trous", autre ? "Remplacez les passages surlignés en jaune par vos vrais chiffres, ou retirez-les."
+		: "Remplacez les passages surlignés en jaune par vos vrais chiffres, ou choisissez Reformuler › Sans chiffre.");
+	let sansChiffre = null; // option du menu, visible seulement s'il reste un [nombre]
+	const message = creer("p", "erreur");
+	message.hidden = true;
+	// Accepter, Reformuler (menu Plus court / Autre version) ou Autre proposition, puis le lien Refuser au bord droit.
+	const accepter = creer("button", "bouton bouton-vert", "Accepter");
+	const refuser = creer("button", "lien lien-refuser", "Refuser");
+	const reformuler = creer("button", "bouton bouton-reformuler");
+	const libelleReformuler = () => { reformuler.innerHTML = autre ? "Autre proposition" : `Reformuler${CHEVRON}`; };
+	libelleReformuler();
+	for (const bouton of [accepter, refuser, reformuler]) bouton.type = "button";
+	const choix = creer("div", "choix");
+	if (autre) {
+		reformuler.addEventListener("click", autre);
+		choix.append(accepter, reformuler, refuser);
+	} else {
+		Object.assign(reformuler.dataset, { menu: "reformuler" });
+		reformuler.setAttribute("aria-haspopup", "true");
+		reformuler.setAttribute("aria-expanded", "false");
+		reformuler.addEventListener("click", () => basculerMenu(reformuler));
+		const menu = creer("div", "menu-reglage");
+		menu.setAttribute("role", "menu");
+		menu.setAttribute("aria-label", "Demander une autre version");
+		menu.hidden = true;
+		for (const [consigne, texte, aide] of [["PLUS_COURT", "Plus court", "Mêmes faits, en moins de mots."],
+			["AUTRE_VERSION", "Autre version", "Une autre tournure, même sens."],
+			["SANS_CHIFFRE", "Sans chiffre", "Si vous ne connaissez pas le chiffre."]]) {
+			const option = creer("button", "", texte);
+			option.type = "button";
+			option.setAttribute("role", "menuitem");
+			option.append(creer("span", "", aide));
+			option.addEventListener("click", () => { fermerMenus(); demanderVersion(consigne); });
+			menu.append(option);
+			if (consigne === "SANS_CHIFFRE") sansChiffre = option;
 		}
-	});
-
-	function montrer({ apres, raison }, chemin, avant) {
-		if (apres === avant) {
-			resultat.replaceChildren(creer("p", "aide-info", enMots(raison) || "Rien à ajouter avec cette réponse : précisez ce que vous avez fait."));
-			return;
-		}
-		const nouvelle = avant === "";
-		const texteApres = creer("textarea", "aide-apres");
-		Object.assign(texteApres, { rows: 3, value: apres });
-		texteApres.setAttribute("aria-label", "Proposition, modifiable");
-		const nombre = creer("p", "aide-info", "Remplacez [nombre] par votre vrai chiffre, ou retirez-le.");
-		const accepter = creer("button", "bouton bouton-bleu petit", nouvelle ? "Ajouter au CV" : "Remplacer dans le CV");
-		accepter.type = "button";
-		const refuser = creer("button", "lien", "Refuser");
-		refuser.type = "button";
-		texteApres.addEventListener("input", () => ajuster(texteApres));
-		const verifier = () => {
-			const marque = texteApres.value.includes("[nombre]");
-			nombre.hidden = !marque;
-			accepter.disabled = marque || !texteApres.value.trim();
-		};
-		texteApres.addEventListener("input", verifier);
-		verifier();
-
-		accepter.addEventListener("click", () => {
-			// Le CV a pu changer pendant la rédaction : on n'écrase pas un texte modifié entre-temps.
-			if ((valeur(chemin) ?? "") !== avant) {
-				resultat.replaceChildren(creer("p", "erreur", "Ce passage du CV a changé entre-temps : proposez à nouveau."));
-				return;
-			}
-			ecrire(chemin, texteApres.value.trim());
-			afficherFeuille();
-			article.querySelector(`[data-chemin="${chemin}"]`)?.classList.add("cv-ajoute");
-			article.querySelector(`[data-chemin="${chemin}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-			planifier();
-			quandAjoute();
-			reponse.value = "";
-			resultat.replaceChildren();
-			remplir();
-			panneau.hidden = true;
-			notifier("Ajouté au CV. Relancez l'analyse pour mesurer le gain.");
-		});
-		refuser.addEventListener("click", () => resultat.replaceChildren());
-
-		const comparaison = creer("div", "aide-comparaison");
-		comparaison.append(creer("span", "aide-etiquette", "Avant"), creer("p", nouvelle ? "aide-avant nouvelle" : "aide-avant", nouvelle ? "Nouvelle ligne dans le CV" : avant),
-			creer("span", "aide-etiquette", "Après"), texteApres);
-		const actions = creer("div", "aide-boutons");
-		actions.append(accepter, refuser);
-		resultat.replaceChildren(comparaison, ...(raison ? [creer("p", "aide-info", enMots(raison))] : []), nombre, actions);
-		ajuster(texteApres);
+		const reglage = creer("div", "reglage reformuler");
+		reglage.append(reformuler, menu);
+		choix.append(accepter, reglage, refuser);
 	}
 
-	return panneau;
+	const verifier = () => {
+		synchroniser(texteApres);
+		const reste = resteARemplir(texteApres.value);
+		aRemplir.hidden = !reste;
+		if (sansChiffre) sansChiffre.hidden = !/\[nombre\]/i.test(texteApres.value);
+		accepter.disabled = reste || !texteApres.value.trim();
+	};
+	texteApres.addEventListener("input", verifier);
+	texteApres.addEventListener("scroll", () => { calque.scrollTop = texteApres.scrollTop; });
+
+	accepter.addEventListener("click", () => {
+		// Le CV a pu changer depuis la proposition : on n'écrase pas un texte modifié entre-temps.
+		if (texteActuel(chemin) !== avant) {
+			message.textContent = "Ce passage du CV a changé entre-temps : demandez une nouvelle proposition.";
+			message.hidden = false;
+			return;
+		}
+		ecrire(chemin, texteApres.value.trim());
+		afficherFeuille();
+		const champ = article.querySelector(`[data-chemin="${chemin}"]`);
+		champ?.classList.add("cv-ajoute");
+		champ?.scrollIntoView({ behavior: "smooth", block: "center" });
+		planifier();
+		notifier("Ajouté au CV. Relancez l'analyse pour mesurer le gain.");
+		quandAccepte();
+	});
+
+	async function demanderVersion(consigne) {
+		reformuler.disabled = true;
+		reformuler.textContent = "L'IA reformule…";
+		message.hidden = true;
+		try {
+			if (enAttente()) enregistrer();
+			await enCours; // le serveur vérifie le texte actuel du champ sur le CV enregistré
+			const nouvelleVersion = await reformulerProposition(cv.id, { chemin, avant, apres: texteApres.value }, consigne);
+			texteApres.value = nouvelleVersion.apres;
+			raison.textContent = enMots(nouvelleVersion.raison);
+			raison.hidden = !nouvelleVersion.raison;
+			verifier();
+		} catch (probleme) {
+			message.textContent = probleme.message || "L'IA n'a pas pu reformuler. Réessayez.";
+			message.hidden = false;
+		} finally {
+			reformuler.disabled = false;
+			libelleReformuler();
+		}
+	}
+	refuser.addEventListener("click", quandRefuse);
+
+	const preuve = creer("p", "raison", proposition.preuve ? `Votre expérience mentionne déjà : « ${proposition.preuve} »` : "");
+	preuve.hidden = !proposition.preuve || normaliser(proposition.preuve) === normaliser(avant); // déjà sous « Maintenant »
+	carte.append(enTete, actuel, propose, raison, preuve, aRemplir, message, choix);
+	requestAnimationFrame(verifier); // la hauteur se calcule une fois la carte affichée
+	verifier();
+	return carte;
+}
+
+// Où ira une nouvelle ligne, en mots.
+function emplacement(chemin) {
+	const options = new Map(cv.contenu.experiences.map((e, i) => [`experiences.${i}.realisations.${e.realisations.length}`,
+		`Nouvelle réalisation · ${[e.poste, e.entreprise].filter(Boolean).join(" — ")}`]));
+	const texte = options.get(chemin) ?? (chemin === "profil" ? "Résumé du profil" : enMots(chemin));
+	return texte.charAt(0).toUpperCase() + texte.slice(1);
+}
+
+// ---------- Bloc « Améliorer le CV » : la relecture de Mes CV, appliquée à la copie de la candidature ----------
+
+const LIBELLES_CHAMPS = [[/^identite\.titre$/, "Poste visé"], [/^profil$/, "Résumé du profil"], [/^competences\./, "Compétences"],
+	[/^savoirEtre\./, "Savoir-être"], [/^centresInteret\./, "Centres d'intérêt"], [/^certifications\./, "Certification"],
+	[/^langues\./, "Langue"], [/^projets\.\d+\.titre$/, "Titre de projet"], [/^formations\.\d+\.(diplome|etablissement)$/, "Formation"]];
+
+function libelleChamp(chemin) {
+	const connu = LIBELLES_CHAMPS.find(([motif]) => motif.test(chemin));
+	const texte = connu ? connu[1] : enMots(chemin);
+	return texte.charAt(0).toUpperCase() + texte.slice(1);
+}
+
+// Une seule passe « en un clic » : l'IA relit chaque champ, sans limite de nombre. Une proposition à la fois, avec
+// des flèches, comme « Adapter à l'offre ». Le candidat les accepte ou les refuse une par une ; le bouton
+// « Améliorer le CV » revient quand il n'en reste plus.
+let ameliorations = []; // blocs encore à traiter, dans l'ordre
+let ameliorationCourante = 0;
+let ameliorationsRecues = 0;
+
+async function ameliorer() {
+	const bouton = $("[data-ameliorer]");
+	const zone = $("[data-ameliorations]");
+	bouton.disabled = true;
+	$("[data-amelioration-nav]").hidden = true;
+	zone.replaceChildren(creer("p", "aide-attente", "✦ L'IA relit tout votre CV… (jusqu'à une minute)"));
+	try {
+		if (enAttente()) enregistrer();
+		await enCours; // l'IA relit le CV enregistré
+		const { propositions = [] } = await proposerAmeliorationsEnArrierePlan(cv.id, { enUnClic: true, chiffres: true });
+		afficherAmeliorations(propositions);
+	} catch (probleme) {
+		zone.replaceChildren(creer("p", "erreur", probleme.message || "L'IA n'a pas pu relire le CV. Réessayez."));
+	} finally {
+		bouton.disabled = false;
+	}
+}
+$("[data-ameliorer]").addEventListener("click", ameliorer);
+
+// Le poste visé dépend de l'offre : « Adapter à l'offre » le propose (« Reprendre l'intitulé de l'offre »).
+// La relecture générale, partagée avec « En un clic » de Mon CV, ne le propose donc pas ici.
+const HORS_RELECTURE = new Set(["identite.titre"]);
+
+function afficherAmeliorations(propositions) {
+	ameliorations = propositions.filter(proposition => !HORS_RELECTURE.has(proposition.chemin)).map(proposition => {
+		const bloc = carteProposition(proposition, { quandAccepte: () => retirerAmelioration(bloc), quandRefuse: () => retirerAmelioration(bloc) });
+		bloc.proposition = proposition;
+		return bloc;
+	});
+	ameliorationCourante = 0;
+	ameliorationsRecues = ameliorations.length;
+	$("[data-ameliorations]").replaceChildren(...ameliorations);
+	montrerAmelioration(0);
+}
+
+function montrerAmelioration(position) {
+	const total = ameliorations.length;
+	ameliorationCourante = Math.max(0, Math.min(position, total - 1));
+	ameliorations.forEach((bloc, i) => { bloc.hidden = i !== ameliorationCourante; });
+	$("[data-ameliorations]").hidden = false;
+	$("[data-fin-amelioration]").hidden = true;
+	$("[data-terminer-amelioration]").hidden = total === 0;
+	ameliorations[ameliorationCourante]?.querySelectorAll(".champ-apres textarea").forEach(synchroniser);
+	$("[data-amelioration-nav]").hidden = total < 2;
+	$("[data-amelioration-position]").textContent = `${ameliorationCourante + 1} / ${total}`;
+	$("[data-amelioration-precedente]").disabled = ameliorationCourante === 0;
+	$("[data-amelioration-suivante]").disabled = ameliorationCourante === total - 1;
+	$("[data-ameliorer]").parentElement.hidden = total > 0;
+	if (!total) {
+		$("[data-ameliorations]").replaceChildren(creer("p", "aide-info", ameliorationsRecues
+			? "C'est fait. Relancez l'analyse pour mesurer le gain."
+			: "Rien à améliorer : votre CV est déjà bien rédigé."));
+	}
+}
+$("[data-amelioration-precedente]").addEventListener("click", () => montrerAmelioration(ameliorationCourante - 1));
+$("[data-amelioration-suivante]").addEventListener("click", () => montrerAmelioration(ameliorationCourante + 1));
+// Les propositions restantes attendent : le bouton « Améliorer le CV » ne revient qu'une fois toutes traitées.
+brancherTerminer("amelioration", ["[data-ameliorations]", "[data-amelioration-nav]"], () => montrerAmelioration(ameliorationCourante));
+
+// Acceptée ou refusée : la proposition disparaît, la suivante prend sa place.
+function retirerAmelioration(bloc) {
+	ameliorations = ameliorations.filter(b => b !== bloc);
+	bloc.remove();
+	montrerAmelioration(ameliorationCourante);
 }
 
 // ---------- Avant / après : l'analyse du CV de base face à celle de la copie ----------
@@ -677,8 +1047,10 @@ const ZOOM_MAX = 1.25;
 const zoneFeuille = $(".feuille-zone");
 let largeurZone = 0;
 function ajusterFeuille() {
-	if (!zoneFeuille.clientWidth || zoneFeuille.clientWidth === largeurZone) return;
-	largeurZone = zoneFeuille.clientWidth;
+	const style = getComputedStyle(zoneFeuille); // la fenêtre qui défile a une marge sur les côtés
+	const largeur = zoneFeuille.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+	if (largeur <= 0 || largeur === largeurZone) return;
+	largeurZone = largeur;
 	$("[data-feuille]").style.zoom = Math.min(ZOOM_MAX, largeurZone / LARGEUR_PAGE);
 	paginerFeuille();
 }

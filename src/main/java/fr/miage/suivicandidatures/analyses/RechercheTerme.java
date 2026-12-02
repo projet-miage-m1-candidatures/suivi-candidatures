@@ -7,6 +7,8 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import fr.miage.suivicandidatures.commun.AccordDeGenre;
+
 final class RechercheTerme {
 
 	private static final String BORD = "[\\p{L}\\p{N}]";
@@ -18,15 +20,20 @@ final class RechercheTerme {
 	private static final Pattern MOT = Pattern.compile("\\p{L}+");
 	private static final Pattern MOT_AVEC_ACCORD = Pattern.compile("\\p{L}[\\p{L}\\p{M}]*"
 			+ MARQUE_FEMININ + "?(?:\\(s\\))?", Pattern.CASE_INSENSITIVE);
+	/** Un terme fait de mots seulement : « C++ » ou « C# » ne se comparent pas au genre près (« c » partout). */
+	private static final Pattern MOTS_SEULS = Pattern.compile("[\\p{L}][\\p{L} '’-]{3,}");
 	private static final Pattern COUPURE = Pattern.compile("\\R+|[•●▪]+|(?<=[.!?])(?=\\h+|$)");
 	private static final List<RechercheTerme> APPRENTISSAGE = List.of("apprentissage", "en cours", "je me forme",
 			"notions", "découverte", "bases de", "learning", "basic knowledge").stream().map(RechercheTerme::new).toList();
 
 	private final Pattern motif;
 	private final boolean sensibleCasse;
+	/** Le terme à chercher aussi au genre près (« développeur web » dans « Développeuse web »), ou null. */
+	private final String auGenrePres;
 
 	RechercheTerme(String terme) {
 		sensibleCasse = terme.codePointCount(0, terme.length()) <= 2;
+		auGenrePres = MOTS_SEULS.matcher(terme.strip()).matches() ? terme : null;
 		String forme = preparer(terme, sensibleCasse, false);
 		String accord = preparer(terme, sensibleCasse, true);
 		String expression = expression(forme);
@@ -38,7 +45,8 @@ final class RechercheTerme {
 
 	boolean trouve(String texte) {
 		return motif.matcher(preparer(texte, sensibleCasse, false)).find()
-				|| FEMININ.matcher(texte).find() && motif.matcher(preparer(texte, sensibleCasse, true)).find();
+				|| FEMININ.matcher(texte).find() && motif.matcher(preparer(texte, sensibleCasse, true)).find()
+				|| auGenrePres != null && AccordDeGenre.contient(texte, auGenrePres);
 	}
 
 	/** Le texte préparé, sans les passages qui contiennent ce terme. */

@@ -152,7 +152,8 @@ class CvControllerTests {
 		ObjectNode experience = (ObjectNode) demande.path("contenu").path("experiences").path(0);
 		experience.put("description", "");
 		experience.putArray("realisations").add("Gestion de la stratégie de communication")
-				.add("Organisation des événements").add("Réduit les délais de 40 %");
+				.add("Organisation des événements").add("Réduit les délais de 40 %")
+				.add("Coordonné le réapprovisionnement de 85 magasins");
 		JsonNode cv = creerCv(candidat, demande);
 		long id = cv.path("id").asLong();
 		repondreAvecIa("""
@@ -164,7 +165,9 @@ class CvControllerTests {
 				  {"chemin":"experiences.0.realisations.1","avant":"Organisation des événements",
 				   "apres":"Organisé 987 événements"},
 				  {"chemin":"experiences.0.realisations.2","avant":"Réduit les délais de 40 %",
-				   "apres":"Réduit les délais de traitement de 40 %"}],
+				   "apres":"Réduit les délais de traitement de 40 %"},
+				  {"chemin":"experiences.0.realisations.3","avant":"Coordonné le réapprovisionnement de 85 magasins",
+				   "apres":"Coordonné le réapprovisionnement d'un réseau national de magasins"}],
 				 "conseils":[{"section":"EXPERIENCES","message":"Combien d'événements organisiez-vous ?"}]}
 				""");
 
@@ -182,9 +185,69 @@ class CvControllerTests {
 				"""));
 		assertThat(lireCv(candidat, id)).isEqualTo(cv);
 		verify(assistant).genererJsonRapide(eq(PromptAmeliorationsCv.EN_UN_CLIC), anyString());
-		assertThat(PromptAmeliorationsCv.EN_UN_CLIC).hasSizeLessThan(PromptAmeliorationsCv.relecture().length() / 2)
+		assertThat(PromptAmeliorationsCv.EN_UN_CLIC).hasSizeLessThan(PromptAmeliorationsCv.relecture().length())
 				.contains("N'écris jamais [nombre]", "au moins une réalisation", "au moins une expérience ou une formation")
 				.doesNotContain("conseils");
+	}
+
+	@Test
+	void relitLeCvEnArrierePlanAvecDesChiffresACompleterPourLAtelier() throws Exception {
+		Navigateur candidat = connecter();
+		long id = creerCv(candidat, exemple("CV à relire")).path("id").asLong();
+		repondreAvecIa("""
+				{"propositions":[{"chemin":"experiences.0.realisations.1","avant":"Automatisé le chargement",
+				   "apres":"Automatisé le chargement de 700 fichiers par jour","raison":"Un volume rend le travail concret."}]}
+				""");
+
+		String travail = json.readTree(candidat.envoyerCv("POST", "/" + id + "/ameliorations/travaux?enUnClic=true&chiffres=true", null)
+				.body()).path("id").asString();
+		JsonNode etat = null;
+		for (int essai = 0; essai < 100; essai++) {
+			etat = json.readTree(candidat.envoyerCv("GET", "/ameliorations/travaux/" + travail, null).body());
+			if (!etat.path("etat").asString().equals("EN_COURS")) {
+				break;
+			}
+			Thread.sleep(50);
+		}
+
+		// Le nombre inventé devient [nombre] et la proposition reste : le candidat le remplacera avant d'accepter.
+		assertThat(etat.path("resultat").path("propositions").path(0).path("apres").asString())
+				.isEqualTo("Automatisé le chargement de [nombre] fichiers par jour");
+		verify(assistant).genererJsonRapide(eq(PromptAmeliorationsCv.EN_UN_CLIC_AVEC_CHIFFRES), anyString());
+		assertThat(PromptAmeliorationsCv.EN_UN_CLIC_AVEC_CHIFFRES).doesNotContain("N'écris jamais [nombre]")
+				.contains("au plus un par texte", "Jamais de mesure pour une tâche courante");
+	}
+
+	@Test
+	void relitLeCvEnArrierePlanEtNeMontreLeResultatQuASonCandidat() throws Exception {
+		Navigateur candidat = connecter();
+		Navigateur autre = connecter();
+		long id = creerCv(candidat, exemple("CV à relire")).path("id").asLong();
+		assertThat(candidat.envoyerCv("POST", "/999999/ameliorations/travaux?enUnClic=true", null).statusCode()).isEqualTo(404);
+		repondreAvecIa("""
+				{"propositions":[{"chemin":"experiences.0.realisations.1","avant":"Automatisé le chargement",
+				   "apres":"Automatisé le chargement des données chez Nordlys"}]}
+				""");
+
+		var lancement = candidat.envoyerCv("POST", "/" + id + "/ameliorations/travaux?enUnClic=true", null);
+		assertThat(lancement.statusCode()).isEqualTo(202);
+		String travail = json.readTree(lancement.body()).path("id").asString();
+		JsonNode etat = null;
+		for (int essai = 0; essai < 100; essai++) {
+			etat = json.readTree(candidat.envoyerCv("GET", "/ameliorations/travaux/" + travail, null).body());
+			if (!etat.path("etat").asString().equals("EN_COURS")) {
+				break;
+			}
+			Thread.sleep(50);
+		}
+
+		assertThat(etat.path("etat").asString()).isEqualTo("TERMINE");
+		assertThat(etat.path("resultat").path("propositions").path(0).path("chemin").asString())
+				.isEqualTo("experiences.0.realisations.1");
+		verify(assistant).genererJsonRapide(eq(PromptAmeliorationsCv.EN_UN_CLIC), anyString());
+		var etranger = autre.envoyerCv("GET", "/ameliorations/travaux/" + travail, null);
+		assertThat(etranger.statusCode()).isEqualTo(404);
+		assertThat(json.readTree(etranger.body()).path("detail").asString()).isEqualTo("Cette relecture n'existe plus. Relancez-la.");
 	}
 
 	@Test
@@ -228,7 +291,7 @@ class CvControllerTests {
 	}
 
 	@Test
-	void trieLesSectionsEtLimiteLaRelectureAVingtCinqChampsDistincts() throws Exception {
+	void trieLesSectionsEtGardeChaqueChampDistinctSansLimite() throws Exception {
 		Navigateur candidat = connecter();
 		ObjectNode demande = json.valueToTree(exemple("CV à relire"));
 		ArrayNode savoirEtre = ((ObjectNode) demande.path("contenu")).putArray("savoirEtre");
@@ -250,9 +313,9 @@ class CvControllerTests {
 		HttpResponse<String> reponse = candidat.envoyerCv("POST", "/" + id + "/ameliorations", null);
 		assertThat(reponse.statusCode()).isEqualTo(200);
 		JsonNode retenues = json.readTree(reponse.body()).path("propositions");
-		assertThat(retenues.size()).isEqualTo(25);
+		assertThat(retenues.size()).isEqualTo(28);
 		assertThat(retenues.path(0).path("apres").stringValue()).isEqualTo("Je développe des pipelines de données.");
-		assertThat(retenues.path(24).path("chemin").stringValue()).isEqualTo("savoirEtre.23");
+		assertThat(retenues.path(27).path("chemin").stringValue()).isEqualTo("savoirEtre.26");
 	}
 
 	@Test
@@ -405,6 +468,20 @@ class CvControllerTests {
 	}
 
 	@Test
+	void rappelleEnAnglaisLaLangueDeLaRaisonPourUnCvEnAnglais() throws Exception {
+		Navigateur candidat = connecter();
+		ObjectNode demande = json.valueToTree(exemple("CV in English"));
+		demande.put("langue", "EN");
+		long id = creerCv(candidat, demande).path("id").asLong();
+		repondreAvecIa(json.writeValueAsString(Map.of("apres", "I build data pipelines.", "raison", "A clearer opening.")));
+
+		var reponse = candidat.envoyerCv("POST", "/" + id + "/ameliorations/reformuler",
+				demandeReformulation("profil", "J'écris des pipelines de données."));
+		assertThat(reponse.statusCode()).isEqualTo(200);
+		verify(assistant).genererJsonRapide(contains("The CV is in English"), anyString());
+	}
+
+	@Test
 	void integreUneDescriptionDeFormationApresUneCorrectionDeMarqueur() throws Exception {
 		Navigateur candidat = connecter();
 		long id = creerCv(candidat, exemple("CV à relire")).path("id").asLong();
@@ -434,7 +511,7 @@ class CvControllerTests {
 		long id = creerCv(candidat, exemple("CV à relire")).path("id").asLong();
 		repondreAvecIa("""
 				{"propositions":[
-				  {"chemin":"experiences.0.realisations.0","avant":"Réduit les durées de 40 %","apres":"Piloté [nombre] actions par an."},
+				  {"chemin":"experiences.0.realisations.0","avant":"Réduit les durées de 40 %","apres":"Réduit de 40 % la durée de [nombre] actions par an."},
 				  {"chemin":"experiences.0.realisations.1","avant":"Automatisé le chargement","apres":"Automatisé le chargement des données."},
 				  {"chemin":"formations.0.mention","avant":"Bien","apres":"Très bien"}
 				],"conseils":[
@@ -695,7 +772,10 @@ class CvControllerTests {
 	@CsvSource({
 			"PLUS_COURT, plus courte, Traiter 700 flux., Traiter [nombre] flux.",
 			"AUTRE_VERSION, autre construction, Fiabiliser 1 000 dossiers., Fiabiliser 1 000 dossiers.",
-			"SANS_CHIFFRE, aucune valeur à compléter ni [nombre], Process records daily., Process records daily."
+			"SANS_CHIFFRE, aucune valeur à compléter ni [nombre], Process records daily., Process records daily.",
+			"CHIFFRER, réécris le texte pour qu'il montre un résultat mesurable, Processed 700 records daily., Processed [nombre] records daily.",
+			// Rien ne se compte : le texte revient tel quel, sans nouvel essai, et la page passe à la ligne suivante.
+			"CHIFFRER, réécris le texte pour qu'il montre un résultat mesurable, I process 1000 records., I process 1000 records."
 	})
 	void reformuleSelonLaConsigne(String consigne, String instruction, String texteIa, String attendu) throws Exception {
 		Navigateur candidat = connecter();
@@ -722,6 +802,19 @@ class CvControllerTests {
 				assertThat(consignes.getValue()).doesNotContain(autre.name() + " :");
 			}
 		}
+	}
+
+	@Test
+	void neChiffreQuUneRealisationOuUneDescriptionDeProjet() throws Exception {
+		Navigateur candidat = connecter();
+		long id = creerCv(candidat, json.valueToTree(exemple("CV à chiffrer"))).path("id").asLong();
+		String titre = json.valueToTree(exemple("CV à chiffrer")).path("contenu").path("identite").path("titre").stringValue("");
+
+		HttpResponse<String> reponse = candidat.envoyerCv("POST", "/" + id + "/ameliorations/reformuler",
+				Map.of("chemin", "identite.titre", "avant", titre, "apres", titre + " confirmé", "consigne", "CHIFFRER"));
+
+		assertThat(reponse.statusCode()).isEqualTo(400);
+		verifyNoInteractions(assistant);
 	}
 
 	@ParameterizedTest
@@ -1003,6 +1096,192 @@ class CvControllerTests {
 		assertThat(candidat.envoyer("POST", API_CV + route + "/integrer", "application/json", integration, false).statusCode())
 				.isEqualTo(403);
 		verifyNoInteractions(assistant);
+	}
+
+	@Test
+	void proposeUnTexteAvecLeTermeExactPourUneExigenceEtCorrigeSiLeTermeManque() throws Exception {
+		Navigateur candidat = connecter();
+		long id = creerCv(candidat, exemple("CV à relire")).path("id").asLong();
+		String sansTerme = "Automatisé le chargement en lien avec l'équipe commerciale.";
+		String valide = "Automatisé le chargement avec aisance relationnelle auprès de l'équipe commerciale.";
+		doReturn(json.writeValueAsString(Map.of("chemin", "experiences.0.realisations.1", "apres", sansTerme)),
+				json.writeValueAsString(Map.of("chemin", "experiences.0.realisations.1", "apres", valide,
+						"raison", "Acceptez seulement si c'est exact.")))
+				.when(assistant).genererJsonRapide(anyString(), anyString());
+
+		var reponse = candidat.envoyerCv("POST", "/" + id + "/ameliorations/exigence", demandeExigence(
+				List.of("experiences.0.realisations.1", "experiences.0.realisations.2", "competences.0.elements")));
+		assertThat(reponse.statusCode()).isEqualTo(200);
+		assertThat(json.readTree(reponse.body())).isEqualTo(json.valueToTree(Map.of("chemin", "experiences.0.realisations.1",
+				"avant", "Automatisé le chargement", "apres", valide, "raison", "Acceptez seulement si c'est exact.")));
+
+		ArgumentCaptor<String> donnees = ArgumentCaptor.forClass(String.class);
+		verify(assistant, times(2)).genererJsonRapide(anyString(), donnees.capture());
+		// Les listes de compétences ne prouvent rien : seules les lignes d'expérience sont proposées à l'IA.
+		assertThat(donnees.getAllValues().getFirst()).contains("experiences.0.realisations.2").doesNotContain("competences.0.elements")
+				.contains("Vous travaillez avec aisance relationnelle auprès des métiers.");
+		assertThat(donnees.getAllValues().getLast()).contains(
+				"Ta réponse précédente ne respectait pas la règle : « apres » doit contenir mot pour mot l'un des termes de « exigence.termes »"
+						+ " (ou, dans la langue du CV, de « exigence.variantes »). Corrige-la.");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"{\"chemin\":\"profil\",\"apres\":\"Data engineer avec aisance relationnelle.\"}",
+			"{\"chemin\":\"experiences.0.realisations.0\",\"apres\":\"[à compléter : aisance relationnelle]\"}",
+			"{\"chemin\":\"experiences.0.realisations.0\",\"apres\":\"Échangé avec aisance relationnelle avec [à compléter : quelle équipe].\"}",
+			// Une nouvelle réalisation qui recopie la description de l'expérience ferait doublon.
+			"{\"chemin\":\"experiences.0.realisations.2\",\"apres\":\"Maintenir les pipelines de données avec aisance relationnelle.\"}",
+			// Ni reprendre le chiffre d'une autre ligne : ici, l'expérience ne contient aucun « 12 ».
+			"{\"chemin\":\"experiences.0.realisations.2\",\"apres\":\"Présenté avec aisance relationnelle 12 tableaux de bord.\"}",
+			// Ni nier le terme, ni l'accrocher par une formule creuse : la ligne ne dirait rien de l'activité.
+			"{\"chemin\":\"experiences.0.realisations.0\",\"apres\":\"Réduit les durées de 40 %, sans aisance relationnelle\"}",
+			"{\"chemin\":\"experiences.0.realisations.0\",\"apres\":\"Réduit les durées de 40 % dans le cadre de l'aisance relationnelle\"}",
+			"{\"chemin\":\"experiences.0.realisations.0\",\"apres\":\"Réduit les durées de 40 % grâce à l'aisance relationnelle\"}",
+			// Ni dire que le terme manque, la négation venant après lui.
+			"{\"chemin\":\"experiences.0.realisations.0\",\"apres\":\"Réduit les durées de 40 % ; l'aisance relationnelle ne figure pas dans cette mission\"}",
+			// Le terme en mots entiers : « inaisance relationnelle » ne le contient pas.
+			"{\"chemin\":\"experiences.0.realisations.0\",\"apres\":\"Réduit les durées de 40 % avec une inaisance relationnelle\"}"})
+	void refuseUnePropositionHorsDestinationSansTermeIncompleteOuRecopiee(String reponseIa) throws Exception {
+		Navigateur candidat = connecter();
+		long id = creerCv(candidat, exemple("CV à relire")).path("id").asLong();
+		repondreAvecIa(reponseIa);
+
+		var reponse = candidat.envoyerCv("POST", "/" + id + "/ameliorations/exigence",
+				demandeExigence(List.of("experiences.0.realisations.0", "experiences.0.realisations.2")));
+		assertThat(reponse.statusCode()).isEqualTo(502);
+		verify(assistant, times(2)).genererJsonRapide(anyString(), anyString());
+	}
+
+	@Test
+	void refuseUneNouvelleLigneQuiRedisUneLigneExistanteEtAccepteLaTraductionDuTerme() throws Exception {
+		Navigateur candidat = connecter();
+		DemandeCv base = exemple("CV à relire");
+		ContenuCv c = base.contenu();
+		ContenuCv contenu = new ContenuCv(c.identite(), c.profil(), c.competences(), c.savoirEtre(), c.centresInteret(),
+				List.of(new ContenuCv.Experience("Stagiaire", "Nordlys", "Paris", "2026-04", "", true, "Maintenir les pipelines de données.",
+						List.of("Coordonné le réapprovisionnement de 85 magasins avec SAP et les fournisseurs", "Automatisé le chargement"))),
+				c.formations(), c.projets(), c.langues(), c.certifications(), c.disponibilite());
+		long id = creerCv(candidat, new DemandeCv(base.titre(), base.langue(), base.modele(), base.police(), base.couleur(),
+				base.taille(), base.interligne(), contenu)).path("id").asLong();
+		String doublon = "Coordonné le réapprovisionnement des 85 magasins avec SAP et les fournisseurs, avec aisance relationnelle";
+		String traduite = "Ran weekly workshops for the sales team, drawing on interpersonal skills";
+		doReturn(json.writeValueAsString(Map.of("chemin", "experiences.0.realisations.2", "apres", doublon)),
+				json.writeValueAsString(Map.of("chemin", "experiences.0.realisations.2", "apres", traduite, "raison", "Only if accurate.")))
+				.when(assistant).genererJsonRapide(anyString(), anyString());
+
+		var reponse = candidat.envoyerCv("POST", "/" + id + "/ameliorations/exigence", Map.of("libelle", "Aisance relationnelle",
+				"termes", List.of("aisance relationnelle"), "variantes", List.of("interpersonal skills"),
+				"chemins", List.of("experiences.0.realisations.0", "experiences.0.realisations.2")));
+		assertThat(reponse.statusCode()).isEqualTo(200);
+		assertThat(json.readTree(reponse.body()).path("apres").asString()).isEqualTo(traduite);
+		ArgumentCaptor<String> donnees = ArgumentCaptor.forClass(String.class);
+		verify(assistant, times(2)).genererJsonRapide(anyString(), donnees.capture());
+		assertThat(donnees.getAllValues().getFirst()).contains("interpersonal skills");
+		assertThat(donnees.getAllValues().getLast())
+				.contains("ne doit pas redire une ligne existante du CV (« Coordonné le réapprovisionnement de 85 magasins avec SAP et les fournisseurs »)");
+	}
+
+	@Test
+	void garderLesTermesDejaAjoutesQuandUneLigneEstReecrite() throws Exception {
+		Navigateur candidat = connecter();
+		long id = creerCv(candidat, exemple("CV à relire")).path("id").asLong();
+		String perdu = "Automatisé avec aisance relationnelle les échanges avec les métiers";
+		String garde = "Automatisé le chargement en lien avec les métiers, avec aisance relationnelle";
+		doReturn(json.writeValueAsString(Map.of("chemin", "experiences.0.realisations.1", "apres", perdu)),
+				json.writeValueAsString(Map.of("chemin", "experiences.0.realisations.1", "apres", garde, "raison", "Si c'est exact.")))
+				.when(assistant).genererJsonRapide(anyString(), anyString());
+		Map<String, Object> demande = new HashMap<>(demandeExigence(List.of("experiences.0.realisations.1")));
+		demande.put("aGarder", List.of("chargement"));
+
+		var reponse = candidat.envoyerCv("POST", "/" + id + "/ameliorations/exigence", demande);
+		assertThat(reponse.statusCode()).isEqualTo(200);
+		assertThat(json.readTree(reponse.body()).path("apres").asString()).isEqualTo(garde);
+		ArgumentCaptor<String> donnees = ArgumentCaptor.forClass(String.class);
+		verify(assistant, times(2)).genererJsonRapide(anyString(), donnees.capture());
+		assertThat(donnees.getAllValues().getFirst()).contains("\"aGarder\":[\"chargement\"]");
+		assertThat(donnees.getAllValues().getLast()).contains("doit garder « chargement »");
+	}
+
+	@Test
+	void accepteLIntituleDeLOffreAccordeAuGenreDuTitre() throws Exception {
+		Navigateur candidat = connecter();
+		long id = creerCv(candidat, exemple("CV à relire")).path("id").asLong();
+		repondreAvecIa("{\"chemin\":\"identite.titre\",\"apres\":\"Développeuse Web & E-commerce\",\"raison\":\"Reprend l'offre.\"}");
+
+		var reponse = candidat.envoyerCv("POST", "/" + id + "/ameliorations/exigence", Map.of(
+				"libelle", "Intitulé de l'offre : Développeur Web & E-commerce", "termes", List.of("Développeur Web & E-commerce"),
+				"chemins", List.of("identite.titre")));
+		assertThat(reponse.statusCode()).isEqualTo(200);
+		assertThat(json.readTree(reponse.body()).path("apres").asString()).isEqualTo("Développeuse Web & E-commerce");
+		verify(assistant).genererJsonRapide(contains("Accorde-le au genre du titre actuel"), anyString());
+	}
+
+	@Test
+	void renforceUneExperienceDuDomaineDansSesLignesEtCiteSaPreuve() throws Exception {
+		Navigateur candidat = connecter();
+		long id = creerCv(candidat, exemple("CV à relire")).path("id").asLong();
+		String apres = "Automatisé le chargement des pipelines, au service de l'ingénierie des données";
+		doReturn(json.writeValueAsString(Map.of("chemin", "experiences.0.realisations.1", "apres", apres,
+						"preuve", "Conçu des pipelines de données", "raison", "Acceptez seulement si c'est exact.")),
+				json.writeValueAsString(Map.of("chemin", "experiences.0.realisations.1", "apres", apres,
+						"preuve", "Maintenir les pipelines  de données", "raison", "Acceptez seulement si c'est exact.")))
+				.when(assistant).genererJsonRapide(anyString(), anyString());
+
+		var reponse = candidat.envoyerCv("POST", "/" + id + "/ameliorations/exigence", demandeDomaine(
+				List.of("experiences.0.realisations.0", "experiences.0.realisations.1", "experiences.0.realisations.2", "profil")));
+		assertThat(reponse.statusCode()).isEqualTo(200);
+		assertThat(json.readTree(reponse.body())).isEqualTo(json.valueToTree(Map.of("chemin", "experiences.0.realisations.1",
+				"avant", "Automatisé le chargement", "apres", apres, "raison", "Acceptez seulement si c'est exact.",
+				"preuve", "Maintenir les pipelines  de données")));
+
+		ArgumentCaptor<String> consignes = ArgumentCaptor.forClass(String.class);
+		ArgumentCaptor<String> donnees = ArgumentCaptor.forClass(String.class);
+		verify(assistant, times(2)).genererJsonRapide(consignes.capture(), donnees.capture());
+		assertThat(consignes.getValue()).contains("Cette exigence est une expérience d'un domaine");
+		// Ni nouvelle ligne, ni résumé : seules les lignes existantes de l'expérience peuvent nommer le domaine.
+		String premiere = donnees.getAllValues().getFirst();
+		assertThat(json.readTree(premiere.substring(premiere.indexOf('{'), premiere.lastIndexOf('}') + 1)).path("destinations").valueStream()
+				.map(destination -> destination.path("chemin").asString()))
+				.containsExactly("experiences.0.realisations.0", "experiences.0.realisations.1");
+		assertThat(donnees.getValue()).contains("« preuve » doit recopier mot pour mot un passage de la même expérience");
+	}
+
+	@Test
+	void neProposeRienQuandAucuneExperienceNeReleveDuDomaine() throws Exception {
+		Navigateur candidat = connecter();
+		long id = creerCv(candidat, exemple("CV à relire")).path("id").asLong();
+		assertThat(candidat.envoyerCv("POST", "/" + id + "/ameliorations/exigence",
+				demandeDomaine(List.of("profil", "experiences.0.realisations.2"))).statusCode()).isEqualTo(400);
+		repondreAvecIa("{\"chemin\":\"\",\"apres\":\"\",\"preuve\":\"\",\"raison\":\"\"}");
+
+		var reponse = candidat.envoyerCv("POST", "/" + id + "/ameliorations/exigence",
+				demandeDomaine(List.of("experiences.0.realisations.0")));
+		assertThat(reponse.statusCode()).isEqualTo(204);
+		verify(assistant, times(1)).genererJsonRapide(anyString(), anyString());
+	}
+
+	@Test
+	void refuseUneDemandeDExigenceSansDestinationValide() throws Exception {
+		Navigateur candidat = connecter();
+		long id = creerCv(candidat, exemple("CV à relire")).path("id").asLong();
+
+		assertThat(candidat.envoyerCv("POST", "/" + id + "/ameliorations/exigence",
+				demandeExigence(List.of("competences.0.elements", "experiences.0.realisations.9"))).statusCode()).isEqualTo(400);
+		assertThat(candidat.envoyerCv("POST", "/" + id + "/ameliorations/exigence",
+				Map.of("libelle", "Aisance relationnelle", "termes", List.of(), "chemins", List.of("profil"))).statusCode()).isEqualTo(400);
+		verifyNoInteractions(assistant);
+	}
+
+	private static Map<String, Object> demandeDomaine(List<String> chemins) {
+		return Map.of("libelle", "Expérience en ingénierie des données", "termes", List.of("ingénierie des données"),
+				"chemins", chemins, "experienceDeDomaine", true);
+	}
+
+	private static Map<String, Object> demandeExigence(List<String> chemins) {
+		return Map.of("libelle", "Aisance relationnelle", "termes", List.of("aisance relationnelle"),
+				"conseil", "Décrivez un échange avec une équipe.",
+				"contexte", "Vous travaillez avec aisance relationnelle auprès des métiers.", "chemins", chemins);
 	}
 
 	private void repondreAvecIa(String reponse) {

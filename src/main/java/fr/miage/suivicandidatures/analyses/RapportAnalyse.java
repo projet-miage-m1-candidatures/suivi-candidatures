@@ -31,9 +31,11 @@ record RapportAnalyse(Long id, Instant dateCreation, Cv cv, Offre offre, int sco
 
 	record Offre(Long offreId, String intitule, String entreprise, String lieu, String url, String texte) {}
 
+	/** {@code duree} : l'offre demande une durée (« 2 ans d'expérience ») ; null pour une analyse antérieure à ce champ. */
 	record Exigence(String id, String libelle, Categorie categorie, Importance importance, Statut statut,
 			String citation, String source, List<String> motsClesAbsents, String commentaire,
-			List<String> termesOffre, List<String> variantes, List<Citation> citations, List<String> termesAbsents) {}
+			List<String> termesOffre, List<String> variantes, List<Citation> citations, List<String> termesAbsents,
+			Boolean duree) {}
 
 	record Citation(String section, String texte) {}
 

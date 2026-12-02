@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Resume;
 import fr.miage.suivicandidatures.commun.CandidatCourant;
+import fr.miage.suivicandidatures.commun.Travaux;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -46,11 +47,12 @@ class AnalyseController {
 	@PostMapping("/travaux")
 	@ResponseStatus(HttpStatus.ACCEPTED)
 	Map<String, UUID> lancer(@Valid @RequestBody DemandeAnalyse demande) {
-		return Map.of("id", travaux.lancer(candidatCourant.id(), demande));
+		Long candidat = candidatCourant.id();
+		return Map.of("id", travaux.lancer(candidat, () -> analyses.creer(candidat, demande).id()));
 	}
 
 	@GetMapping("/travaux/{id}")
-	TravauxAnalyse.Etat suivre(@PathVariable UUID id) {
+	Travaux.Etat<Long> suivre(@PathVariable UUID id) {
 		return travaux.lire(candidatCourant.id(), id);
 	}
 

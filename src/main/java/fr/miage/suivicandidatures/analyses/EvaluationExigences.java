@@ -25,10 +25,12 @@ import tools.jackson.databind.JsonNode;
 final class EvaluationExigences {
 
 	private static final List<String> ETUDES = List.of("CAP|BEP", "bac|baccalauréat",
-			"BTS|DUT|DEUST|bac+2|RNCP niveau 5", "licence|bachelor|BUT|bac+3|RNCP niveau 6",
-			"master|MSc|MBA|ingénieur|M2|bac+5|RNCP niveau 7", "doctorat|PhD|bac+8");
+			"BTS|DUT|DEUST|bac+2|RNCP niveau 5", "licence|bachelor|BUT|bac+3|RNCP niveau 6|DCG",
+			"master|MSc|MBA|ingénieur|M2|bac+5|RNCP niveau 7|DSCG", "doctorat|PhD|bac+8");
 	private static final List<List<RechercheTerme>> DIPLOMES = ETUDES.stream()
 			.map(niveau -> Stream.of(niveau.split("\\|")).map(RechercheTerme::new).toList()).toList();
+	private static final List<RechercheTerme> DIPLOMES_DE_SPECIALITE = Stream.of("DCG", "DSCG")
+			.map(RechercheTerme::new).toList();
 	private static final Map<String, List<String>> PERMIS_INCLUS = Map.ofEntries(
 			Map.entry("A", List.of("A2", "A1", "AM")), Map.entry("A2", List.of("A1", "AM")),
 			Map.entry("A1", List.of("AM")), Map.entry("B", List.of("AM")), Map.entry("BE", List.of("B", "AM")),
@@ -85,7 +87,7 @@ final class EvaluationExigences {
 		List<String> absents = exigence.termesOffre().stream().filter(t -> !texteCv.contientMotCle(t)).toList();
 		return new Exigence("e" + (index + 1), exigence.libelle(), exigence.categorie(), exigence.importance(), statut,
 				premiere == null ? null : premiere.texte(), premiere == null ? null : premiere.section(), absents, "",
-				exigence.termesOffre(), exigence.variantes(), citations, absents);
+				exigence.termesOffre(), exigence.variantes(), citations, absents, exigence.anneesMin() != null);
 	}
 
 	private Statut evaluerTermes(List<RechercheTerme> termes, List<Preuve> preuves) {
@@ -96,10 +98,10 @@ final class EvaluationExigences {
 		rubrique("formations", "Formation", List.of("diplome", "etablissement", "mention", "description"),
 				termes, PARTIELLE, preuves);
 		rubrique("certifications", "Certifications", List.of("nom", "organisme"), termes, PARTIELLE, preuves);
+		// Le thème d'un groupe (« Outils et méthodes ») range les compétences, il n'en prouve aucune.
 		for (JsonNode groupe : cv.path("competences")) {
 			String nom = texte(groupe, "groupe");
-			relever(groupe, List.of("groupe", "elements"), TexteCv.joindre("Compétences", nom), termes,
-					PARTIELLE, preuves);
+			relever(groupe.path("elements"), TexteCv.joindre("Compétences", nom), termes, PARTIELLE, preuves);
 		}
 		relever(cv.path("savoirEtre"), "Savoir-être", termes, PARTIELLE, preuves);
 		return meilleur(preuves);
@@ -116,14 +118,18 @@ final class EvaluationExigences {
 		} else if (exigence.niveauEtudesMin() != null) {
 			int minimum = GrilleOffre.NIVEAUX_ETUDES.indexOf(exigence.niveauEtudesMin());
 			List<RechercheTerme> domaines = exigence.domaines().stream().map(RechercheTerme::new).toList();
+			List<RechercheTerme> nommes = exigence.termesOffre().stream().map(RechercheTerme::new).toList();
 			for (JsonNode f : cv.path("formations")) {
 				String diplome = texte(f, "diplome");
-				int niveau = niveauDiplome(diplome);
+				// Un diplôme que l'offre nomme (« BTS ou DCG ») atteint le niveau demandé, même absent de la grille ETUDES.
+				int niveau = trouve(nommes, diplome) ? Math.max(niveauDiplome(diplome), minimum) : niveauDiplome(diplome);
 				if (niveau == -1 || niveau < minimum - 1) {
 					continue;
 				}
 				String domaine = TexteCv.joindre(TexteCv.joindre(diplome, texte(f, "mention")), texte(f, "description"));
-				boolean specialise = domaines.isEmpty() || trouve(domaines, domaine);
+				// Un diplôme de spécialité nommé par l'offre (« BTS ou DCG ») en a déjà le domaine ; un niveau (« BTS ») non.
+				boolean specialise = domaines.isEmpty() || trouve(domaines, domaine)
+						|| trouve(nommes, diplome) && trouve(DIPLOMES_DE_SPECIALITE, diplome);
 				Statut statut = niveau >= minimum && specialise ? PROUVEE : PARTIELLE;
 				preuves.add(new Preuve(statut, new Citation("Formation", diplome)));
 				if (!domaines.isEmpty()) {
@@ -141,12 +147,15 @@ final class EvaluationExigences {
 			return evaluerTermes(termes, preuves);
 		}
 
+		// Une durée (« 7 years of experience ») n'est pas un domaine : sans autre terme, toutes les expériences comptent.
+		List<RechercheTerme> domaine = Stream.concat(exigence.termesOffre().stream(), exigence.variantes().stream())
+				.filter(terme -> !GrilleOffre.duree(terme)).map(RechercheTerme::new).toList();
 		List<Periode> pertinentes = new ArrayList<>();
 		for (JsonNode e : cv.path("experiences")) {
 			List<Preuve> locales = new ArrayList<>();
-			releverExperience(e, termes, locales);
+			releverExperience(e, domaine, locales);
 			preuves.addAll(locales);
-			if (termes.isEmpty() || meilleur(locales) == PROUVEE) {
+			if (domaine.isEmpty() || meilleur(locales) == PROUVEE) {
 				Periode periode = periode(e);
 				if (periode != null) {
 					pertinentes.add(periode);

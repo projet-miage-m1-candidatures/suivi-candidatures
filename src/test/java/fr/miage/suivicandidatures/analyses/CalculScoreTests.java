@@ -118,6 +118,18 @@ class CalculScoreTests {
 	}
 
 	@Test
+	void reconnaitLIntituleAccordeAuGenreDuTitre() {
+		var accorde = analyser(List.of(), """
+				{"identite":{"titre":"Développeuse Web & E-commerce"}}
+				""", "Développeur Web & E-commerce (H/F)");
+		assertThat(accorde.notes().get(3)).isEqualTo(100);
+		var partiel = analyser(List.of(), """
+				{"identite":{"titre":"Assistante de direction"}}
+				""", "Assistant(e) commercial(e) H/F");
+		assertThat(partiel.notes().get(3)).isEqualTo(50);
+	}
+
+	@Test
 	void noteLesCriteresVidesEtBorneLesPenalitesEtLesResultats() {
 		var vide = analyser(List.of(), "{}", "Logisticien");
 		assertThat(vide.notes()).containsExactly(0, 0, 55, 0, 0, 0);
