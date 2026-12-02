@@ -15,7 +15,7 @@ public final class AccordDeGenre {
 	private static final Pattern MARQUE_INCLUSIVE = Pattern.compile("(?<=\\p{L})(?:\\(\\p{L}{1,4}\\)|·\\p{L}{1,4})");
 	/** La même marque détachée du mot : « Comptable confirmé (e) ». */
 	private static final Pattern MARQUE_DETACHEE = Pattern.compile(
-			"\\s\\((?:e|es|ne|nes|le|les|se|ses|ère|ères|euse|euses|rice|trice)\\)", Pattern.CASE_INSENSITIVE);
+			"\\s\\((?:e|es|ne|nes|le|les|se|ses|ère|ères|euse|euses|rice|trice)\\)", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 	/** La mention de genre des offres : « (H/F) », « F/H », « (m/f/d) », « (M/W/D) », « (f/m/x) ». */
 	private static final Pattern MENTION_DE_GENRE = Pattern.compile(
 			"\\(?(?<![\\p{L}\\p{N}])[HFMWXD](?:\\s*/\\s*[HFMWXD]){1,2}(?![\\p{L}\\p{N}])\\)?", Pattern.CASE_INSENSITIVE);

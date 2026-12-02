@@ -15,6 +15,7 @@ class AccordDeGenreTests {
 			Chargé·e de marketing digital                                       | Chargé de marketing digital
 			Comptable confirmé(e)                                               | Comptable confirmé
 			Comptable confirmé (e)                                              | Comptable confirmé
+			CONSEILLER (ÈRE) CLIENTÈLE                                          | CONSEILLER CLIENTÈLE
 			Chargé(e) de communication digitale en alternance (H/F)             | Chargé de communication digitale en alternance
 			Chargé de recrutement (F/H)                                         | Chargé de recrutement
 			Comptable général H/F                                               | Comptable général

@@ -82,7 +82,8 @@ class AmeliorationsCv {
 	// Le terme placé pour le logiciel de tri sans rien dire de l'activité, malgré le prompt : nié (« …, sans déploiement de
 	// réseaux informatiques ») ou accroché par une formule creuse (« dans le cadre de la publicité en ligne »).
 	private static final Pattern NEGATION_AVANT_TERME = Pattern.compile(
-			"(?<!\\p{L})(?:sans|hors|without)(?:\\s+(?:aucune?|any|de|du|des|la|le|les|the))*\\s*(?:[dl]['’])?$");
+			// Répétition bornée : non bornée, le moteur Java la déroule par récursion (pile saturée sur un long texte).
+			"(?<!\\p{L})(?:sans|hors|without)(?:\\s+(?:aucune?|any|de|du|des|la|le|les|the)){0,3}\\s*(?:[dl]['’])?$");
 	// Texte sans accents : « grace aux », « a l'aide des ».
 	private static final Pattern FORMULE_CREUSE = Pattern.compile(
 			"(?<!\\p{L})(?:dans le cadre (?:d['’]|(?:de|du|des)(?!\\p{L}))|a l['’]aide (?:d['’]|(?:de|du|des)(?!\\p{L}))"
@@ -401,7 +402,7 @@ class AmeliorationsCv {
 				.flatMap(experience -> Stream.concat(Stream.of(experience.path("description")), experience.path("realisations").valueStream()))
 				.map(ligne -> ligne.stringValue("").strip())
 				.filter(ligne -> {
-					String comparee = sansAccents(ligne.replaceAll("[.;!]+$", ""));
+					String comparee = sansAccents(sansPonctuationFinale(ligne));
 					return comparee.length() >= 30 && texte.contains(comparee) || proches(mots(comparee), mots(texte));
 				})
 				.findFirst().orElse(null);
@@ -440,6 +441,15 @@ class AmeliorationsCv {
 		Set<String> reunis = new HashSet<>(a);
 		reunis.addAll(b);
 		return communs.size() >= 4 && communs.size() * 2 >= reunis.size();
+	}
+
+	/** « Ligne. » → « Ligne » ; une boucle plutôt que « [.;!]+$ », dont le retour arrière rend le coût quadratique. */
+	private static String sansPonctuationFinale(String ligne) {
+		int fin = ligne.length();
+		while (fin > 0 && ".;!".indexOf(ligne.charAt(fin - 1)) >= 0) {
+			fin--;
+		}
+		return ligne.substring(0, fin);
 	}
 
 	private static String sansAccents(String texte) {
