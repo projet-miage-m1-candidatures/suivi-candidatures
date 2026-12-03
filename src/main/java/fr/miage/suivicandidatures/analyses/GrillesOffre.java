@@ -18,7 +18,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Repository
 class GrillesOffre {
 
-	static final String VERSION_GRILLE = "v4";
+	static final String VERSION_GRILLE = "v5";
 
 	private final JdbcTemplate jdbc;
 	private final JsonMapper json;
@@ -29,8 +29,10 @@ class GrillesOffre {
 	}
 
 	@Transactional(isolation = Isolation.READ_COMMITTED)
-	List<GrilleOffre.Exigence> obtenir(Long candidat, String texte, Supplier<List<GrilleOffre.Exigence>> construire) {
-		String empreinte = empreinte(texte);
+	/** La grille dépend aussi de la langue du CV : ses variantes sont écrites dans cette langue. */
+	List<GrilleOffre.Exigence> obtenir(Long candidat, String langue, String texte,
+			Supplier<List<GrilleOffre.Exigence>> construire) {
+		String empreinte = empreinte(langue, texte);
 		var existante = lire(candidat, empreinte);
 		if (existante.isPresent()) {
 			return existante.get();
@@ -54,9 +56,9 @@ class GrillesOffre {
 				candidat, empreinte).stream().findFirst();
 	}
 
-	private static String empreinte(String texte) {
+	private static String empreinte(String langue, String texte) {
 		try {
-			byte[] octets = (VERSION_GRILLE + ":" + TexteCv.normaliser(texte)).getBytes(StandardCharsets.UTF_8);
+			byte[] octets = (VERSION_GRILLE + ":" + langue + ":" + TexteCv.normaliser(texte)).getBytes(StandardCharsets.UTF_8);
 			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(octets));
 		} catch (NoSuchAlgorithmException erreur) {
 			throw new IllegalStateException("SHA-256 indisponible", erreur);

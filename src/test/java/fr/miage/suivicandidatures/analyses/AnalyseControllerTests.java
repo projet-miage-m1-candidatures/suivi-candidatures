@@ -278,7 +278,7 @@ class AnalyseControllerTests {
 	void reponseIllisibleRenvoie502(String reponse) throws Exception {
 		var candidat = connecter();
 		long cvId = creerCv(candidat);
-		repondre(reponse.equals("CATEGORIE_INCONNUE") ? GRILLE.replace("EXPERIENCE", "INCONNUE") : reponse);
+		repondre(reponse.equals("CATEGORIE_INCONNUE") ? GRILLE.replaceAll("\"(EXPERIENCE|OUTIL)\"", "\"INCONNUE\"") : reponse);
 		analyser(candidat, cvId, OFFRE).andExpect(status().isBadGateway())
 				.andExpect(jsonPath("$.detail").value("L'IA n'a pas réussi à analyser ce CV. Réessayez dans un instant."));
 		mvc.perform(get(API).cookie(candidat)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
@@ -362,16 +362,28 @@ class AnalyseControllerTests {
 	}
 
 	@Test
-	void reessaieUneExtractionQuiNeContientQueDeuxExigencesValides() throws Exception {
+	void reessaieUneExtractionSansExigenceValide() throws Exception {
 		var candidat = connecter();
 		long cvId = creerCv(candidat);
-		doReturn(GRILLE.replace("EXPERIENCE", "METHODE"), GRILLE).when(assistant)
-				.genererJson(eq(PromptAnalyseCv.EXTRACTION), anyString());
+		doReturn(GRILLE.replaceAll("\"(OUTIL|COMPETENCE|EXPERIENCE|FORMATION|LANGUE|SAVOIR_ETRE)\"", "\"METHODE\""), GRILLE)
+				.when(assistant).genererJson(eq(PromptAnalyseCv.EXTRACTION), anyString());
 
 		analyser(candidat, cvId, OFFRE).andExpect(status().isCreated())
 				.andExpect(jsonPath("$.exigences.length()").value(3));
 		verify(assistant, times(2)).genererJson(eq(PromptAnalyseCv.EXTRACTION), anyString());
 		verify(assistant).genererJson(eq(PromptAnalyseCv.REDACTION), anyString());
+	}
+
+	@Test
+	void accepteUneOffreCourteQuiNAQueDeuxExigences() throws Exception {
+		var candidat = connecter();
+		long cvId = creerCv(candidat);
+		doReturn(GRILLE.replace("EXPERIENCE", "METHODE")).when(assistant)
+				.genererJson(eq(PromptAnalyseCv.EXTRACTION), anyString());
+
+		analyser(candidat, cvId, OFFRE).andExpect(status().isCreated())
+				.andExpect(jsonPath("$.exigences.length()").value(2));
+		verify(assistant).genererJson(eq(PromptAnalyseCv.EXTRACTION), anyString());
 	}
 
 	@Test
@@ -566,7 +578,7 @@ class AnalyseControllerTests {
 		var hex = HexFormat.of();
 		String ancienneEmpreinte = hex.formatHex(sha256.digest(("v2:" + normalise).getBytes(StandardCharsets.UTF_8)));
 		String nouvelleEmpreinte = hex.formatHex(sha256.digest(
-				(GrillesOffre.VERSION_GRILLE + ":" + normalise).getBytes(StandardCharsets.UTF_8)));
+				(GrillesOffre.VERSION_GRILLE + ":FR:" + normalise).getBytes(StandardCharsets.UTF_8)));
 		var ancienneGrille = GrilleOffre.verifier(
 				json.readTree(GRILLE.replace("\"libelle\":\"Pipelines\"", "\"libelle\":\"Ancien libellé\"")), offre);
 		jdbc.update("""
@@ -639,7 +651,7 @@ class AnalyseControllerTests {
 
 		JsonNode etat = attendre(candidat, json.readTree(travail).path("id").asString());
 		assertThat(etat.path("etat").asString()).isEqualTo("TERMINE");
-		mvc.perform(get(API + "/{id}", etat.path("analyseId").asLong()).cookie(candidat)).andExpect(status().isOk())
+		mvc.perform(get(API + "/{id}", etat.path("resultat").asLong()).cookie(candidat)).andExpect(status().isOk())
 				.andExpect(jsonPath("$.offre.entreprise").value("Nova"));
 	}
 
@@ -655,7 +667,7 @@ class AnalyseControllerTests {
 		assertThat(etat.path("etat").asString()).isEqualTo("ECHEC");
 		assertThat(etat.path("statut").asInt()).isEqualTo(502);
 		assertThat(etat.path("detail").asString()).isEqualTo("L'IA n'a pas réussi à analyser ce CV. Réessayez dans un instant.");
-		assertThat(etat.has("analyseId")).isFalse();
+		assertThat(etat.has("resultat")).isFalse();
 	}
 
 	@Test
@@ -672,6 +684,34 @@ class AnalyseControllerTests {
 		mvc.perform(get(API + "/travaux/{id}", UUID.randomUUID()).cookie(proprietaire)).andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.detail").value("Cette analyse n'existe plus. Relancez-la."));
 		attendre(proprietaire, id);
+	}
+
+	// Une offre saisie a un propriétaire. L'analyse tourne en arrière-plan, sans session : l'accès se vérifie avec le
+	// candidat de la requête (avant, « Aucun candidat connecté » faisait échouer toute offre saisie en 500).
+	@Test
+	void analyseEnArrierePlanUneOffreSaisieParLeCandidatEtRefuseCelleDUnAutre() throws Exception {
+		var candidat = connecter();
+		var autre = connecter();
+		long offreId = saisirOffre(candidat);
+
+		JsonNode termine = attendre(candidat, idTravail(lancer(candidat, creerCv(candidat), offreAvec("offreId", offreId))));
+		assertThat(termine.path("etat").asString()).isEqualTo("TERMINE");
+
+		JsonNode refuse = attendre(autre, idTravail(lancer(autre, creerCv(autre), offreAvec("offreId", offreId))));
+		assertThat(refuse.path("etat").asString()).isEqualTo("ECHEC");
+		assertThat(refuse.path("statut").asInt()).isEqualTo(404);
+	}
+
+	private String idTravail(ResultActions lancement) throws Exception {
+		return json.readTree(lancement.andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString())
+				.path("id").asString();
+	}
+
+	private long saisirOffre(Cookie candidat) throws Exception {
+		String saisie = json.writeValueAsString(Map.of("titre", "Data engineer", "entreprise", "Nova",
+				"description", "Construire des pipelines de données."));
+		return lire(mvc.perform(post("/api/v1/offres/saisie").cookie(candidat).with(csrf())
+				.contentType(MediaType.APPLICATION_JSON).content(saisie)).andExpect(status().isCreated())).path("id").asLong();
 	}
 
 	private ResultActions lancer(Cookie candidat, long cvId, Object offre) throws Exception {

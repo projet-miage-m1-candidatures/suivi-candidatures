@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -27,11 +28,14 @@ import tools.jackson.databind.node.MissingNode;
 
 final class VerificationAnalyse {
 
-	private static final int MAX_ACTIONS = 6;
-	// Points forts et manques du rapport : six de chaque, comme le plan d'action.
+	// Points forts et manques du rapport : six de chaque.
 	private static final int MAX_POINTS = 6;
 	private static final int MAX_REECRITURES = 6;
 	private static final int MAX_QUESTIONS = 3;
+	/** Les chemins que REDACTION autorise : jamais un intitulé de poste, de diplôme ou d'entreprise. */
+	private static final Pattern CHEMIN_REECRITURE = Pattern.compile("identite\\.titre|profil|competences\\.\\d+\\.(?:groupe|elements)"
+			+ "|savoirEtre\\.\\d+|experiences\\.\\d+\\.(?:description|realisations\\.\\d+)|projets\\.\\d+\\.(?:titre|description)"
+			+ "|formations\\.\\d+\\.description|certifications\\.\\d+\\.nom|langues\\.\\d+\\.langue|centresInteret\\.\\d+");
 
 	private VerificationAnalyse() {}
 
@@ -45,7 +49,7 @@ final class VerificationAnalyse {
 				})
 				// Le plus de points d'abord ; à gain égal, la priorité la plus haute.
 				.sorted(Comparator.comparingInt(Action::gain).reversed().thenComparing(Action::priorite))
-				.limit(MAX_ACTIONS).toList();
+				.toList();
 	}
 
 	static List<Action> redigerActions(JsonNode reponse, List<Action> actions, List<Exigence> exigences, String langue) {
@@ -82,7 +86,7 @@ final class VerificationAnalyse {
 			}
 			return new Exigence(e.id(), e.libelle(), e.categorie(), e.importance(), e.statut(), e.citation(),
 					e.source(), e.motsClesAbsents(), commentaire, e.termesOffre(), e.variantes(), e.citations(),
-					e.termesAbsents());
+					e.termesAbsents(), e.duree());
 		}).toList();
 	}
 
@@ -107,6 +111,9 @@ final class VerificationAnalyse {
 				continue;
 			}
 			String chemin = brute.path("chemin").stringValue(null);
+			if (chemin == null || !CHEMIN_REECRITURE.matcher(chemin).matches()) {
+				continue;
+			}
 			String avant = brute.path("avant").stringValue(null);
 			String apres = cv.verifierReecriture(chemin, avant, brute.path("apres").stringValue(null));
 			if (apres != null) {

@@ -1,4 +1,4 @@
-import { appelerApi } from "./api.js";
+import { appelerApi, suivreTravail } from "./api.js";
 
 const API_CV = "/api/v1/cv";
 
@@ -65,9 +65,14 @@ export async function importerCv(fichier) {
 	return requeteCv("POST", "/import", donnees);
 }
 
-// Relecture par l'IA : propositions { chemin, avant, apres, raison } sur le CV enregistré. Rien n'est modifié côté serveur.
-export async function proposerAmeliorations(id, enUnClic = false) {
-	return requeteCv("POST", `/${encodeURIComponent(id)}/ameliorations${enUnClic ? "?enUnClic=true" : ""}`);
+// Relecture par l'IA sur le CV enregistré, en arrière-plan (sur un CV complet, l'IA peut dépasser 30 s) : renvoie
+// { propositions, conseils }, des propositions { chemin, avant, apres, raison }. Rien n'est modifié côté serveur.
+// chiffres : les versions en un clic peuvent contenir [nombre], que le candidat remplace avant d'accepter.
+export async function proposerAmeliorationsEnArrierePlan(id, { enUnClic = false, chiffres = false } = {}) {
+	const parametres = new URLSearchParams({ ...(enUnClic && { enUnClic: "true" }), ...(chiffres && { chiffres: "true" }) });
+	const { id: travail } = await requeteCv("POST", `/${encodeURIComponent(id)}/ameliorations/travaux${parametres.size ? `?${parametres}` : ""}`);
+	return suivreTravail(() => requeteCv("GET", `/ameliorations/travaux/${encodeURIComponent(travail)}`),
+		(statut, message) => new ErreurCv(statut, message));
 }
 
 // Nouvelle version d'une proposition. consigne : PLUS_COURT, AUTRE_VERSION ou SANS_CHIFFRE.
@@ -81,6 +86,16 @@ export async function reformulerProposition(id, { chemin, avant, apres, source }
 // Réponse du candidat à un conseil de l'IA : l'IA propose une nouvelle version du champ qui l'intègre.
 export async function integrerReponse(id, { chemin, avant, question, reponse }) {
 	return requeteCv("POST", `/${encodeURIComponent(id)}/ameliorations/integrer`, { chemin, avant, question, reponse });
+}
+
+// Atelier CV : une proposition { chemin, avant, apres, raison } pour une exigence de l'offre. L'IA choisit la ligne
+// parmi « chemins », reprend l'un des « termes » exacts (ou sa traduction parmi « variantes » si le CV est dans
+// l'autre langue) et rédige une phrase complète ; « contexte » cite l'offre.
+// Sans réponse (204) : aucune expérience du CV ne relève du domaine demandé.
+// aGarder : les termes que la ligne réécrite doit garder (atelier-cv.js, termesAGarder), vérifiés par le serveur.
+export async function proposerPourExigence(id, { libelle, termes, conseil, contexte, chemins, variantes = [], experienceDeDomaine = false, aGarder = [] }) {
+	return requeteCv("POST", `/${encodeURIComponent(id)}/ameliorations/exigence`,
+		{ libelle, termes, conseil, contexte, chemins, variantes, experienceDeDomaine, aGarder });
 }
 
 export async function telechargerPdf(id) {

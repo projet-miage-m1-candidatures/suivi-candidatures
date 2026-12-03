@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="/feuille-modifiable.css">
 <link rel="stylesheet" href="/pages-cv.css">
 <link rel="stylesheet" href="/cv-modeles.css">
+<link rel="stylesheet" href="/proposition-ia.css">
 <style>
 /* Atelier : la copie du CV adaptée à l'offre, modifiable sur la feuille ; le plan d'action à droite. */
 .fil{display:flex;flex-wrap:wrap;gap:8px;font-size:14px;color:#4a5f86}
@@ -30,7 +31,8 @@
 .erreur{margin:0;padding:12px 16px;border-radius:16px;background:#fde3e0;color:#8a2a22;font-size:14.5px}
 
 /* Feuille */
-.bureau{display:flex;flex-direction:column;gap:12px;min-width:0}
+/* Comme l'aperçu de Mon CV : la colonne reste à l'écran et les pages défilent dans sa fenêtre, une à une. */
+.bureau{position:sticky;top:16px;display:flex;flex-direction:column;gap:12px;min-width:0;max-height:calc(100vh - 32px);box-sizing:border-box}
 .barre-vue{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 16px;border-radius:20px;background:#fff;box-shadow:0 10px 30px rgba(15,42,92,.06);font-size:14px}
 .segments{display:inline-flex;padding:3px;border-radius:999px;background:#f1f6fd}
 .segments button{min-height:32px;padding:0 14px;border:0;border-radius:999px;background:transparent;font:inherit;font-weight:600;color:#4a5f86;cursor:pointer}
@@ -51,10 +53,11 @@
 .cmp-exigences{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
 .cmp-exigences li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
 .cmp-statuts{display:inline-flex;align-items:center;gap:6px;color:#4a5f86;white-space:nowrap}
-/* Pas de cadre gris : la feuille prend toute la largeur de sa colonne, sous la barre d'outils. */
-.feuille-zone{margin-top:10px}
+/* Pas de cadre gris : la feuille prend toute la largeur de sa colonne, sous la barre d'outils. La marge garde
+   l'ombre des pages visible dans la fenêtre qui défile. */
+.feuille-zone{flex:1 1 auto;min-height:0;margin-top:10px;padding:0 6px 24px;overflow:auto}
 .feuille-cv{position:relative;width:794px;margin:0 auto}
-.cv-champ.cv-cible{background:#fff1c2;outline:1.5px solid #e0a526}
+@media (max-width:1200px){.bureau{position:static;max-height:none}.feuille-zone{overflow:visible}}
 .alerte-page{margin:0;padding:10px 12px;border-radius:14px;background:#fdf0d5;color:#5a3d00;font-size:13.5px;line-height:1.5}
 
 /* Outils */
@@ -75,9 +78,10 @@
 .a-jour{margin:0;padding:10px 12px;border-radius:14px;background:#eef4ff;color:#1d4fa8;font-size:13.5px;line-height:1.45}
 .actions{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .actions>li{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:16px;border:1.5px solid #e3edfc}
-.actions>li.faite{opacity:.55}
+.actions>li.faite .action-tete,.actions>li.faite .pastilles,.actions>li.faite .action-corps>p:not(.traitee),.actions>li.faite .mots{opacity:.55}
 .actions>li.faite strong{text-decoration:line-through}
-.actions input{margin-top:3px;width:17px;height:17px;accent-color:#2f9e6b}
+.traitee{margin:0!important;font-size:13px!important;color:#2f7d5b!important}
+.actions>li.faite .traitee{opacity:1}
 .action-corps{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:14px}
 .action-corps p{margin:0;color:#4a5f86;font-size:13.5px;line-height:1.45}
 .action-tete{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 8px}
@@ -90,26 +94,39 @@
 .priorite-HAUTE{background:#fdecee;color:#a02738}.priorite-MOYENNE{background:#fdf0d5;color:#6b4100}.priorite-BASSE{background:#e3edfc;color:#33476b}
 .gain{font-size:12.5px;font-weight:700;color:#2f7d5b;white-space:nowrap}
 .mots{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:#4a5f86}
-.mot{padding:2px 9px;border-radius:999px;border:1.5px dashed #e0a526;background:#fffaf0;color:#5a3d00;font:inherit;font-weight:700;cursor:copy}
+.mot{padding:1px 8px;border-radius:6px;border:1px solid #f0d78a;background:#fff4cc;color:#5a3d00;font:inherit;font-weight:600;cursor:copy}
 .liens-action{display:flex;flex-wrap:wrap;gap:4px 14px}
 .liens-action .lien{font-size:13px}
 .cv-champ.cv-ajoute{background:#d6f0e1;outline:1.5px solid #2f9e6b}
-.aide-ia{display:flex;flex-direction:column;gap:8px;margin-top:4px;padding:12px;border-radius:14px;background:#f7faff;border:1.5px solid #d6e2f3}
-.aide-question{margin:0!important;color:#0f2a5c!important;font-weight:600}
-.aide-ia textarea,.aide-ia select{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:10px;border:1.5px solid #bcd3f5;font:inherit;font-size:13.5px;color:#0f2a5c;background:#fff;resize:vertical}
-.aide-ou{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:#4a5f86}
 .aide-boutons{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .aide-boutons .lien{font-size:13px}
 .bouton.petit{min-height:36px;padding:0 14px;font-size:13.5px}
-.aide-resultat{display:flex;flex-direction:column;gap:8px}
-.aide-resultat:empty{display:none}
-.aide-comparaison{display:flex;flex-direction:column;gap:4px}
-.aide-etiquette{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#4a5f86}
-.aide-avant{margin:0!important;padding:8px 10px;border-radius:10px;background:#fdecee;color:#5a1d26!important;text-decoration:line-through;text-decoration-color:rgba(160,39,56,.4)}
-.aide-avant.nouvelle{text-decoration:none;background:#f1f6fd;color:#4a5f86!important;font-style:italic}
-.aide-apres{border-color:#2f9e6b!important;background:#f1fbf6!important}
-.aide-info{margin:0!important;padding:8px 10px;border-radius:10px;background:#fff8e6;color:#5a3d00!important}
-.aide-resultat .erreur{padding:8px 10px;font-size:13.5px}
+.aide-info{margin:0!important;color:#4a5f86!important;font-size:13px;line-height:1.5}
+/* « Terminer » sous les propositions d'un bloc (Améliorer, Adapter), et le résumé qui le remplace. */
+.terminer-bloc{align-self:flex-start;margin-top:4px;font-size:13px}
+.fin-bloc{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.fin-bloc .lien{font-size:13px}
+.pastilles{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:#4a5f86}
+.pastilles .pastille{padding:0;background:none;color:inherit;font-size:inherit;font-weight:400}
+.pastilles .pastille+.pastille::before{content:"· "}
+/* La priorité ressort en couleur : rouge (haute), ambre (moyenne), bleu (basse). */
+.pastilles .pastille[class*="priorite-"]{padding:1px 9px;border-radius:999px;font-size:12.5px;font-weight:700}
+.pastilles .pastille[class*="priorite-"]::before{content:none}
+.pastilles .priorite-HAUTE{background:#fdecee;color:#a02738}
+.pastilles .priorite-MOYENNE{background:#fdf0d5;color:#6b4100}
+.pastilles .priorite-BASSE{background:#e3edfc;color:#33476b}
+.etat-manquante{background:#fdecee;color:#a02738}.etat-partielle{background:#fdf0d5;color:#6b4100}
+.zone-proposition{display:flex;flex-direction:column;gap:6px}
+/* « Adapter à l'offre » : une action à la fois, sans cadre autour de l'action ni de sa proposition. */
+[data-actions]>li{padding:0;border:0;border-radius:0}
+[data-actions] .action-corps{flex:1}
+.zone-proposition>.proposition{margin-top:4px;padding:0;border:0;border-radius:0;background:none}
+.zone-proposition:empty{display:none}
+.aide-attente{margin:0;color:#4a5f86;font-size:13.5px}
+.ameliorations{display:flex;flex-direction:column;gap:10px}
+.ameliorations:empty{display:none}
+/* Une seule proposition à la fois, sans cadre : elle prend toute la largeur de la carte. */
+.ameliorations>.proposition{padding:0;border:0;border-radius:0;background:none}
 .aide{margin:0;padding-left:18px;font-size:13.5px;color:#33476b;line-height:1.5}
 .notification{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:20;padding:10px 18px;border-radius:999px;background:#0f2a5c;color:#fff;font-size:14px;font-weight:600;box-shadow:0 10px 30px rgba(15,42,92,.3)}
 .vide{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
@@ -198,13 +215,33 @@
 <div class="comparaison" data-comparaison></div>
 </section>
 
+<section class="carte" data-carte-ameliorer>
+<div class="carte-tete"><h2>Améliorer le CV</h2>
+<div class="plan-nav" data-amelioration-nav hidden><button type="button" class="fleche" data-amelioration-precedente aria-label="Proposition précédente">←</button><span aria-live="polite" data-amelioration-position></span><button type="button" class="fleche" data-amelioration-suivante aria-label="Proposition suivante">→</button></div></div>
+<p class="petit-texte">Utile pour toutes les offres : l'IA relit le CV comme un recruteur (verbes, résultats, clarté), sans rien inventer.</p>
+<div class="aide-boutons"><button type="button" class="bouton bouton-bleu petit" data-ameliorer>Améliorer le CV</button></div>
+<div class="ameliorations" data-ameliorations></div>
+<div class="fin-bloc" data-fin-amelioration hidden>
+<p class="aide-info">Amélioration terminée : ce que vous avez accepté reste dans le CV. Relancez l'analyse pour voir votre nouveau score.</p>
+<button type="button" class="lien" data-reprendre-amelioration>Reprendre les propositions</button>
+</div>
+<button type="button" class="lien terminer-bloc" data-terminer-amelioration hidden>Terminer l'amélioration</button>
+<ol class="actions" data-qualite hidden></ol>
+</section>
+
 <section class="carte">
-<div class="carte-tete"><h2>Plan d'action</h2>
+<div class="carte-tete"><h2>Adapter à l'offre</h2>
 <div class="plan-nav" data-plan-nav hidden><button type="button" class="fleche" data-plan-precedente aria-label="Action précédente">←</button><span aria-live="polite" data-plan-position></span><button type="button" class="fleche" data-plan-suivante aria-label="Action suivante">→</button></div></div>
-<p class="petit-texte">Du plus rentable au moins rentable. Ajoutez seulement ce que vous avez vraiment fait : un mot repris sans preuve ne trompe pas le recruteur.</p>
+<p class="petit-texte">Ce que l'offre attend et que le CV ne prouve pas encore, du plus rentable au moins rentable. Chaque proposition reprend le mot exact de l'offre : acceptez-la si elle est exacte, sinon modifiez-la ou refusez-la.</p>
+<div class="aide-boutons"><button type="button" class="bouton bouton-bleu petit" data-adapter>Adapter le CV</button></div>
 <p class="alerte-page" role="status" data-alerte-page hidden></p>
-<ol class="actions" data-actions></ol>
+<ol class="actions" data-actions hidden></ol>
 <p class="petit-texte" data-sans-action hidden>Plus rien à corriger face à cette offre.</p>
+<div class="fin-bloc" data-fin-adaptation hidden>
+<p class="aide-info">Adaptation terminée : ce que vous avez accepté reste dans le CV. Relancez l'analyse pour voir votre nouveau score.</p>
+<button type="button" class="lien" data-reprendre-adaptation>Reprendre les actions</button>
+</div>
+<button type="button" class="lien terminer-bloc" data-terminer-adaptation hidden>Terminer l'adaptation</button>
 </section>
 
 <section class="carte">

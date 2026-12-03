@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/reglages-apercu.css">
 <link rel="stylesheet" href="/feuille-modifiable.css">
 <link rel="stylesheet" href="/pages-cv.css">
+<link rel="stylesheet" href="/proposition-ia.css">
 <style>
 body{margin:0;font-family:'Instrument Sans',system-ui,sans-serif;color:#0f2a5c;background:#f1f6fd}
 a{text-decoration:none;color:inherit}
@@ -150,44 +151,10 @@ main.page{gap:16px;padding-top:22px}
 .etapes .quitter button{color:#1d4fa8;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .surtitre{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8a5a00}
 .ia-tete{display:flex;flex-direction:column;gap:4px}
-.proposition{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;border:1.5px solid #dbe6f7;background:#fff}
-.proposition[data-choix=acceptee]{border-color:#e3edfc;background:#f3faf6}
-.proposition[data-choix=refusee],.proposition[data-choix=perimee]{border-color:#e3edfc;background:#f8f9fb}
-.proposition .lieu{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;color:#4a5f86}
-.proposition .lieu b{flex:none;color:#a35b00}
-.proposition .lieu i{font-style:normal;color:#0f2a5c}
 .proposition .avec-reponse{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#fff3cc;color:#7a4a00;font-size:11.5px;font-style:normal}
 .proposition.recente{animation:carte-recente 2.4s ease-out}
 @keyframes carte-recente{0%,40%{border-color:#f2b705;box-shadow:0 0 0 4px rgba(242,183,5,.35)}100%{border-color:#dbe6f7;box-shadow:none}}
 @media (prefers-reduced-motion:reduce){.proposition.recente{animation:none;border-color:#f2b705}}
-.proposition[data-choix=acceptee] .lieu b{color:#14573f}
-.proposition[data-choix=refusee] .lieu b,.proposition[data-choix=perimee] .lieu b{color:#6b7a96}
-.proposition p{margin:0}
-/* « Avant » puis « Après », l'un sous l'autre : on lit l'ancien texte, puis la proposition (cases à compléter comprises) */
-.proposition .version{display:flex;flex-direction:column;gap:3px;padding:10px 14px;border-radius:12px}
-.proposition .version small{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-.proposition .avant{background:#f4f6fa;color:#4a5f86;font-size:14px}
-.proposition .apres{background:#eef8f2;color:#0f2a5c;font-size:15px;font-weight:600}
-.proposition .apres small{color:#14573f}
-.proposition[data-choix=refusee] .apres,.proposition[data-choix=perimee] .apres{background:#f4f6fa;color:#6b7a96;font-weight:500}
-.proposition[data-choix=refusee] .apres small,.proposition[data-choix=perimee] .apres small{color:#6b7a96}
-.proposition .raison{font-size:13px;color:#4a5f86}
-.proposition .choix{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.proposition .reformuler,.proposition .sans-chiffre{margin-left:auto}
-.proposition .sans-chiffre+.reformuler{margin-left:0}
-.bouton-reformuler{gap:6px;border-color:#f0d49a;background:#fffaf0;color:#5a3d00}
-.bouton-reformuler[aria-expanded=true] svg{transform:rotate(180deg)}
-.reformuler .menu-reglage{left:auto;right:0;min-width:250px}
-@media (max-width:480px){.proposition{padding:12px}.proposition .choix{gap:6px}.proposition .choix .bouton-petit{padding:0 11px}}
-.reformuler .menu-reglage button{flex-direction:column;align-items:flex-start;gap:1px;min-height:0;padding:8px 12px;font-size:14px;font-weight:700}
-.reformuler .menu-reglage button span{font-size:12.5px;font-weight:500;color:#4a5f86}
-.trou{padding:0 4px;border-radius:6px;background:#fff1c2;color:#8a5a00}
-.consigne-trous{margin:0;font-size:13px;color:#8a5a00}
-.case-chiffre{field-sizing:content;width:4.5em;min-width:3.2em;max-width:9em;height:1.7em;margin:0 3px;padding:0 8px;box-sizing:border-box;border:1.5px dashed #d9a93a;border-radius:8px;background:#fff8e1;color:#0f2a5c;font:inherit;text-align:center;vertical-align:baseline}
-.case-chiffre:focus{outline:none;border-style:solid;border-color:#1d4fa8;background:#fff}
-.case-chiffre:not(:placeholder-shown){border-style:solid;border-color:#3a9a6a;background:#f1faf5}
-.case-chiffre[aria-invalid=true]{border-color:#c4534f;background:#fff1f0}
-.bouton-vert{border:0;background:#3a9a6a;color:#fff;font-weight:700}
 .bouton:disabled{opacity:.45;cursor:default}
 .bouton-ia{min-height:32px;padding:0 10px;border-radius:999px;border:1px solid #f0d49a;background:#fffaf0;color:#5a3d00;font-size:12.5px;font-weight:600;cursor:pointer}
 .bouton-ia:disabled{opacity:.5;cursor:default}
@@ -262,7 +229,6 @@ main.page{gap:16px;padding-top:22px}
 .reponse-conseil .actions-rapides{margin-left:auto}
 .reponse-conseil select{flex:1;min-width:0;min-height:40px;padding:0 10px;border-radius:12px;border:1.5px solid #f0d49a;background:#fff;color:#0f2a5c;font:inherit}
 .source-ia{margin-right:6px;color:#a35b00}
-.proposition .avant.vide p{font-style:italic}
 mark.ia-attente,.cv-champ.ia-attente{background:#fffaf0;color:inherit;border-bottom:2px dotted #e09a12}
 mark.ia-acceptee,.cv-champ.ia-acceptee{background:#d6f0e1;color:inherit}
 </style>
@@ -371,12 +337,13 @@ mark.ia-acceptee,.cv-champ.ia-acceptee{background:#d6f0e1;color:inherit}
 </div>
 <script type="module">
 import { lireAnalyse } from "./analyse-api.js";
-import { nouveauCv, lireCv, creerCv, enregistrerCv, telechargerPdf, proposerAmeliorations, reformulerProposition, integrerReponse } from "./cv-api.js";
+import { nouveauCv, lireCv, creerCv, enregistrerCv, telechargerPdf, proposerAmeliorationsEnArrierePlan, reformulerProposition, integrerReponse } from "./cv-api.js";
 import { brancherImport, reprendreCvImporte } from "./cv-import.js";
 import { progression } from "./progression.js";
 import { CHEVRON, barreReglages, basculerMenu, fermerMenus } from "./reglages-apercu.js";
 import { brancherFeuille, lireChemin, placerCurseur } from "./feuille-modifiable.js";
 import { dessinerPages } from "./pages-cv.js";
+import { resteARemplir, synchroniser } from "./proposition-ia.js";
 import { MODELES, reglages, PERMIS, ETAPES, ETAPES_FACULTATIVES, NIVEAUX_LANGUE, afficherCv, evaluerCv, bilanEntrees, sectionRemplie, sectionsEssentiellesManquantes, sectionsAvecEntreesIncompletes, trierChronologiquement, normaliserContenu, nomComplet, echapper, periode, formaterDate, adresseWeb } from "./cv-rendu.js";
 
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -812,7 +779,7 @@ function blocIa() {
 ${aCompleter}
 <div class="choix-ia"><div><strong>Section par section</strong><span>Vous acceptez ou refusez chaque proposition.</span></div>
 <button type="button" class="bouton" data-ameliorer-ia="guide">Relire</button></div>
-<div class="choix-ia${n ? "" : " principal"}"><div><strong>En un clic</strong><span>Tout le CV d'un coup. Vous comparez avant et après, puis vous gardez une copie : ce CV ne change pas.</span></div>
+<div class="choix-ia${n ? "" : " principal"}"><div><strong>En un clic</strong><span>Tout le CV d'un coup. Vous comparez avant et après, puis la version choisie remplace ce CV : dupliquez-le d'abord pour garder l'original.</span></div>
 <button type="button" class="bouton${n ? "" : " bouton-jaune"}" data-ameliorer-ia="un-clic">En un clic</button></div>
 </section>`;
 }
@@ -890,29 +857,9 @@ function nomDuChamp(chemin) {
 	return "";
 }
 
-const trous = p => (p.apres.match(NOMBRE) ?? []).length;
-const FORMAT_CHIFFRE = /^[+−-]?(?:(?:\d+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?:[,.]\d+)?|\d{1,3}(?:,\d{3})+(?:\.\d+)?)$/;
-const morceauxAvantChiffre = p => p.apres.split(NOMBRE).slice(0, -1);
-const chiffreValide = (valeur, avant) => FORMAT_CHIFFRE.test((avant.match(/[+−-]$/)?.[0] ?? "") + (valeur?.trim() ?? ""));
-const chiffreInvalide = (valeur, avant) => rempli(valeur) && !chiffreValide(valeur, avant);
-const chiffresComplets = p => morceauxAvantChiffre(p).every((avant, k) => chiffreValide(p.chiffres[k], avant));
-const chiffresInvalides = p => morceauxAvantChiffre(p).some((avant, k) => chiffreInvalide(p.chiffres[k], avant));
-
-const MOTS_DE_LIAISON = new Set(["de", "d'", "du", "des", "lors", "en", "par", "pour", "sur", "à", "au", "aux", "dans", "avec", "et", "per", "in", "for", "on", "of", "with", "and"]);
-
-// Texte à trous : chaque [nombre] devient une case à sa place dans la phrase, nommée par les mots qui la suivent
-// (« Réuni [nombre] participants » → case « participants »), pour savoir ce que l'on saisit.
-function texteATrous(p, i) {
-	const morceaux = p.apres.split(NOMBRE);
-	return morceaux.map((morceau, k) => {
-		if (k === morceaux.length - 1) return echapper(morceau);
-		const mots = morceaux[k + 1].trim().split(/\s+/).slice(0, 3);
-		const fin = mots.findIndex((mot, j) => j > 0 && MOTS_DE_LIAISON.has(mot.toLowerCase()));
-		const unite = mots.slice(0, fin < 0 ? mots.length : fin).join(" ").replace(/[.,;:!?)]+$/, "");
-		const invalide = chiffreInvalide(p.chiffres[k], morceau);
-		return `${echapper(morceau)}<input class="case-chiffre" data-chiffre="${i}.${k}" value="${echapper(p.chiffres[k] ?? "")}" placeholder="?" inputmode="decimal" autocomplete="off" aria-label="Chiffre à compléter${unite ? ` : ${echapper(unite)}` : ""}" aria-describedby="erreur-chiffres-${i}"${invalide ? ' aria-invalid="true"' : ""}${p.enCours ? " disabled" : ""}>`;
-	}).join("");
-}
+// Texte proposé tel que le candidat l'a peut-être modifié dans le champ.
+const saisie = p => p.saisie ?? p.apres;
+const trous = p => (saisie(p).match(NOMBRE) ?? []).length;
 
 // D'où vient le texte d'un champ vide : du CV, ou de la réponse du candidat à un conseil (nouvelle puce comprise).
 function origineTexte(p) {
@@ -928,27 +875,27 @@ function carteProposition(p) {
 	let actions = "";
 	if (p.statut === "attente") {
 		const occupe = p.enCours ? " disabled" : "";
-		const chiffres = n ? `<p class="consigne-trous">Complétez ${n > 1 ? "les cases" : "la case"} dans le texte : seul vous connaissez ${n > 1 ? "ces chiffres" : "ce chiffre"}. Sinon, choisissez « Sans chiffre ».</p>
-<p class="erreur" id="erreur-chiffres-${i}" data-erreur-chiffres="${i}" role="alert"${chiffresInvalides(p) ? "" : " hidden"}>Saisissez un nombre sans unité, par exemple 1 200 ou 12,5.</p>` : "";
+		const chiffres = `<p class="consigne-trous" data-consigne-trous="${i}"${n ? "" : " hidden"}>Remplacez les passages surlignés en jaune par vos vrais chiffres, ou choisissez Reformuler › Sans chiffre.</p>`;
 		const reformuler = (consigne, texte, aide) => `<button type="button" role="menuitem" data-reformuler-ia="${i}" data-consigne="${consigne}">${texte}<span>${aide}</span></button>`;
 		actions = `${chiffres}<div class="choix">
-<button type="button" class="bouton bouton-petit bouton-vert" data-accepter-ia="${i}"${p.enCours || !chiffresComplets(p) ? " disabled" : ""}${n ? ` title="Complétez les cases du texte ou choisissez « Sans chiffre »"` : ""}>Accepter</button>
-<button type="button" class="bouton bouton-petit" data-refuser-ia="${i}"${occupe}>Refuser</button>
-${n ? `<button type="button" class="bouton bouton-petit bouton-reformuler sans-chiffre" data-reformuler-ia="${i}" data-consigne="SANS_CHIFFRE" title="Si vous ne connaissez pas le chiffre"${occupe}>Sans chiffre</button>` : ""}
-<div class="reglage reformuler"><button type="button" class="bouton bouton-petit bouton-reformuler" data-menu="reformuler-${i}" aria-haspopup="true" aria-expanded="false"${occupe}>Reformuler${CHEVRON}</button>
-<div class="menu-reglage" role="menu" aria-label="Demander une autre version" hidden>${reformuler("PLUS_COURT", "Plus court", "Mêmes faits, en moins de mots.")}${reformuler("AUTRE_VERSION", "Autre version", "Une autre tournure, même sens.")}</div></div></div>
+<button type="button" class="bouton bouton-vert" data-accepter-ia="${i}"${p.enCours || !accepterPossible(p) ? " disabled" : ""}>Accepter</button>
+<div class="reglage reformuler"><button type="button" class="bouton bouton-reformuler" data-menu="reformuler-${i}" aria-haspopup="true" aria-expanded="false"${occupe}>Reformuler${CHEVRON}</button>
+<div class="menu-reglage" role="menu" aria-label="Demander une autre version" hidden>${reformuler("PLUS_COURT", "Plus court", "Mêmes faits, en moins de mots.")}${reformuler("AUTRE_VERSION", "Autre version", "Une autre tournure, même sens.")}${n ? reformuler("SANS_CHIFFRE", "Sans chiffre", "Si vous ne connaissez pas le chiffre.") : ""}</div></div>
+<button type="button" class="lien lien-refuser" data-refuser-ia="${i}"${occupe}>Refuser</button></div>
 ${p.enCours ? `<p class="raison" role="status">L'IA prépare une nouvelle version…</p>` : ""}`;
 	} else if (p.statut === "perimee") {
 		actions = `<p class="raison">Ce texte a changé depuis la proposition : elle ne peut plus être appliquée.</p>`;
 	} else {
 		actions = `<button type="button" class="lien" data-annuler-ia="${i}">Annuler mon choix</button>`;
 	}
-	const apres = p.statut === "acceptee" ? echapper(p.texte) : p.statut === "attente" ? texteATrous(p, i) : echapper(p.apres).replace(NOMBRE, `<span class="trou">[nombre]</span>`);
+	const apres = p.statut === "acceptee" ? `<p>${echapper(p.texte)}</p>` : p.statut === "attente"
+		? `<div class="champ-apres"><div class="champ-apres-calque" aria-hidden="true"></div><textarea rows="2" data-saisie-ia="${i}" aria-label="Proposition, modifiable"${p.enCours ? " disabled" : ""}>${echapper(saisie(p))}</textarea></div>`
+		: `<p>${echapper(p.apres).replace(NOMBRE, `<span class="trou">[nombre]</span>`)}</p>`;
 	const avecReponse = p.avecReponse && p.statut === "attente" ? `<em class="avec-reponse">Avec votre réponse</em>` : "";
 	return `<article class="proposition" data-proposition="${i}" data-choix="${p.statut}"${p.enCours ? ' aria-busy="true"' : ""}>
 <div class="lieu"><span>${echapper(lieuProposition(p.chemin))}${nomDuChamp(p.chemin) ? ` <i>› ${nomDuChamp(p.chemin)}</i>` : ""}${avecReponse}</span><b>${STATUTS_IA[p.statut]}</b></div>
-<div class="version avant${rempli(p.avant) ? "" : " vide"}"><small>Avant</small><p>${rempli(p.avant) ? echapper(p.avant) : origineTexte(p)}</p></div>
-<div class="version apres"><small>Après</small><p>${apres}</p></div>
+<div class="version avant${rempli(p.avant) ? "" : " vide"}"><small>Maintenant dans votre CV</small><p>${rempli(p.avant) ? echapper(p.avant) : origineTexte(p)}</p></div>
+<div class="version apres"><small>${p.statut === "attente" ? "Proposition · modifiable" : "Proposition"}</small>${apres}</div>
 ${rempli(p.raison) ? `<span class="raison">${echapper(p.raison)}</span>` : ""}
 ${actions}</article>`;
 }
@@ -1181,11 +1128,11 @@ async function ajouterAvecIa(formulaire) {
 			const { chemin, avant } = champs[i];
 			const { apres, raison } = reponse.value ?? {};
 			if (rempli(apres) && apres !== avant && texteActuel(chemin) === avant) {
-				ia.propositions.push({ chemin, avant, apres, raison: raison ?? "", section, statut: "attente", chiffres: [] });
+				ia.propositions.push({ chemin, avant, apres, raison: raison ?? "", section, statut: "attente" });
 			}
 		});
 		focus = ia.propositions.length > premier
-			? '[data-accepter-ia="' + premier + '"]:not([disabled]), [data-chiffre^="' + premier + '."]'
+			? '[data-accepter-ia="' + premier + '"]:not([disabled]), [data-saisie-ia="' + premier + '"]'
 			: `[data-modifier-ajout-ia="${index}"]`;
 		const erreur = reponses.find(reponse => reponse.status === "rejected");
 		if (erreur) notifier(erreur.reason?.message || "La relecture n'a pas abouti pour tous les champs.");
@@ -1257,10 +1204,10 @@ function marquesRelecture() {
 
 const RIEN_A_AMELIORER = "L'IA n'a rien trouvé à améliorer : votre CV est déjà bien rédigé.";
 
-// Un seul appel pour les deux façons d'améliorer. On ne garde que ce qui correspond encore au CV affiché,
-// dans l'ordre des sections.
+// Un seul appel pour les deux façons d'améliorer, en arrière-plan : sur un CV complet, l'IA peut dépasser les 30 s
+// qu'accorde l'hébergeur à une requête. On ne garde que ce qui correspond encore au CV affiché, dans l'ordre des sections.
 async function demanderPropositions(enUnClic = false) {
-	const { propositions = [], conseils = [] } = await proposerAmeliorations(etat.cv.id, enUnClic);
+	const { propositions = [], conseils = [] } = await proposerAmeliorationsEnArrierePlan(etat.cv.id, { enUnClic });
 	return {
 		propositions: propositions
 			.filter(p => CHEMINS_IA.test(p?.chemin ?? "") && texteActuel(p.chemin) === (p.avant ?? "") && rempli(p.apres) && p.apres !== p.avant)
@@ -1288,7 +1235,7 @@ async function demanderPropositions(enUnClic = false) {
 // Elle s'ouvre sur la première section qui a quelque chose à traiter, comme la page Vérification.
 function ouvrirRelecture(propositions, conseils = []) {
 	const retenues = propositions.filter(p => texteActuel(p.chemin) === p.avant)
-		.map(p => ({ chemin: p.chemin, avant: p.avant, apres: p.apres, raison: p.raison, section: p.section, statut: "attente", chiffres: [] }));
+		.map(p => ({ chemin: p.chemin, avant: p.avant, apres: p.apres, raison: p.raison, section: p.section, statut: "attente" }));
 	etat.ia = { section: 0, propositions: retenues, conseils };
 	const premiere = ETAPES.slice(0, -1).findIndex((_, i) => retenues.some(p => p.section === i) || pointsACompleter(i).length);
 	if (premiere < 0) etat.ia = null;
@@ -1523,14 +1470,16 @@ function quitterIa() {
 }
 
 // Les deux fonctions renvoient true quand le CV a changé (il faut alors l'enregistrer).
+// Le texte du champ, tant qu'il ne reste aucun passage à remplir.
+const accepterPossible = p => rempli(saisie(p)) && !resteARemplir(saisie(p));
+
 function accepterProposition(p) {
-	if (!chiffresComplets(p)) return false;
+	if (!accepterPossible(p)) return false;
 	if (texteActuel(p.chemin) !== p.avant) { // une autre proposition acceptée a déjà changé ce texte
 		p.statut = "perimee";
 		return false;
 	}
-	let k = 0;
-	p.texte = p.apres.replace(NOMBRE, () => p.chiffres[k++].trim());
+	p.texte = saisie(p).trim();
 	p.statut = "acceptee";
 	ecrireTexte(p.chemin, p.texte);
 	return true;
@@ -1558,13 +1507,13 @@ async function reformuler(p, consigne) {
 		if (rempli(reponse?.apres)) {
 			p.apres = reponse.apres;
 			p.raison = reponse.raison ?? p.raison;
-			p.chiffres = [];
+			p.saisie = undefined;
 		}
 	} catch (erreur) {
 		notifier(erreur.message || "L'IA n'a pas pu proposer une autre version. Réessayez.");
 	} finally {
 		p.enCours = false;
-		if (etat.ia?.propositions?.includes(p)) afficherPanneau({ focus: `[data-accepter-ia="${etat.ia.propositions.indexOf(p)}"]:not([disabled]), [data-chiffre^="${etat.ia.propositions.indexOf(p)}."]` });
+		if (etat.ia?.propositions?.includes(p)) afficherPanneau({ focus: `[data-accepter-ia="${etat.ia.propositions.indexOf(p)}"]:not([disabled]), [data-saisie-ia="${etat.ia.propositions.indexOf(p)}"]` });
 	}
 }
 
@@ -1588,9 +1537,9 @@ async function integrer(conseil) {
 		const existait = Boolean(proposition);
 		// La question et la réponse suivent la proposition : « Reformuler » les renvoie pour que l'IA garde ces faits.
 		const source = { question: conseil.message, reponse };
-		if (proposition) Object.assign(proposition, { apres: resultat.apres, raison: resultat.raison ?? "", chiffres: [], avecReponse: true, source });
+		if (proposition) Object.assign(proposition, { apres: resultat.apres, raison: resultat.raison ?? "", avecReponse: true, source });
 		else {
-			proposition = { chemin: conseil.chemin, avant, apres: resultat.apres, raison: resultat.raison ?? "", section: conseil.section, statut: "attente", chiffres: [], depuisReponse: true, avecReponse: true, source };
+			proposition = { chemin: conseil.chemin, avant, apres: resultat.apres, raison: resultat.raison ?? "", section: conseil.section, statut: "attente", depuisReponse: true, avecReponse: true, source };
 			ia.propositions.push(proposition);
 		}
 		conseil.integre = true;
@@ -1603,7 +1552,7 @@ async function integrer(conseil) {
 		conseil.enCours = false;
 		if (etat.ia?.conseils?.includes(conseil)) {
 			const i = proposition ? etat.ia.propositions.indexOf(proposition) : -1;
-			afficherPanneau({ focus: i >= 0 ? `[data-accepter-ia="${i}"]:not([disabled]), [data-chiffre^="${i}."]` : undefined });
+			afficherPanneau({ focus: i >= 0 ? `[data-accepter-ia="${i}"]:not([disabled]), [data-saisie-ia="${i}"]` : undefined });
 			afficherApercu();
 			const carte = i >= 0 ? $(`[data-panneau] [data-proposition="${i}"]`) : null;
 			if (carte) {
@@ -1632,6 +1581,7 @@ function afficherPanneau({ focus } = {}) {
 	precedent.hidden = etat.etape === 0;
 	precedent.textContent = etat.etape > 0 ? `← ${ETAPES[etat.etape - 1]}` : "";
 	$("[data-suivant]").textContent = etat.etape < ETAPES.length - 1 ? `${ETAPES[etat.etape + 1]} →` : "Terminer";
+	$("[data-panneau]").querySelectorAll(".champ-apres textarea").forEach(synchroniser);
 	if (focus) $(`[data-panneau] ${focus}`)?.focus();
 }
 
@@ -1665,7 +1615,7 @@ function afficherEtapes() {
 	}).join("") + `<li class="etape-ia reglage"><button type="button" data-menu="ia" aria-haspopup="true" aria-expanded="false">✦ Améliorer avec l'IA${CHEVRON}</button>
 <div class="menu-reglage menu-ia" role="menu" aria-label="Améliorer avec l'IA" hidden>
 <button type="button" role="menuitem" data-ameliorer-ia="guide">Section par section<span>Vous acceptez ou refusez chaque proposition.</span></button>
-<button type="button" role="menuitem" data-ameliorer-ia="un-clic">En un clic<span>Comparez avant et après, puis gardez une copie.</span></button></div></li>`;
+<button type="button" role="menuitem" data-ameliorer-ia="un-clic">En un clic<span>Comparez avant et après, puis appliquez à ce CV.</span></button></div></li>`;
 }
 
 // ----- Barre de réglages de l'aperçu : Modèle, Couleur, Police, Taille, Langue -----
@@ -1961,13 +1911,13 @@ document.addEventListener("input", evenement => {
 		cible.removeAttribute("aria-invalid");
 		return;
 	}
-	if (d.chiffre) {
-		const [i, k] = d.chiffre.split(".").map(Number);
+	if (d.saisieIa) {
+		const i = Number(d.saisieIa);
 		const p = etat.ia.propositions[i];
-		p.chiffres[k] = cible.value;
-		cible.setAttribute("aria-invalid", String(chiffreInvalide(cible.value, morceauxAvantChiffre(p)[k])));
-		$(`[data-erreur-chiffres="${i}"]`).hidden = !chiffresInvalides(p);
-		$(`[data-accepter-ia="${i}"]`).disabled = !chiffresComplets(p);
+		p.saisie = cible.value;
+		synchroniser(cible);
+		$(`[data-accepter-ia="${i}"]`).disabled = !accepterPossible(p);
+		$(`[data-consigne-trous="${i}"]`).hidden = !trous(p);
 		return;
 	}
 	if (d.chemin && cible.type !== "checkbox") {

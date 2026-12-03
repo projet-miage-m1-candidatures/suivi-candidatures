@@ -22,6 +22,7 @@ import fr.miage.suivicandidatures.analyses.RapportAnalyse.Ligne;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.LigneCalcul;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Niveau;
 import fr.miage.suivicandidatures.analyses.RapportAnalyse.Statut;
+import fr.miage.suivicandidatures.commun.AccordDeGenre;
 import tools.jackson.databind.JsonNode;
 
 final class CalculScore {
@@ -85,7 +86,7 @@ final class CalculScore {
 
 	private static Exigence prouvee(Exigence e) {
 		return new Exigence(e.id(), e.libelle(), e.categorie(), e.importance(), Statut.PROUVEE, e.citation(), e.source(),
-				List.of(), e.commentaire(), e.termesOffre(), e.variantes(), e.citations(), List.of());
+				List.of(), e.commentaire(), e.termesOffre(), e.variantes(), e.citations(), List.of(), e.duree());
 	}
 
 	/** Poids effectifs : ceux des critères non évaluables vont aux autres, au prorata (plus forts restes). */
@@ -223,9 +224,10 @@ final class CalculScore {
 			String normalise = RechercheTerme.normaliser(mot);
 			return normalise.length() > 2 && !MOTS_INTITULE_IGNORES.contains(normalise);
 		}).distinct().toList();
-		List<Boolean> trouves = mots.stream().map(mot -> new RechercheTerme(mot).trouve(titre)).toList();
+		List<Boolean> trouves = mots.stream()
+				.map(mot -> new RechercheTerme(mot).trouve(titre) || AccordDeGenre.contient(titre, mot)).toList();
 		long nombre = trouves.stream().filter(Boolean::booleanValue).count();
-		boolean complet = new RechercheTerme(offre).trouve(titre);
+		boolean complet = new RechercheTerme(offre).trouve(titre) || AccordDeGenre.contient(titre, offre);
 		List<String> details = new ArrayList<>();
 		if (complet) {
 			details.add("L’intitulé complet figure dans le titre du CV");

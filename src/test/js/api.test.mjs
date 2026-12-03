@@ -85,3 +85,10 @@ test("refuse une adresse d’une autre origine avant de demander le jeton", asyn
 	await assert.rejects(appelerApi("POST", "https://autre.example.test/api", {}), TypeError);
 	assert.deepEqual(requetes, []);
 });
+
+test("traduit une coupure réseau en message lisible, sans changer son type", async t => {
+	simulerNavigateur(t, new Response(null, { status: 200 }));
+	t.mock.method(globalThis, "fetch", async () => { throw new TypeError("Failed to fetch"); });
+	await assert.rejects(appelerApi("GET", "/api/v1/candidatures"),
+		erreur => erreur instanceof TypeError && erreur.message === "Connexion au serveur perdue. Réessayez dans un instant.");
+});

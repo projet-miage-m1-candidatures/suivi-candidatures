@@ -33,7 +33,7 @@ const DEMANDE = { cvId: 3, offre: { intitule: "Data engineer", entreprise: "Nova
 test("lance l'analyse, redemande toutes les 2 s, puis renvoie le rapport", async t => {
 	const { chemins, pauses } = simuler(t, {
 		"POST /api/v1/analyses/travaux": [[202, { id: "a1" }]],
-		"GET /api/v1/analyses/travaux/a1": [[200, { etat: "EN_COURS" }], [200, { etat: "TERMINE", analyseId: 17 }]],
+		"GET /api/v1/analyses/travaux/a1": [[200, { etat: "EN_COURS" }], [200, { etat: "TERMINE", resultat: 17 }]],
 		"GET /api/v1/analyses/17": [[200, { id: 17, score: 64 }]],
 	});
 

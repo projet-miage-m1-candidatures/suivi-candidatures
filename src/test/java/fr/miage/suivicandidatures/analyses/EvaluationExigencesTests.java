@@ -71,6 +71,73 @@ class EvaluationExigencesTests {
 				""".formatted(diplome)).statut()).isEqualTo(attendu);
 	}
 
+	@ParameterizedTest
+	@CsvSource({"DCG (Diplôme de Comptabilité et de Gestion), 3, PROUVEE",
+			"DCG (Diplôme de Comptabilité et de Gestion), 5, PARTIELLE",
+			"DSCG (Diplôme Supérieur de Comptabilité et de Gestion), 5, PROUVEE"})
+	void reconnaitLesDiplomesComptables(String diplome, int minimum, Statut attendu) {
+		var exigence = new GrilleOffre.Exigence("Études comptables", FORMATION, Importance.OBLIGATOIRE,
+				List.of("bac+" + minimum), List.of(), null, null, minimum, List.of("comptabilité"), null);
+		assertThat(evaluer(exigence, """
+				{"formations":[{"diplome":"%s"}]}
+				""".formatted(diplome)).statut()).isEqualTo(attendu);
+	}
+
+	@ParameterizedTest
+	@CsvSource({"DCG, PROUVEE", "BTS Tourisme, PARTIELLE", "BTS Comptabilité et gestion, PROUVEE"})
+	void unDiplomeDeSpecialiteNommeParLOffreEnALeDomaineMaisPasUnNiveau(String diplome, Statut attendu) {
+		var exigence = new GrilleOffre.Exigence("Formation comptable BTS ou DCG", FORMATION, Importance.OBLIGATOIRE,
+				List.of("BTS", "DCG"), List.of(), null, null, 2, List.of("comptabilité"), null);
+		assertThat(evaluer(exigence, """
+				{"formations":[{"diplome":"%s"}]}
+				""".formatted(diplome)).statut()).isEqualTo(attendu);
+	}
+
+	@Test
+	void reconnaitUnPosteAuGenrePresEtIgnoreLeThemeDUnGroupe() {
+		var experience = new GrilleOffre.Exigence("2 ans en développement web", EXPERIENCE, Importance.OBLIGATOIRE,
+				List.of("développeur web"), List.of(), 2, null, null, List.of(), null);
+		assertThat(evaluer(experience, """
+				{"experiences":[{"poste":"Développeuse web","debut":"2021-01","fin":"2024-01"}]}
+				""").statut()).isEqualTo(PROUVEE);
+		assertThat(evaluer(exigence("méthode", SAVOIR_ETRE), """
+				{"competences":[{"groupe":"Outils et méthodes","elements":["Excel"]}]}
+				""").statut()).isEqualTo(MANQUANTE);
+		assertThat(new RechercheTerme("C++").trouve("Langage C")).isFalse();
+	}
+
+	@Test
+	void unDiplomeNommeParLOffreAtteintLeNiveauDemande() {
+		var exigence = new GrilleOffre.Exigence("DEAES ou CAP AEPE", FORMATION, Importance.OBLIGATOIRE,
+				List.of("DEAES", "CAP AEPE"), List.of(), null, null, -1, List.of(), null);
+		assertThat(evaluer(exigence, """
+				{"formations":[{"diplome":"DEAES (Diplôme d'État d'accompagnant éducatif et social)"}]}
+				""").statut()).isEqualTo(PROUVEE);
+		assertThat(evaluer(exigence, """
+				{"formations":[{"diplome":"Diplôme d'État d'aide-soignant"}]}
+				""").statut()).isEqualTo(MANQUANTE);
+	}
+
+	@Test
+	void uneDureeNEstJamaisUnTermeDExperience() {
+		var grille = GrilleOffre.verifier(json.readTree("""
+				{"exigences":[
+				  {"libelle":"Expérience de 5 ans","categorie":"EXPERIENCE","importance":"OBLIGATOIRE",
+				   "termesOffre":["5 An(s)"],"variantes":["5 years"],"anneesMin":5},
+				  {"libelle":"Expérience en supply chain","categorie":"EXPERIENCE","importance":"OBLIGATOIRE",
+				   "termesOffre":["2 An(s)","supply chain"],"variantes":["2 years of supply chain experience"],"anneesMin":2},
+				  {"libelle":"Excel","categorie":"OUTIL","importance":"OBLIGATOIRE","termesOffre":["Excel"]}
+				]}
+				"""), "Expérience : 5 An(s). 2 An(s) en supply chain. Excel.");
+		assertThat(grille).extracting(GrilleOffre.Exigence::termesOffre)
+				.containsExactly(List.of(), List.of("supply chain"), List.of("Excel"));
+		assertThat(grille).allSatisfy(e -> assertThat(e.variantes()).isEmpty());
+		assertThat(evaluer(grille.getFirst(), """
+				{"experiences":[{"poste":"Assistant comptable","debut":"2014-09","fin":"2018-02"},
+				  {"poste":"Comptable","debut":"2018-03","enCours":true}]}
+				""").statut()).isEqualTo(PROUVEE);
+	}
+
 	@Test
 	void evalueDiplomeReglementeEtPermisSansMelangerLesRubriques() {
 		String cv = """
@@ -140,9 +207,15 @@ class EvaluationExigencesTests {
 				  {"poste":"Stagiaire logistique","debut":"2026","fin":"2026-07"},
 				  {"poste":"Stagiaire logistique","debut":"2026-03","fin":"2026-09"}]}
 				""").statut()).isEqualTo(PARTIELLE);
-		assertThat(evaluer(exigence, """
+		var prouvee = evaluer(exigence, """
 				{"experiences":[{"poste":"Stage en logistique","debut":"2025-11","enCours":true}]}
-				""").statut()).isEqualTo(PROUVEE);
+				""");
+		assertThat(prouvee.statut()).isEqualTo(PROUVEE);
+		// L'atelier ne propose aucune phrase pour une durée : elle se prouve par les dates des postes.
+		assertThat(prouvee.duree()).isTrue();
+		var domaine = new GrilleOffre.Exigence("Expérience en logistique", EXPERIENCE, Importance.OBLIGATOIRE,
+				List.of("logistique"), List.of(), null, null, null, List.of(), null);
+		assertThat(evaluer(domaine, "{\"experiences\":[]}").duree()).isFalse();
 		assertThat(evaluer(exigence, """
 				{"experiences":[{"poste":"Stage en logistique","debut":"2026-05","enCours":true}]}
 				""").statut()).isEqualTo(PARTIELLE);
@@ -157,6 +230,18 @@ class EvaluationExigencesTests {
 				List.of(), List.of(), 1, null, null, List.of(), null);
 		assertThat(evaluer(dureeSeule, """
 				{"experiences":[{"poste":"Stage","debut":"2025-11","fin":"2026-11"}]}
+				""").statut()).isEqualTo(PROUVEE);
+		var metierEnVariante = new GrilleOffre.Exigence("3 ans comme développeur web", EXPERIENCE, Importance.OBLIGATOIRE,
+				List.of(), List.of("développeur web", "3 years of experience"), 3, null, null, List.of(), null);
+		assertThat(evaluer(metierEnVariante, """
+				{"experiences":[{"poste":"Manager de restaurant","debut":"2015-01","fin":"2025-06"},
+				  {"poste":"Développeur web (stage)","debut":"2025-09","fin":"2025-12"}]}
+				""").statut()).isEqualTo(MANQUANTE);
+		var dureeTraduite = new GrilleOffre.Exigence("Au moins 7 ans d'expérience", EXPERIENCE, Importance.OBLIGATOIRE,
+				List.of(), List.of("7 years of experience"), 7, null, null, List.of(), null);
+		assertThat(evaluer(dureeTraduite, """
+				{"experiences":[{"poste":"Assistant comptable","debut":"2014-09","fin":"2018-02"},
+				  {"poste":"Comptable","debut":"2018-03","enCours":true}]}
 				""").statut()).isEqualTo(PROUVEE);
 	}
 
