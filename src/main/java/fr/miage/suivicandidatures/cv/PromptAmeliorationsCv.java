@@ -87,6 +87,7 @@ final class PromptAmeliorationsCv {
 			- projets.N.titre : orthographe et casse ; plus parlant seulement si la description le justifie.
 			- projets.N.description : une à trois phrases : but, livrable, rôle du candidat, outils utilisés.
 			- formations.N.description : corrige la forme ; garde le parcours, la spécialité et les enseignements cités.
+			- formations.N.points.N.texte : corrige la forme ; garde les faits cités.
 			- formations.N.diplome, formations.N.etablissement, certifications.N.nom, certifications.N.organisme,
 			  langues.N.langue : corrige seulement l'orthographe, les accents, la casse et la graphie officielle.
 			Ne touche à aucun autre champ (ville, téléphone, e-mail, liens, dates, disponibilité, niveau des langues, mention).
@@ -95,7 +96,7 @@ final class PromptAmeliorationsCv {
 			sans limite de nombre :
 			- Pour chaque champ rédigé rempli (identite.titre, profil, experiences.N.description,
 			  experiences.N.realisations.N, projets.N.titre, projets.N.description, formations.N.description,
-			  competences.N.elements), renvoie toujours une nouvelle version, même si
+			  formations.N.points.N.texte, competences.N.elements), renvoie toujours une nouvelle version, même si
 			  le texte te semble déjà bon : propose alors la meilleure variante que tu peux écrire (verbe plus précis, ordre
 			  plus clair, mot de l'activité mieux choisi). Ne recopie jamais le texte tel quel.
 			- Pour les libellés courts (competences.N.groupe, savoirEtre.N, centresInteret.N), renvoie-les seulement s'ils
@@ -396,7 +397,7 @@ final class PromptAmeliorationsCv {
 			return AMELIORATION_TITRE_PROJET + REPONSE_REFORMULATION;
 		}
 		boolean intitule = consigne == AmeliorationsCv.Consigne.AMELIORER
-				&& champ != Champ.DESCRIPTION_PROJET && champ != Champ.DESCRIPTION_FORMATION;
+				&& champ != Champ.DESCRIPTION_PROJET && champ != Champ.DESCRIPTION_FORMATION && champ != Champ.POINT_FORMATION;
 		String variante = switch (consigne) {
 			case PLUS_COURT -> "PLUS_COURT : plus courte que « proposition.apres », mêmes faits essentiels, mêmes [nombre] utiles.\n";
 			case AUTRE_VERSION -> "AUTRE_VERSION : autre construction ou autre ordre de « proposition.apres », mêmes faits, mêmes dates, longueur proche, mêmes règles (verbe d'action, chiffres clés).\n";
@@ -511,6 +512,12 @@ final class PromptAmeliorationsCv {
 				  N'invente ni enseignement ni projet, et ne répète pas le diplôme ou les dates. Si rien n'est à corriger,
 				  laisse le texte identique. Un conseil ou une question ne doit jamais figurer dans « apres ».
 				"""),
+		POINT_FORMATION(Section.FORMATION, "formations\\.\\d+\\.points\\.\\d+\\.texte", """
+				formations.N.points.N.texte (Point clé de la formation) : le contenu d'une ligne courte, affiché après son
+				  thème (formations.N.points.N.theme, « Spécialisation », « Mémoire »), sans point final. Corrige la casse,
+				  l'orthographe et la ponctuation. Garde les enseignements, notes et nombres saisis ; n'invente ni cours ni
+				  projet. Si rien n'est à corriger, laisse le texte identique.
+				"""),
 		NOM_CERTIFICATION(Section.CERTIFICATIONS, "certifications\\.\\d+\\.nom", """
 				certifications.N.nom (Nom de la certification) : nom officiel et casse seulement.
 				"""),
@@ -551,7 +558,7 @@ final class PromptAmeliorationsCv {
 		boolean accepteAmelioration() {
 			return switch (this) {
 				case THEME_COMPETENCES, LISTE_COMPETENCES, TITRE_PROJET, DESCRIPTION_PROJET, DIPLOME_FORMATION,
-						ETABLISSEMENT_FORMATION, DESCRIPTION_FORMATION, NOM_CERTIFICATION, ORGANISME_CERTIFICATION -> true;
+						ETABLISSEMENT_FORMATION, DESCRIPTION_FORMATION, POINT_FORMATION, NOM_CERTIFICATION, ORGANISME_CERTIFICATION -> true;
 				default -> false;
 			};
 		}

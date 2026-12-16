@@ -1,56 +1,79 @@
 <th:block xmlns:th="http://www.thymeleaf.org">
 	<section th:fragment="profil" class="cv-section" th:if="${profil != null}">
-		<h2><span th:text="${anglais ? 'Profile' : 'Profil'}"></span></h2><div class="cv-corps"><p th:text="${profil}"></p></div>
+		<h2><span th:text="${titres.profil}"></span></h2><div class="cv-corps"><p th:text="${profil}"></p></div>
 	</section>
 	<section th:fragment="competences" class="cv-section" th:if="${!competences.isEmpty() || !savoirEtre.isEmpty()}">
-		<h2><span th:text="${anglais ? 'Skills' : 'Compétences'}"></span></h2>
+		<h2><span th:text="${titres.competences}"></span></h2>
 		<div class="cv-corps">
 			<p th:each="groupe : ${competences}"><strong th:if="${groupe.nom != null}" th:text="|${groupe.nom} :|"></strong><th:block th:text="${(groupe.nom == null ? '' : ' ') + groupe.elements}"></th:block></p>
 			<p th:if="${!savoirEtre.isEmpty()}"><strong th:text="${anglais ? 'Soft skills :' : 'Savoir-être :'}"></strong><th:block th:text="| ${savoirEtre}|"></th:block></p>
 		</div>
 	</section>
+	<!--/* Harvard : expériences et formations sur deux lignes (intitulé et dates, puis organisme et lieu). La date (ou le lieu)
+	     vient après le texte, dans une ligne en tableau (cv-modeles.css) : un ATS la lit juste après son intitulé.
+	     Les autres modèles la font flotter à droite : elle doit alors précéder le texte. */-->
 	<section th:fragment="experiences" class="cv-section" th:if="${!experiences.isEmpty()}">
-		<h2><span th:text="${anglais ? 'Experience' : 'Expériences'}"></span></h2>
+		<h2><span th:text="${titres.experiences}"></span></h2>
 		<div class="cv-corps">
 			<div class="cv-item" th:each="experience : ${experiences}">
-				<p><span class="cv-date" th:if="${!experience.periode.isEmpty()}" th:text="${experience.periode}"></span><strong th:text="${experience.poste}"></strong><th:block th:if="${experience.entreprise != null}" th:text="| · ${experience.entreprise}|"></th:block><span class="cv-sous" th:if="${experience.lieu != null}" th:text="| · ${experience.lieu}|"></span></p>
+				<p th:unless="${harvard}"><span class="cv-date" th:if="${!experience.periode.isEmpty()}" th:text="${experience.periode}"></span><strong th:text="${experience.poste}"></strong><th:block th:if="${experience.entreprise != null}" th:text="|${sep}${experience.entreprise}|"></th:block><span class="cv-sous" th:if="${experience.lieu != null}" th:text="|${sep}${experience.lieu}|"></span></p>
+				<th:block th:if="${harvard}">
+					<p><strong th:text="${experience.poste}"></strong><span class="cv-date" th:if="${!experience.periode.isEmpty()}" th:text="${experience.periode}"></span></p>
+					<p class="cv-ligne2" th:if="${experience.entreprise != null || experience.lieu != null}"><th:block th:if="${experience.entreprise != null}" th:text="${experience.entreprise}"></th:block><span class="cv-lieu" th:if="${experience.lieu != null}" th:text="${experience.lieu}"></span></p>
+				</th:block>
 				<p class="cv-description" th:if="${experience.description != null}" th:text="${experience.description}"></p>
 				<ul th:if="${!experience.realisations.isEmpty()}"><li th:each="realisation : ${experience.realisations}" th:text="${realisation}"></li></ul>
 			</div>
 		</div>
 	</section>
 	<section th:fragment="projets" class="cv-section" th:if="${!projets.isEmpty()}">
-		<h2><span th:text="${anglais ? 'Projects' : 'Projets'}"></span></h2>
+		<h2><span th:text="${titres.projets}"></span></h2>
 		<div class="cv-corps">
 			<div class="cv-item" th:each="projet : ${projets}">
-				<p><span class="cv-date" th:if="${!projet.periode.isEmpty()}" th:text="${projet.periode}"></span><strong><a th:if="${projet.url != null}" th:href="${projet.url}" target="_blank" rel="noopener" th:text="${projet.titre}"></a><th:block th:if="${projet.url == null}" th:text="${projet.titre}"></th:block></strong></p>
+				<p><span class="cv-date" th:if="${!harvard and !projet.periode.isEmpty()}" th:text="${projet.periode}"></span><strong><a th:if="${projet.url != null}" th:href="${projet.url}" target="_blank" rel="noopener" th:text="${projet.titre}"></a><th:block th:if="${projet.url == null}" th:text="${projet.titre}"></th:block></strong><span class="cv-date" th:if="${harvard and !projet.periode.isEmpty()}" th:text="${projet.periode}"></span></p>
 				<p class="cv-description" th:if="${projet.description != null}" th:text="${projet.description}"></p>
 			</div>
 		</div>
 	</section>
 	<section th:fragment="formations" class="cv-section" th:if="${!formations.isEmpty()}">
-		<h2><span th:text="${anglais ? 'Education' : 'Formation'}"></span></h2>
+		<h2><span th:text="${titres.formations}"></span></h2>
 		<div class="cv-corps">
 			<div class="cv-item" th:each="formation : ${formations}">
-				<p><span class="cv-date" th:if="${!formation.periode.isEmpty()}" th:text="${formation.periode}"></span><strong th:text="${formation.diplome}"></strong><th:block th:if="${formation.etablissement != null}" th:text="| · ${formation.etablissement}|"></th:block></p>
-				<p class="cv-sous" th:if="${formation.mention != null}"
-				   th:with="libelle=${anglais ? 'Honours' : 'Mention'}" th:text="|${libelle} ${formation.mention}|"></p>
+				<th:block th:with="libelle=${anglais ? 'Honours' : 'Mention'}">
+					<th:block th:unless="${harvard}">
+						<p><span class="cv-date" th:if="${!formation.periode.isEmpty()}" th:text="${formation.periode}"></span><strong th:text="${formation.diplome}"></strong><th:block th:if="${formation.etablissement != null}" th:text="|${sep}${formation.etablissement}|"></th:block><span class="cv-sous" th:if="${formation.lieu != null}" th:text="|${sep}${formation.lieu}|"></span></p>
+						<p class="cv-sous" th:if="${formation.mention != null}" th:text="|${libelle} ${formation.mention}|"></p>
+					</th:block>
+					<th:block th:if="${harvard}">
+						<p><strong th:text="${formation.diplome}"></strong><th:block th:if="${formation.mention != null}" th:text="|${sep}${libelle} ${formation.mention}|"></th:block><span class="cv-date" th:if="${!formation.periode.isEmpty()}" th:text="${formation.periode}"></span></p>
+						<p class="cv-ligne2" th:if="${formation.etablissement != null || formation.lieu != null}"><th:block th:if="${formation.etablissement != null}" th:text="${formation.etablissement}"></th:block><span class="cv-lieu" th:if="${formation.lieu != null}" th:text="${formation.lieu}"></span></p>
+					</th:block>
+				</th:block>
 				<p class="cv-description" th:if="${formation.description != null}" th:text="${formation.description}"></p>
+				<!--/* Points clés : une ligne chacun, sans puce, écrits comme un groupe de compétences. */-->
+				<p th:each="point : ${formation.points}"><strong th:if="${point.theme != null}" th:text="|${point.theme} :|"></strong><th:block th:text="${(point.theme == null ? '' : ' ') + point.texte}"></th:block></p>
 			</div>
 		</div>
 	</section>
 	<section th:fragment="certifications" class="cv-section" th:if="${!certifications.isEmpty()}">
-		<h2><span>Certifications</span></h2>
+		<h2><span th:text="${titres.certifications}"></span></h2>
 		<div class="cv-corps">
-			<div class="cv-item" th:each="certification : ${certifications}">
-				<p><span class="cv-date" th:if="${!certification.date.isEmpty()}" th:text="${certification.date}"></span><strong><a th:if="${certification.url != null}" th:href="${certification.url}" target="_blank" rel="noopener" th:text="${certification.nom}"></a><th:block th:if="${certification.url == null}" th:text="${certification.nom}"></th:block></strong><th:block th:if="${certification.organisme != null}" th:text="| · ${certification.organisme}|"></th:block></p>
+			<div class="cv-item cv-item-ligne" th:each="certification : ${certifications}">
+				<p><span class="cv-date" th:if="${!harvard and !certification.date.isEmpty()}" th:text="${certification.date}"></span><strong><a th:if="${certification.url != null}" th:href="${certification.url}" target="_blank" rel="noopener" th:text="${certification.nom}"></a><th:block th:if="${certification.url == null}" th:text="${certification.nom}"></th:block></strong><th:block th:if="${certification.organisme != null}" th:text="|${sep}${certification.organisme}|"></th:block><span class="cv-date" th:if="${harvard and !certification.date.isEmpty()}" th:text="${certification.date}"></span></p>
 			</div>
 		</div>
 	</section>
 	<section th:fragment="langues" class="cv-section" th:if="${!langues.isEmpty()}">
-		<h2><span th:text="${anglais ? 'Languages' : 'Langues'}"></span></h2><div class="cv-corps"><p th:text="${langues}"></p></div>
+		<h2><span th:text="${titres.langues}"></span></h2><div class="cv-corps"><p th:text="${langues}"></p></div>
 	</section>
 	<section th:fragment="centresInteret" class="cv-section" th:if="${!interets.isEmpty()}">
-		<h2><span th:if="${anglais}">Interests</span><span th:unless="${anglais}">Centres d'intérêt</span></h2><div class="cv-corps"><p th:text="${interets}"></p></div>
+		<h2><span th:text="${titres.centresInteret}"></span></h2><div class="cv-corps"><p th:text="${interets}"></p></div>
+	</section>
+	<section th:fragment="languesEtInterets" class="cv-section">
+		<h2><span th:text="${titres.languesEtInterets}"></span></h2>
+		<div class="cv-corps">
+			<p><strong th:text="${anglais ? 'Languages:' : 'Langues :'}"></strong><th:block th:text="| ${langues}|"></th:block></p>
+			<p><strong th:text="${anglais ? 'Interests:' : 'Centres d’intérêt :'}"></strong><th:block th:text="| ${interets}|"></th:block></p>
+		</div>
 	</section>
 </th:block>

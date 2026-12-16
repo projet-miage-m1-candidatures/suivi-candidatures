@@ -104,7 +104,7 @@ final class PromptAnalyseCv {
 			  Chemins autorisés (N et M sont des index) : identite.titre, profil, competences.N.groupe,
 			  competences.N.elements (texte joint par « , »), savoirEtre.N, experiences.N.description,
 			  experiences.N.realisations.M, projets.N.titre, projets.N.description, formations.N.description,
-			  certifications.N.nom, langues.N.langue, centresInteret.N. N'invente aucun fait ni nombre.
+			  formations.N.points.M.texte, certifications.N.nom, langues.N.langue, centresInteret.N. N'invente aucun fait ni nombre.
 			  « apres » est le texte final, prêt à remplacer « avant » dans le CV : jamais de conseil ni de « si vous »,
 			  jamais un mot-clé ajouté entre parenthèses ; le terme de l'offre s'intègre dans la phrase, et la
 			  ponctuation finale de « avant » est gardée.

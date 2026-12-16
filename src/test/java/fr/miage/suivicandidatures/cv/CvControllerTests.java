@@ -58,7 +58,7 @@ class CvControllerTests {
 	private static final String API_CV = "/api/v1/cv";
 	private static final String API_AUTH = "/api/v1/auth";
 	private static final ContenuCv.Identite IDENTITE = new ContenuCv.Identite(
-			"Alex", "Moreau", "Data engineer", "Paris", "alex@example.test", "06 00 00 00 00",
+			"Alex", "Moreau", "Data engineer", "Paris", null, "alex@example.test", "06 00 00 00 00",
 			"Île-de-France et télétravail", List.of("B", "BE"), List.of(new ContenuCv.Lien("GitHub", "github.com/alex")));
 
 	private final List<Navigateur> navigateurs = new ArrayList<>();
@@ -113,7 +113,10 @@ class CvControllerTests {
 				  {"chemin":"experiences.0.realisations.0","avant":"Réduit les durées de 40 %",
 				   "apres":"Réduire les durées de 40 %."},
 				  {"chemin":"experiences.0.realisations.1","avant":"Automatisé le chargement",
-				   "apres":"Traité 1000 dossiers avec un gain de 95,5 % sur 2 500 flux."}
+				   "apres":"Traité 1000 dossiers avec un gain de 95,5 % sur 2 500 flux."},
+				  {"chemin":"formations.0.points.0.theme","avant":"Spécialisation","apres":"Parcours"},
+				  {"chemin":"formations.0.points.0.texte","avant":"ingénierie des données",
+				   "apres":"Ingénierie des données"}
 				]}
 				""");
 
@@ -127,7 +130,9 @@ class CvControllerTests {
 				  {"chemin":"experiences.0.realisations.0","avant":"Réduit les durées de 40 %",
 				   "apres":"Réduire les durées de 40 %.","raison":""},
 				  {"chemin":"experiences.0.realisations.1","avant":"Automatisé le chargement",
-				   "apres":"Traité 1000 dossiers avec un gain de [nombre] % sur [nombre] flux.","raison":""}
+				   "apres":"Traité 1000 dossiers avec un gain de [nombre] % sur [nombre] flux.","raison":""},
+				  {"chemin":"formations.0.points.0.texte","avant":"ingénierie des données",
+				   "apres":"Ingénierie des données","raison":""}
 				  ],"conseils":[]}
 				"""));
 		assertThat(lireCv(candidat, id)).isEqualTo(cv);
@@ -141,7 +146,8 @@ class CvControllerTests {
 				"competences.N.groupe (Thème du groupe)", "competences.N.elements (Liste du groupe)", "savoirEtre.N (Savoir-être)",
 				"experiences.N.description (Description)", "experiences.N.realisations.N (Réalisation)",
 				"projets.N.titre (Titre du projet)", "projets.N.description (Description du projet)",
-				"formations.N.description (Description de la formation)", "certifications.N.nom (Nom de la certification)",
+				"formations.N.description (Description de la formation)", "formations.N.points.N.texte (Point clé de la formation)",
+				"certifications.N.nom (Nom de la certification)",
 				"langues.N.langue (Nom de la langue)", "centresInteret.N (Centre d'intérêt)");
 	}
 
@@ -1163,7 +1169,7 @@ class CvControllerTests {
 		ContenuCv contenu = new ContenuCv(c.identite(), c.profil(), c.competences(), c.savoirEtre(), c.centresInteret(),
 				List.of(new ContenuCv.Experience("Stagiaire", "Nordlys", "Paris", "2026-04", "", true, "Maintenir les pipelines de données.",
 						List.of("Coordonné le réapprovisionnement de 85 magasins avec SAP et les fournisseurs", "Automatisé le chargement"))),
-				c.formations(), c.projets(), c.langues(), c.certifications(), c.disponibilite());
+				c.formations(), c.projets(), c.langues(), c.certifications(), c.disponibilite(), c.titres());
 		long id = creerCv(candidat, new DemandeCv(base.titre(), base.langue(), base.modele(), base.police(), base.couleur(),
 				base.taille(), base.interligne(), contenu)).path("id").asLong();
 		String doublon = "Coordonné le réapprovisionnement des 85 magasins avec SAP et les fournisseurs, avec aisance relationnelle";
@@ -1340,7 +1346,8 @@ class CvControllerTests {
 		long id = cv.path("id").asLong();
 		assertThat(id).isPositive();
 		assertThat(creation.headers().firstValue("Location")).contains(API_CV + "/" + id);
-		assertThat(cv.size()).isEqualTo(14);
+		assertThat(cv.size()).isEqualTo(15);
+		assertThat(cv.path("ordreSections")).isEqualTo(json.valueToTree(OrdreSections.DEFAUT));
 		assertThat(cv.path("titre").asString()).isEqualTo(demande.titre());
 		assertThat(cv.path("langue").asString()).isEqualTo("FR");
 		assertThat(cv.path("modele").asString()).isEqualTo("MODERNE");
@@ -1435,7 +1442,7 @@ class CvControllerTests {
 		demande.put("taille", "GRANDE");
 		demande.put("interligne", "AERE");
 		JsonNode contenu = json.valueToTree(new ContenuCv(IDENTITE, "", List.of(), List.of(), List.of(), List.of(),
-				List.of(), List.of(), List.of(), List.of(), new ContenuCv.Disponibilite(false, "")));
+				List.of(), List.of(), List.of(), List.of(), new ContenuCv.Disponibilite(false, ""), Map.of()));
 		demande.set("contenu", contenu);
 		HttpResponse<String> miseAJour = candidat.envoyerCv("PUT", "/" + id, demande);
 		assertThat(miseAJour.statusCode()).isEqualTo(200);
@@ -1690,6 +1697,7 @@ class CvControllerTests {
 		assertThat(identite.path("nom").asString()).isEqualTo("Alex Moreau");
 		assertThat(identite.path("prenom").asString()).isEmpty();
 		assertThat(identite.has("mobilite")).isFalse();
+		assertThat(contenu.path("titres")).isEqualTo(json.createObjectNode()); // CV d'avant les titres choisis
 		assertThat(identite.path("permis").isArray()).isTrue();
 		assertThat(identite.path("liens").path(0)).isEqualTo(json.readTree("""
 				{"libelle":"Lien","url":"github.com/alex"}
@@ -1703,6 +1711,8 @@ class CvControllerTests {
 		assertThat(experience.path("description").asString()).isEmpty();
 		assertThat(contenu.path("formations").path(0).path("etablissement").asString()).isEqualTo("Paris Nanterre");
 		assertThat(contenu.path("formations").path(0).path("fin").asString()).isEqualTo("Été 2026");
+		assertThat(contenu.path("formations").path(0).path("points").isArray()).isTrue();
+		assertThat(contenu.path("formations").path(0).path("points")).isEmpty();
 		assertThat(contenu.path("disponibilite")).isEqualTo(json.readTree("""
 				{"immediate":false,"date":""}
 				"""));
@@ -1725,10 +1735,61 @@ class CvControllerTests {
 	}
 
 	@Test
+	void enregistreLeCodePostal() throws Exception {
+		Navigateur candidat = connecter();
+		ObjectNode demande = json.valueToTree(exemple("CV avec code postal"));
+		((ObjectNode) demande.path("contenu").path("identite")).put("codePostal", "92800");
+		JsonNode cv = creerCv(candidat, demande);
+		assertThat(cv.path("contenu").path("identite").path("codePostal").asString()).isEqualTo("92800");
+	}
+
+	@Test
+	void enregistreLesTitresChoisisEtRefuseUneSectionInconnue() throws Exception {
+		Navigateur candidat = connecter();
+		ObjectNode demande = json.valueToTree(exemple("CV aux titres choisis"));
+		((ObjectNode) demande.path("contenu")).putObject("titres").put("experiences", "Expérience professionnelle");
+		JsonNode cv = creerCv(candidat, demande);
+		assertThat(cv.path("contenu").path("titres").path("experiences").asString()).isEqualTo("Expérience professionnelle");
+
+		((ObjectNode) demande.path("contenu")).putObject("titres").put("savoirEtre", "Qualités");
+		assertThat(probleme(candidat.envoyerCv("POST", "", demande), 400)).contains("Section du CV inconnue.");
+		((ObjectNode) demande.path("contenu")).putObject("titres").put("experiences", "x".repeat(81));
+		assertThat(candidat.envoyerCv("POST", "", demande).statusCode()).isEqualTo(400);
+	}
+
+	@Test
+	void enregistreLOrdreDesSectionsLeGardeSansReglageEtLeCopie() throws Exception {
+		Navigateur candidat = connecter();
+		ObjectNode demande = json.valueToTree(exemple("CV réordonné"));
+		demande.putArray("ordreSections").add("formations").add("experiences").add("formations");
+		JsonNode cv = creerCv(candidat, demande);
+		long id = cv.path("id").asLong();
+		JsonNode ordre = json.valueToTree(List.of("formations", "experiences", "competences", "projets", "certifications",
+				"langues", "centresInteret"));
+		assertThat(cv.path("ordreSections")).isEqualTo(ordre);
+
+		// Sans ordre dans la demande (l'atelier n'envoie pas ce réglage), le CV garde le sien.
+		ObjectNode sansOrdre = ((ObjectNode) cv).deepCopy();
+		sansOrdre.remove("ordreSections");
+		assertThat(candidat.envoyerCv("PUT", "/" + id, sansOrdre).statusCode()).isEqualTo(200);
+		assertThat(lireCv(candidat, id).path("ordreSections")).isEqualTo(ordre);
+		assertThat(dupliquerCv(candidat, id).path("ordreSections")).isEqualTo(ordre);
+
+		// Le profil reste en tête : il ne fait pas partie de l'ordre.
+		ObjectNode avecProfil = ((ObjectNode) cv).deepCopy();
+		avecProfil.putArray("ordreSections").add("profil");
+		assertThat(probleme(candidat.envoyerCv("PUT", "/" + id, avecProfil), 400)).contains("Section du CV inconnue.");
+
+		// Un CV enregistré avant ce réglage a l'ordre par défaut.
+		jdbc.update("UPDATE cv SET ordre_sections = NULL WHERE id = ?", id);
+		assertThat(lireCv(candidat, id).path("ordreSections")).isEqualTo(json.valueToTree(OrdreSections.DEFAUT));
+	}
+
+	@Test
 	void appliqueLesReglagesParDefautALaCreationEtALaModification() throws Exception {
 		Navigateur candidat = connecter();
 		Map<ModeleCv, List<String>> reglages = Map.of(
-				ModeleCv.CLASSIQUE, List.of("SOURCE_SERIF_4", "NOIR"),
+				ModeleCv.CLASSIQUE, List.of("TINOS", "NOIR"),
 				ModeleCv.MODERNE, List.of("INTER", "BLEU"),
 				ModeleCv.COMPACT, List.of("IBM_PLEX_SANS", "NOIR"),
 				ModeleCv.ELEGANT, List.of("EB_GARAMOND", "MARINE"),
@@ -1764,11 +1825,12 @@ class CvControllerTests {
 				List.of(new ContenuCv.Experience("Stagiaire", "Nordlys", "Paris", "2026-04", "", true,
 						"Maintenir les pipelines de données.",
 						List.of("Réduit les durées de 40 %", "Automatisé le chargement"))),
-				List.of(new ContenuCv.Formation("Master MIAGE", "Paris Nanterre", "Bien", "2026", "2027", false, "")),
+				List.of(new ContenuCv.Formation("Master MIAGE", "Paris Nanterre", "", "Bien", "2026", "2027", false, "",
+						List.of(new ContenuCv.PointFormation("Spécialisation", "ingénierie des données")))),
 				List.of(new ContenuCv.Projet("Entrepôt de données", "example.test/projet", "2025", "", true, "Prototype")),
 				List.of(new ContenuCv.Langue("Anglais", "C1")),
 				List.of(new ContenuCv.Certification("SQL", "Exemple", "2026-05", "https://example.test/certification")),
-				new ContenuCv.Disponibilite(false, "2026-12-01"));
+				new ContenuCv.Disponibilite(false, "2026-12-01"), Map.of());
 		return new DemandeCv(titre, LangueCv.FR, ModeleCv.MODERNE, PoliceCv.LATO, CouleurCv.BORDEAUX, TailleCv.PETITE,
 				InterligneCv.SERRE, contenu);
 	}

@@ -93,7 +93,7 @@ class AmeliorationsCv {
 			"(?<!\\p{L})(?:(?:ne|n['’])(?:\\s*\\p{L}+['’]?){0,3}?\\s+(?:pas|jamais|aucune?|plus|guere)|not|never|no longer|absent|absente|absents|absentes)(?!\\p{L})"
 					+ "|n['’]t(?!\\p{L})");
 	private static final Pattern CHAMPS_GERES_PAR_INTERFACE = Pattern.compile(
-			"identite\\.(?:ville|telephone|email|liens\\..+)|disponibilite\\..+|langues\\.\\d+\\.niveau|formations\\.\\d+\\.mention");
+			"identite\\.(?:ville|codePostal|telephone|email|liens\\..+)|disponibilite\\..+|langues\\.\\d+\\.niveau|formations\\.\\d+\\.mention");
 	private static final Pattern DATE_CV = Pattern.compile(DatesCv.ANNEE_MOIS);
 
 	private final AssistantIa assistant;

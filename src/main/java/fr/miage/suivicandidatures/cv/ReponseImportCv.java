@@ -49,7 +49,8 @@ record ReponseImportCv(LangueCv langue, ContenuCv contenu) {
 		JsonNode disponibilite = cv.path("disponibilite");
 		return new ContenuCv(
 				new ContenuCv.Identite(texte(identite, "prenom", 160), texte(identite, "nom", 160),
-						texte(identite, "titre", 160), texte(identite, "ville", 120), texte(identite, "email", 254),
+						texte(identite, "titre", 160), texte(identite, "ville", 120), texte(identite, "codePostal", 10),
+						texte(identite, "email", 254),
 						texte(identite, "telephone", 50), texte(identite, "mobilite", 160),
 						liste(identite.path("permis"), noeud -> PERMIS.matcher(chaine(noeud)).matches(),
 								ReponseImportCv::chaine),
@@ -61,14 +62,15 @@ record ReponseImportCv(LangueCv langue, ContenuCv contenu) {
 				textes(cv, "centresInteret", 120),
 				objets(cv, "experiences", ReponseImportCv::experience),
 				objets(cv, "formations", formation -> new ContenuCv.Formation(texte(formation, "diplome", 160),
-						texte(formation, "etablissement", 160), mention(formation),
+						texte(formation, "etablissement", 160), texte(formation, "lieu", 120), mention(formation),
 						periode(formation, "debut"), periode(formation, "fin"), indicateur(formation, "enCours"),
-						texte(formation, "description", 3000))),
+						texte(formation, "description", 3000), objets(formation, "points",
+								point -> new ContenuCv.PointFormation(texte(point, "theme", 120), texte(point, "texte", 1000))))),
 				objets(cv, "projets", ReponseImportCv::projet),
 				objets(cv, "langues", langue -> new ContenuCv.Langue(texte(langue, "langue", 80), texte(langue, "niveau", 40))),
 				objets(cv, "certifications", certification -> new ContenuCv.Certification(texte(certification, "nom", 160),
 						texte(certification, "organisme", 160), periode(certification, "date"), texte(certification, "lien", 500))),
-				disponibilite(disponibilite));
+				disponibilite(disponibilite), Map.of());
 	}
 
 	private static ContenuCv.Experience experience(JsonNode experience) {

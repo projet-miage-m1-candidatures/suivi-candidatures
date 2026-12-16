@@ -35,7 +35,7 @@ final class VerificationAnalyse {
 	/** Les chemins que REDACTION autorise : jamais un intitulé de poste, de diplôme ou d'entreprise. */
 	private static final Pattern CHEMIN_REECRITURE = Pattern.compile("identite\\.titre|profil|competences\\.\\d+\\.(?:groupe|elements)"
 			+ "|savoirEtre\\.\\d+|experiences\\.\\d+\\.(?:description|realisations\\.\\d+)|projets\\.\\d+\\.(?:titre|description)"
-			+ "|formations\\.\\d+\\.description|certifications\\.\\d+\\.nom|langues\\.\\d+\\.langue|centresInteret\\.\\d+");
+			+ "|formations\\.\\d+\\.(?:description|points\\.\\d+\\.texte)|certifications\\.\\d+\\.nom|langues\\.\\d+\\.langue|centresInteret\\.\\d+");
 
 	private VerificationAnalyse() {}
 

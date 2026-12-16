@@ -1,6 +1,7 @@
 package fr.miage.suivicandidatures.cv;
 
 import java.time.Instant;
+import java.util.List;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
@@ -54,6 +55,11 @@ public class Cv {
 	@Column(nullable = false, length = 20)
 	private InterligneCv interligne;
 
+	/** Sections après le profil, dans l'ordre d'affichage (OrdreSections) ; null pour un CV d'avant ce réglage. */
+	@Convert(converter = OrdreSections.class)
+	@Column(name = "ordre_sections", length = 200)
+	private List<String> ordreSections;
+
 	@JdbcTypeCode(SqlTypes.JSON)
 	@Convert(converter = ContenuCvJson.class)
 	@Column(nullable = false)
@@ -106,6 +112,10 @@ public class Cv {
 		couleur = demande.couleurEffective();
 		taille = demande.tailleEffective();
 		interligne = demande.interligneEffectif();
+		// Sans ordre dans la demande (l'atelier n'envoie pas ce réglage), le CV garde le sien.
+		if (demande.ordreSections() != null || ordreSections == null) {
+			ordreSections = OrdreSections.normaliser(demande.ordreSections());
+		}
 		contenu = demande.contenu();
 		dateModification = maintenant;
 		if (dateAmeliorationIa == null && Boolean.TRUE.equals(demande.amelioreParIa())) {
@@ -143,6 +153,10 @@ public class Cv {
 
 	InterligneCv getInterligne() {
 		return interligne;
+	}
+
+	List<String> getOrdreSections() {
+		return ordreSections == null ? OrdreSections.DEFAUT : ordreSections;
 	}
 
 	ContenuCv getContenu() {

@@ -1,6 +1,7 @@
 package fr.miage.suivicandidatures.cv;
 
 import java.util.List;
+import java.util.Map;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -22,7 +23,17 @@ record ContenuCv(
 		@NotNull @Size(max = 30) List<@NotNull @Valid Projet> projets,
 		@NotNull @Size(max = 30) List<@NotNull @Valid Langue> langues,
 		@NotNull @Size(max = 30) List<@NotNull @Valid Certification> certifications,
-		@NotNull @Valid Disponibilite disponibilite) {
+		@NotNull @Valid Disponibilite disponibilite,
+		// Titres choisis sur la feuille (« experiences » : « Expérience professionnelle ») ; une section absente ou vide
+		// garde le titre de la langue du CV. Un CV enregistré avant ce réglage n'en a pas.
+		@Size(max = 9) Map<@Pattern(regexp = ContenuCv.SECTIONS, message = "Section du CV inconnue.") String, @Size(max = 80) String> titres) {
+
+	/** Sections dont le titre se renomme : les fragments de sections.html, regroupement du Classique compris. */
+	static final String SECTIONS = "profil|competences|experiences|projets|formations|certifications|langues|centresInteret|languesEtInterets";
+
+	ContenuCv {
+		titres = titres == null ? Map.of() : titres;
+	}
 
 	// Mêmes caractères blancs que String.trim() dans le rendu du navigateur.
 	private static final String ESPACES = "[\\p{Zs}\\t\\n\\r\\f\\x0B\\u2028\\u2029\\uFEFF]";
@@ -39,6 +50,7 @@ record ContenuCv(
 			@NotBlank(message = "Le nom est obligatoire.") @Size(max = 160) String nom,
 			@Size(max = 160) String titre,
 			@Size(max = 120) String ville,
+			@JsonInclude(JsonInclude.Include.NON_NULL) @Size(max = 10) String codePostal,
 			@Size(max = 254) String email,
 			@Size(max = 50) String telephone,
 			@JsonInclude(JsonInclude.Include.NON_NULL) @Size(max = 160) String mobilite,
@@ -48,6 +60,11 @@ record ContenuCv(
 
 		String nomComplet() {
 			return (sansEspacesAuxBords(prenom) + " " + sansEspacesAuxBords(nom)).strip();
+		}
+
+		/** Code postal puis ville, comme sur une adresse : « 92800 Puteaux ». */
+		String localite() {
+			return (sansEspacesAuxBords(codePostal) + " " + sansEspacesAuxBords(ville)).strip();
 		}
 	}
 
@@ -70,14 +87,21 @@ record ContenuCv(
 		}
 	}
 
+	// Points clés facultatifs (« Spécialisation » : « … ») : une formation enregistrée avant leur ajout n'en a pas.
 	record Formation(
 			@Size(max = 160) String diplome,
 			@Size(max = 160) String etablissement,
+			@Size(max = 120) String lieu,
 			@Size(max = 120) String mention,
 			@Pattern(regexp = DatesCv.ANNEE_MOIS, message = DatesCv.MESSAGE_DEBUT) String debut,
 			@Pattern(regexp = DatesCv.ANNEE_MOIS, message = DatesCv.MESSAGE_FIN) String fin,
 			boolean enCours,
-			@Size(max = 3000) String description) {
+			@Size(max = 3000) String description,
+			@Size(max = 30) List<@NotNull @Valid PointFormation> points) {
+		Formation {
+			points = points == null ? List.of() : points;
+		}
+
 		@JsonIgnore
 		@AssertTrue(message = DatesCv.MESSAGE_ORDRE)
 		public boolean isPeriodeCoherente() {
@@ -122,6 +146,10 @@ record ContenuCv(
 		public boolean isDateValide() {
 			return date == null || date.isEmpty() || DatesCv.jourValide(date);
 		}
+	}
+
+	/** Une ligne sous un diplôme, comme un groupe de compétences : un thème facultatif (en gras), puis son contenu. */
+	record PointFormation(@Size(max = 120) String theme, @Size(max = 1000) String texte) {
 	}
 
 	record GroupeCompetences(

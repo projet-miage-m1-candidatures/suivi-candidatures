@@ -755,7 +755,7 @@ function destinations(exigence) {
 function enMots(texte) {
 	const c = cv.contenu;
 	const nom = (liste, i, cle) => c[liste]?.[i]?.[cle] ? `« ${c[liste][i][cle]} »` : `n° ${Number(i) + 1}`;
-	return (texte ?? "").replace(/\b(experiences|projets|formations)\.(\d+)\.(realisations|description|poste)(?:\.\d+)?\b/g,
+	return (texte ?? "").replace(/\b(experiences|projets|formations)\.(\d+)\.(realisations|points|description|poste)(?:\.\d+)?(?:\.texte)?\b/g,
 		(tout, liste, i, champ) => {
 			if (liste === "experiences") return champ === "realisations" ? `une réalisation de l'expérience ${nom(liste, i, "poste")}`
 				: `la description de l'expérience ${nom(liste, i, "poste")}`;

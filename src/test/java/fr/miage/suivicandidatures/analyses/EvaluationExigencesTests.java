@@ -107,6 +107,13 @@ class EvaluationExigencesTests {
 	}
 
 	@Test
+	void trouveUnTermeDansLeContenuDUnPointCleDeFormation() {
+		assertThat(evaluer(exigence("machine learning", COMPETENCE), """
+				{"formations":[{"diplome":"Master MIAGE","points":[{"theme":"Cours suivis","texte":"Machine learning, SQL"}]}]}
+				""").statut()).isEqualTo(PARTIELLE);
+	}
+
+	@Test
 	void unDiplomeNommeParLOffreAtteintLeNiveauDemande() {
 		var exigence = new GrilleOffre.Exigence("DEAES ou CAP AEPE", FORMATION, Importance.OBLIGATOIRE,
 				List.of("DEAES", "CAP AEPE"), List.of(), null, null, -1, List.of(), null);

@@ -27,11 +27,15 @@ class ImportCvService {
 			Pour la disponibilité, utilise AAAA-MM-JJ. Si seuls le mois et l'année sont donnés,
 			prends le premier jour du mois (dès septembre 2026 → 2026-09-01).
 			Pour une disponibilité immédiate, indique "immediate": true et laisse la date vide.
+			Mets le code postal dans "codePostal" et seulement la ville dans "ville" (92800 Puteaux → "92800" et "Puteaux").
+			Les lignes d'une formation (« Spécialisation : … », « Mémoire : … », cours suivis) vont dans "points", une par
+			ligne : le libellé avant « : » dans "theme" (sans les deux-points), la suite dans "texte" ; un paragraphe va
+			dans "description".
 			Pour les permis, utilise uniquement les codes AM, A1, A2, A, B, BE, C1, C1E, C, CE, D1, D1E, D, DE.
 			{
 			  "langue": "FR",
 			  "contenu": {
-			    "identite": {"prenom":"","nom":"","titre":"","ville":"","email":"","telephone":"","mobilite":"",
+			    "identite": {"prenom":"","nom":"","titre":"","ville":"","codePostal":"","email":"","telephone":"","mobilite":"",
 			                 "permis":[],"liens":[{"libelle":"","url":""}]},
 			    "profil": "",
 			    "competences": [{"groupe":"","elements":[""]}],
@@ -39,8 +43,8 @@ class ImportCvService {
 			    "centresInteret": [""],
 			    "experiences": [{"poste":"","entreprise":"","lieu":"","debut":"","fin":"","enCours":false,
 			                     "description":"","realisations":[""]}],
-			    "formations": [{"diplome":"","etablissement":"","mention":"","debut":"","fin":"","enCours":false,
-			                    "description":""}],
+			    "formations": [{"diplome":"","etablissement":"","lieu":"","mention":"","debut":"","fin":"","enCours":false,
+			                    "description":"","points":[{"theme":"","texte":""}]}],
 			    "projets": [{"titre":"","lien":"","debut":"","fin":"","enCours":false,"description":""}],
 			    "langues": [{"langue":"","niveau":""}],
 			    "certifications": [{"nom":"","organisme":"","date":"","lien":""}],

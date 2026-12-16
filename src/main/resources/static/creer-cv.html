@@ -97,6 +97,16 @@ select:hover:not(:disabled){border-color:#9dbbea}
 /* L'aperçu est modifiable, mais reste fidèle au PDF : une ligne vide n'apparaît que le temps de l'écrire
    (« ligne-ouverte » : celle que la touche Entrée vient de créer, pour qu'elle puisse recevoir le curseur). */
 [data-feuille] li:not(.ligne-ouverte):has(> .cv-champ:empty:not(:focus)){display:none}
+/* Flèches pour monter ou descendre une section de l'aperçu : visibles au survol de la section ou au clavier.
+   Dans la marge de la feuille (40 px), à gauche de la section, à droite pour la colonne principale de l'Élégant :
+   elles ne couvrent jamais le texte. */
+[data-feuille] .cv-section{position:relative}
+.cv-deplacer{position:absolute;top:0;right:100%;margin-right:8px;z-index:1;display:flex;flex-direction:column;gap:3px;opacity:0;transition:opacity .15s}
+.cv-principal .cv-deplacer{right:auto;left:100%;margin:0 0 0 8px}
+[data-feuille] .cv-section:hover>.cv-deplacer,.cv-deplacer:focus-within{opacity:1}
+.cv-deplacer button{width:24px;height:24px;padding:0;border-radius:7px;border:1.5px solid #bcd3f5;background:#fff;color:#2a64cc;font:700 14px/1 'Instrument Sans',system-ui,sans-serif;cursor:pointer}
+.cv-deplacer button:hover:not(:disabled){background:#eaf1fd}
+.cv-deplacer button:disabled{opacity:.35;cursor:default}
 main.page{gap:16px;padding-top:22px}
 .recap{display:grid;grid-template-columns:20px max-content minmax(0,1fr) auto;column-gap:12px;margin:0;padding:0;list-style:none}
 .a-completer{margin:0;padding:0;list-style:none}
@@ -232,7 +242,7 @@ main.page{gap:16px;padding-top:22px}
 mark.ia-attente,.cv-champ.ia-attente{background:#fffaf0;color:inherit;border-bottom:2px dotted #e09a12}
 mark.ia-acceptee,.cv-champ.ia-acceptee{background:#d6f0e1;color:inherit}
 </style>
-<link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Inter:wght@400;600;700&family=IBM+Plex+Sans:wght@400;600;700&family=Lato:wght@400;700&family=Open+Sans:wght@400;600;700&family=Roboto:wght@400;500;700&family=EB+Garamond:wght@400;600;700&family=Lora:wght@400;600;700&family=Source+Serif+4:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Inter:wght@400;600;700&family=IBM+Plex+Sans:wght@400;600;700&family=Lato:wght@400;700&family=Open+Sans:wght@400;600;700&family=Roboto:wght@400;500;700&family=EB+Garamond:wght@400;600;700&family=Lora:wght@400;600;700&family=Source+Serif+4:wght@400;600;700&family=Gelasio:ital,wght@0,400;0,700;1,400&family=Tinos:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/cv-modeles.css">
 <link rel="stylesheet" href="/cv-import.css">
 <link rel="stylesheet" href="/progression.css">
@@ -344,17 +354,18 @@ import { CHEVRON, barreReglages, basculerMenu, fermerMenus } from "./reglages-ap
 import { brancherFeuille, lireChemin, placerCurseur } from "./feuille-modifiable.js";
 import { dessinerPages } from "./pages-cv.js";
 import { resteARemplir, synchroniser } from "./proposition-ia.js";
-import { MODELES, reglages, PERMIS, ETAPES, ETAPES_FACULTATIVES, NIVEAUX_LANGUE, afficherCv, evaluerCv, bilanEntrees, sectionRemplie, sectionsEssentiellesManquantes, sectionsAvecEntreesIncompletes, trierChronologiquement, normaliserContenu, nomComplet, echapper, periode, formaterDate, adresseWeb } from "./cv-rendu.js";
+import { MODELES, reglages, PERMIS, ETAPES, ETAPES_FACULTATIVES, NIVEAUX_LANGUE, afficherCv, deplacerSection, evaluerCv, bilanEntrees, sectionRemplie, sectionsEssentiellesManquantes, sectionsAvecEntreesIncompletes, trierChronologiquement, normaliserContenu, nomComplet, echapper, periode, formaterDate, adresseWeb } from "./cv-rendu.js";
 
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const VIDES = {
 	liens: { libelle: "", url: "" },
 	competences: { groupe: "", elements: [] },
 	experiences: { poste: "", entreprise: "", lieu: "", debut: "", fin: "", enCours: false, description: "", realisations: [] },
-	formations: { diplome: "", etablissement: "", mention: "", debut: "", fin: "", enCours: false, description: "" },
+	formations: { diplome: "", etablissement: "", lieu: "", mention: "", debut: "", fin: "", enCours: false, description: "", points: [] },
 	projets: { titre: "", lien: "", debut: "", fin: "", enCours: false, description: "" },
 	langues: { langue: "", niveau: "" },
 	certifications: { nom: "", organisme: "", date: "", lien: "" },
+	points: { theme: "", texte: "" },
 };
 const LISTES_EDITEES = ["experiences", "formations", "projets", "certifications"];
 const DATES_PAR_LISTE = { experiences: ["debut", "fin"], formations: ["debut", "fin"], projets: ["debut", "fin"], certifications: ["date"] };
@@ -555,7 +566,7 @@ function listeEditee(cle, { titre, detail, editeur, ajouter }) {
 function panneauProfil() {
 	const c = etat.cv.contenu;
 	const liens = c.identite.liens.map((l, i) => `<div class="rangee rangee-lien">
-${champ("Libellé", `contenu.identite.liens.${i}.libelle`, { aide: "GitHub" })}
+${champ("Libellé", `contenu.identite.liens.${i}.libelle`, { aide: "Facultatif" })}
 ${champ("URL", `contenu.identite.liens.${i}.url`, { aide: "github.com/votre-profil" })}
 ${corbeille(`contenu.identite.liens.${i}`, "Retirer ce lien")}</div>`).join("");
 	const permis = PERMIS.map(p => `<button type="button" class="puce" data-permis="${p}" aria-pressed="${c.identite.permis.includes(p)}">${p}</button>`).join("");
@@ -563,9 +574,9 @@ ${corbeille(`contenu.identite.liens.${i}`, "Retirer ce lien")}</div>`).join("");
 	return `<h2>Profil</h2><p class="aide">L'en-tête du CV et votre accroche. Les champs marqués d'un astérisque sont obligatoires.</p>
 <div class="champs">${champ("Prénom", "contenu.identite.prenom", { obligatoire: true })}${champ("Nom", "contenu.identite.nom", { obligatoire: true })}</div>
 ${champ("Poste visé", "contenu.identite.titre", { aide: "Ex. : Data engineer en alternance" })}
-<div class="champs">${champ("Ville", "contenu.identite.ville")}${champ("Téléphone", "contenu.identite.telephone", { type: "tel" })}</div>
-${champ("E-mail", "contenu.identite.email", { type: "email" })}
-<div class="champ"><span>Liens</span>${liens}${boutonAjouter("contenu.identite.liens", "Ajouter un lien")}</div>
+<div class="champs">${champ("Code postal", "contenu.identite.codePostal")}${champ("Ville", "contenu.identite.ville")}</div>
+<div class="champs">${champ("Téléphone", "contenu.identite.telephone", { type: "tel" })}${champ("E-mail", "contenu.identite.email", { type: "email" })}</div>
+<div class="champ"><span>Liens</span><p class="aide" style="margin:0">Sans libellé, le CV affiche l'adresse (linkedin.com/in/votre-profil) : elle reste lisible imprimée et par les logiciels de tri.</p>${liens}${boutonAjouter("contenu.identite.liens", "Ajouter un lien")}</div>
 <div class="champ"><span>Permis de conduire</span><div class="puces" role="group" aria-label="Permis de conduire">${permis}</div></div>
 <div class="champ"><span>Disponibilité</span>${caseACocher("Disponible immédiatement", "contenu.disponibilite.immediate")}</div>
 ${champ("Disponible à partir du", "contenu.disponibilite.date", { type: "date", desactive: d.immediate })}
@@ -627,7 +638,10 @@ ${listeFormations()}`;
 function listeFormations() {
 	return listeEditee("formations", {
 		titre: f => [f.diplome, f.etablissement].filter(v => v?.trim()).join(" · ") || "Formation sans titre",
-		detail: f => periode(f, "FR"),
+		detail: f => {
+			const n = f.points.filter(p => rempli(p.texte)).length;
+			return [periode(f, "FR"), n ? `${n} point${n > 1 ? "s" : ""} clé${n > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ");
+		},
 		ajouter: "Ajouter une formation",
 		editeur: (base, f) => `<h3>${f.diplome?.trim() ? "Modifier la formation" : "Nouvelle formation"}</h3>${champsFormation(base, f)}`,
 	});
@@ -637,11 +651,23 @@ const MENTIONS_FORMATION = ["Passable", "Assez bien", "Bien", "Très bien"];
 
 function champsFormation(base, f) {
 	return `<div class="champs">${champ("Diplôme", `${base}.diplome`, { obligatoire: true })}${champ("Établissement", `${base}.etablissement`)}</div>
+${champ("Lieu", `${base}.lieu`)}
 <label class="champ"><span>Mention</span><select data-chemin="${base}.mention">
 <option value="">Choisir</option>${optionAPreciser(f.mention, MENTIONS_FORMATION)}${MENTIONS_FORMATION.map(mention => `<option${mention === f.mention ? " selected" : ""}>${mention}</option>`).join("")}</select></label>
 <div class="champs">${champDate("Début", `${base}.debut`)}${champDate("Fin", `${base}.fin`, { desactive: f.enCours })}</div>
 ${caseACocher("Formation en cours", `${base}.enCours`)}
-${champ("Description", `${base}.description`, { type: "textarea", aide: "Matières principales, projets, spécialisation…" })}`;
+${champ("Description", `${base}.description`, { type: "textarea", aide: "Matières principales, projets, spécialisation…" })}
+${champPoints(base, f.points ?? [])}`;
+}
+
+// Points clés d'une formation : un tableau comme celui des compétences, une ligne par thème (facultatif, en gras sur le CV).
+function champPoints(base, points) {
+	const lignes = points.map((p, j) => `<div class="groupe-competences">
+<input data-chemin="${base}.points.${j}.theme" value="${echapper(p.theme)}" placeholder="Spécialisation" aria-label="Thème du point clé ${j + 1}">
+<input data-chemin="${base}.points.${j}.texte" value="${echapper(p.texte)}" placeholder="Ingénierie des données" aria-label="Contenu du point clé ${j + 1}">
+${corbeille(`${base}.points.${j}`, "Retirer ce point clé")}</div>`).join("");
+	const tableau = lignes ? `<div class="groupe-competences entetes" aria-hidden="true"><span>Thème</span><span>Contenu</span></div>${lignes}` : "";
+	return `<div class="champ"><span>Points clés</span><p class="aide" style="margin:0">Spécialisation, mémoire, cours suivis… Le thème est facultatif.</p>${tableau}${boutonAjouter(`${base}.points`, "Ajouter un point clé")}</div>`;
 }
 
 function panneauProjets() {
@@ -796,7 +822,7 @@ const PANNEAUX = [panneauProfil, panneauCompetences, panneauExperiences, panneau
 // L'IA renvoie des propositions { chemin, avant, apres, raison } ; rien n'est modifié tant qu'on n'accepte pas.
 // « chemin » part de « contenu » (ex. « experiences.0.realisations.1 ») ; une liste de compétences se lit « a, b, c ».
 
-const CHEMINS_IA = /^(profil|identite\.titre|competences\.\d+\.(groupe|elements)|savoirEtre\.\d+|experiences\.\d+\.(description|realisations\.\d+)|projets\.\d+\.(titre|description)|formations\.\d+\.(diplome|etablissement|description)|certifications\.\d+\.(nom|organisme)|langues\.\d+\.langue|centresInteret\.\d+)$/;
+const CHEMINS_IA = /^(profil|identite\.titre|competences\.\d+\.(groupe|elements)|savoirEtre\.\d+|experiences\.\d+\.(description|realisations\.\d+)|projets\.\d+\.(titre|description)|formations\.\d+\.(diplome|etablissement|description|points\.\d+\.texte)|certifications\.\d+\.(nom|organisme)|langues\.\d+\.langue|centresInteret\.\d+)$/;
 const SECTION_IA = { profil: 0, identite: 0, competences: 1, savoirEtre: 1, experiences: 2, projets: 3, formations: 4, certifications: 5, langues: 6, centresInteret: 6 };
 // Les conseils de l'IA : ce que seul le candidat peut compléter (un niveau de langue, une date, une mesure…).
 const SECTIONS_CONSEIL = ["PROFIL", "COMPETENCES", "EXPERIENCES", "PROJETS", "FORMATION", "CERTIFICATIONS", "LANGUES"];
@@ -850,6 +876,7 @@ function nomDuChamp(chemin) {
 	}
 	if (cle === "projets") return champ === "titre" ? "Titre du projet" : "Description du projet";
 	if (cle === "formations") {
+		if (champ === "points") return `Point clé ${Number(rang) + 1}`;
 		return { diplome: "Diplôme", etablissement: "Établissement", description: "Description de la formation" }[champ];
 	}
 	if (cle === "certifications") return champ === "organisme" ? "Organisme" : "Nom de la certification";
@@ -1641,7 +1668,7 @@ function appliquerReglage(cle, valeur) {
 }
 
 function afficherApercu() {
-	afficherCv($("[data-feuille] article"), etat.cv, marquesRelecture(), { editable: true });
+	afficherCv($("[data-feuille] article"), etat.cv, marquesRelecture(), { editable: true, sections: true });
 	ajusterEchelle();
 }
 
@@ -1984,7 +2011,14 @@ document.addEventListener("click", async evenement => {
 	if (!bouton) return;
 	const d = bouton.dataset;
 
-	if (d.aller !== undefined) {
+	if (d.deplacer) {
+		// Flèche d'une section de l'aperçu : nouvel ordre, enregistré comme les autres réglages. Le focus reste sur la
+		// même flèche pour enchaîner au clavier, ou passe à l'autre quand la section arrive en haut ou en bas.
+		etat.cv.ordreSections = deplacerSection(etat.cv.ordreSections, d.deplacer, d);
+		apresModification();
+		const fleches = `[data-deplacer="${d.deplacer}"]:not(:disabled)`;
+		(feuille.querySelector(`${fleches}[data-${d.avant !== undefined ? "avant" : "apres"}]`) ?? feuille.querySelector(fleches))?.focus();
+	} else if (d.aller !== undefined) {
 		etat.etape = Number(d.aller);
 		fermerEditeurs();
 		afficherPanneau();
@@ -1993,7 +2027,11 @@ document.addEventListener("click", async evenement => {
 		const cle = d.ajouter.split(".").pop();
 		liste.push(cle === "realisations" ? "" : structuredClone(VIDES[cle]));
 		if (cle in etat.ouvert) etat.ouvert[cle] = liste.length - 1;
-		afficherPanneau({ focus: cle === "realisations" ? ".ligne-liste:last-of-type input" : ".editeur input, .rangee:last-of-type input, .groupe-competences:last-of-type input" });
+		// Un point clé : le curseur va dans le thème de la nouvelle ligne, pas dans le premier champ de la formation.
+		const focus = cle === "realisations" ? ".ligne-liste:last-of-type input"
+			: cle === "points" ? ".groupe-competences:last-of-type input"
+			: ".editeur input, .rangee:last-of-type input, .groupe-competences:last-of-type input";
+		afficherPanneau({ focus });
 		apresModification();
 	} else if (d.ouvrir) {
 		const [liste, index] = d.ouvrir.split(".");

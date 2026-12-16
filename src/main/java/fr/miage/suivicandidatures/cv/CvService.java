@@ -58,7 +58,7 @@ class CvService {
 		Cv source = lire(candidatId, id);
 		DemandeCv copie = new DemandeCv(titreDeCopie(source.getTitre()), source.getLangue(),
 				source.getModele(), source.getPolice(), source.getCouleur(), source.getTaille(),
-				source.getInterligne(), source.getContenu());
+				source.getInterligne(), source.getContenu(), null, source.getOrdreSections());
 		return cvs.save(new Cv(candidatId, copie, maintenant(), source.getDateAmeliorationIa()));
 	}
 
@@ -81,7 +81,7 @@ class CvService {
 		String suffixe = " — " + couper(entreprise.strip(), LONGUEUR_MAX_ENTREPRISE_TITRE);
 		DemandeCv copie = new DemandeCv(avecSuffixe(source.getTitre(), suffixe), source.getLangue(),
 				source.getModele(), source.getPolice(), source.getCouleur(), source.getTaille(),
-				source.getInterligne(), source.getContenu());
+				source.getInterligne(), source.getContenu(), null, source.getOrdreSections());
 		return cvs.save(Cv.adaptePour(candidatureId, source, copie, maintenant()));
 	}
 

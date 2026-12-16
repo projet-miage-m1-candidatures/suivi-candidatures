@@ -1,5 +1,5 @@
 /*
- * Les 6 modèles de CV (Classique, Moderne, Compact, Élégant, Épuré, Chronologique).
+ * Les 6 modèles de CV (Classique (Harvard), Moderne, Compact, Élégant, Épuré, Chronologique).
  * Utilisés par l'aperçu, les miniatures de « Mes CV » et le gabarit PDF.
  * CSS volontairement simple (pas de flexbox ni de grid) : le convertisseur HTML -> PDF ne les comprend pas.
  * Réglages donnés par l'article :
@@ -20,7 +20,7 @@
 	background: #fff;
 	--cv-ecart-section: 1.35em;      /* avant chaque section */
 	--cv-ecart-titre: .55em;         /* entre un titre de section et sa première ligne */
-	--cv-ecart-titre-filet: 1em;     /* idem pour les titres posés sur un filet (Classique, Moderne, Épuré) */
+	--cv-ecart-titre-filet: 1em;     /* idem pour les titres posés sur un filet (Moderne, Épuré) et sous l’en-tête du Classique */
 	--cv-ecart-item: .55em;          /* entre deux expériences, formations, certifications… */
 	--cv-ecart-ligne: .15em;         /* entre deux puces, avant une description */
 }
@@ -41,16 +41,42 @@
 .cv-date { float: right; margin-left: 1em; color: #5b616b; font-size: .92em; }
 .cv-sous { color: #5b616b; }
 .cv-contact { color: #5b616b; margin-top: .45em; font-size: .95em; }
+/* Une coordonnée (téléphone, code postal et ville, e-mail) ne se coupe pas : la ligne passe à la ligne entre deux coordonnées. */
+.cv-coordonnee { white-space: nowrap; }
 .cv-vide { color: #a2a9b5; }
 .cv-description { margin-top: var(--cv-ecart-ligne); }
 .cv:after { content: ""; display: block; clear: both; }
 
-/* Classique : nom en petites capitales entre deux filets, titres centrés entre deux pointillés. */
-.modele-classique .cv-tete { text-align: center; border-top: 3px solid #8a8f98; border-bottom: 3px double #8a8f98; padding: .9em 0 .8em; }
-.modele-classique .cv-nom { font-size: 2.2em; font-weight: 700; font-variant: small-caps; letter-spacing: .04em; }
-.modele-classique .cv-titre { font-size: 1.1em; margin-top: .15em; font-style: italic; }
-.modele-classique .cv-section h2 { font-size: 1.15em; font-weight: 700; text-align: center; border-bottom: 1px dotted #8a8f98; line-height: .1em; margin-top: var(--cv-ecart-titre-filet); margin-bottom: var(--cv-ecart-titre-filet); }
-.modele-classique .cv-section h2 span { background: #fff; padding: 0 .8em; }
+/* Classique (Harvard) : sans décoration ni italique, un seul filet gris sous l'en-tête, titres centrés en gras.
+   Expériences et formations sur deux lignes (ModeleCv.harvard) : intitulé et dates, puis organisme et lieu à droite.
+   Dates et lieux en gris foncé (le quoi en noir, le où et quand en gris) ; pas un gris clair, qui passe mal à l'impression. */
+/* Interlignes : trois paliers (1.10 / 1.15 / 1.24) ; chaque palier règle aussi tous les espaces, en-tête compris.
+   Normal = interligne simple des polices Times ; Aéré : l'air va surtout entre les sections, pas entre les lignes.
+   Même en Serré, deux blocs (expériences, diplômes) gardent un vrai écart : sinon ils s'enchaînent.
+   L'espace avant un titre reste environ trois fois celui d'en dessous : le titre reste accroché à sa section. */
+.modele-classique { line-height: 1.15; --cv-ecart-section: .7em; --cv-ecart-titre: .3em; --cv-ecart-tete: .8em; }
+/* Marges : 30 px en haut et en bas, 36 px sur les côtés (≈ 8 et 9,5 mm). À valeurs égales, le haut paraît plus grand :
+   le nom ajoute son propre blanc au-dessus de ses capitales (≈ 7 px). Sous 7 à 8 mm, une imprimante peut couper le texte.
+   Dans le PDF, le haut et le bas sont les marges de chaque page : une page nommée, propre au Classique. */
+.modele-classique { padding: 30px 36px; page: classique; }
+@page classique { margin: 30px 0; }
+.modele-classique.interligne-serre { line-height: 1.1; --cv-ecart-section: .4em; --cv-ecart-titre: .12em; --cv-ecart-titre-filet: .45em; --cv-ecart-item: .4em; --cv-ecart-ligne: 0; --cv-ecart-tete: .45em; }
+.modele-classique.interligne-aere { line-height: 1.24; --cv-ecart-section: 1.15em; --cv-ecart-titre: .45em; --cv-ecart-titre-filet: 1.3em; --cv-ecart-item: .8em; --cv-ecart-ligne: .25em; --cv-ecart-tete: 1em; }
+.modele-classique .cv-tete { text-align: center; padding-bottom: var(--cv-ecart-tete); border-bottom: 1px solid #8a8f98; }
+.modele-classique .cv-nom { font-size: 2.1em; font-weight: 700; line-height: 1.15; }
+.modele-classique .cv-titre { font-size: 1.12em; margin-top: .1em; }
+.modele-classique .cv-contact { color: inherit; font-size: 1em; margin-top: .35em; }
+.modele-classique .cv-contact + .cv-contact { margin-top: 0; }
+.modele-classique .cv-tete + .cv-section { margin-top: var(--cv-ecart-titre-filet); }
+.modele-classique .cv-section h2 { font-size: 1.3em; font-weight: 700; text-align: center; }
+.modele-classique .cv-date, .modele-classique .cv-lieu { color: #5b616b; font-size: 1em; }
+/* Lignes datées en tableau : un intitulé trop long passe à la ligne à gauche, jamais sous la date (ou le lieu), toujours à 1em.
+   La date suit le texte dans le HTML, donc dans le texte qu'extrait un ATS (sections.html) ; le texte forme une cellule anonyme.
+   width: 1% et nowrap : la colonne de droite prend juste la largeur de la date. */
+.modele-classique .cv-item > p:first-child, .modele-classique .cv-ligne2 { display: table; width: 100%; }
+.modele-classique .cv-date, .modele-classique .cv-lieu { display: table-cell; float: none; width: 1%; margin: 0; padding-left: 1em; white-space: nowrap; text-align: right; vertical-align: top; }
+/* Certifications : des lignes simples, serrées comme celles des compétences. */
+.modele-classique .cv-item-ligne { margin-bottom: 0; }
 
 /* Moderne : nom en gras dans la couleur du thème, titres suivis d'un filet vers la droite. */
 .modele-moderne .cv-nom { font-size: 2.45em; font-weight: 700; letter-spacing: -.01em; line-height: 1.1; }
@@ -114,8 +140,8 @@
 @media print {
 	body { margin: 0; }
 	.cv { padding-top: 0; padding-bottom: 0; }
-	/* Réserve la place d'un titre et des premières lignes en bas de page. */
-	.cv-section { -fs-page-break-min-height: 64px; }
+	/* Le PDF coupe les pages comme l'aperçu (pages-cv.js), et seulement ainsi : un bloc qui dépasse passe à la page
+	   suivante, et un titre suit toujours son premier bloc. Pas d'autre règle ici : le PDF doit être l'aperçu. */
 	.cv-item, .cv-corps > p { page-break-inside: avoid; }
 	.cv-section h2 { page-break-after: avoid; }
 	/* En impression, le titre reste dans le flux pour suivre le premier élément. */

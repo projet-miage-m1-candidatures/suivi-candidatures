@@ -2,7 +2,7 @@ package fr.miage.suivicandidatures.cv;
 
 enum ModeleCv {
 
-	CLASSIQUE(PoliceCv.SOURCE_SERIF_4, CouleurCv.NOIR),
+	CLASSIQUE(PoliceCv.TINOS, CouleurCv.NOIR),
 	MODERNE(PoliceCv.INTER, CouleurCv.BLEU),
 	COMPACT(PoliceCv.IBM_PLEX_SANS, CouleurCv.NOIR),
 	ELEGANT(PoliceCv.EB_GARAMOND, CouleurCv.MARINE),
@@ -27,5 +27,23 @@ enum ModeleCv {
 
 	boolean deuxColonnes() {
 		return this == ELEGANT;
+	}
+
+	/**
+	 * Harvard (le Classique) : séparateur « • », langues et centres d'intérêt regroupés, liens sur leur propre ligne ;
+	 * expériences et formations sur deux lignes (intitulé et dates, puis organisme et lieu), dates après le texte.
+	 */
+	boolean harvard() {
+		return this == CLASSIQUE;
+	}
+
+	/** Langues et centres d'intérêt dans une même section finale, avec des libellés en gras (comme Harvard). */
+	boolean languesAvecInterets() {
+		return harvard();
+	}
+
+	/** Entre deux éléments d'une même ligne (contacts, langues, entreprise…). */
+	String separateur() {
+		return harvard() ? " • " : " · ";
 	}
 }

@@ -95,7 +95,7 @@ final class EvaluationExigences {
 		projets(termes, preuves);
 		relever(cv.path("profil"), "Profil", termes, PARTIELLE, preuves);
 		relever(cv.path("identite").path("titre"), "Titre du CV", termes, PARTIELLE, preuves);
-		rubrique("formations", "Formation", List.of("diplome", "etablissement", "mention", "description"),
+		rubrique("formations", "Formation", List.of("diplome", "etablissement", "mention", "description", "points"),
 				termes, PARTIELLE, preuves);
 		rubrique("certifications", "Certifications", List.of("nom", "organisme"), termes, PARTIELLE, preuves);
 		// Le thème d'un groupe (« Outils et méthodes ») range les compétences, il n'en prouve aucune.
@@ -278,7 +278,7 @@ final class EvaluationExigences {
 
 	private static void relever(JsonNode noeud, String section, List<RechercheTerme> termes,
 			Statut statut, List<Preuve> preuves) {
-		if (noeud.isArray()) {
+		if (noeud.isArray() || noeud.isObject()) { // un objet : un point clé de formation, son thème et son contenu
 			noeud.forEach(v -> relever(v, section, termes, statut, preuves));
 		} else if (noeud.isString()) {
 			for (String passage : RechercheTerme.passages(noeud.stringValue())) {

@@ -1,9 +1,13 @@
 // Affichage d'un CV avec son modèle, sa couleur, sa police et sa taille ; dates et complétude.
 // Partagé par « Mes CV » (miniatures) et « Créer un CV » (aperçu).
 
-// Chaque modèle a sa police et sa couleur par défaut ; « colonnes » : en-tête puis deux colonnes.
+// Chaque modèle a sa police et sa couleur par défaut ; « colonnes » : en-tête puis deux colonnes ;
+// « languesAvecInterets » : langues et centres d’intérêt dans une même section finale ;
+// « harvard » : expériences et formations sur deux lignes (intitulé et dates, puis organisme et lieu), dates après le texte,
+// liens sur leur propre ligne.
+// Mêmes réglages côté PDF : ModeleCv.
 export const MODELES = {
-	CLASSIQUE: { nom: "Classique", police: "SOURCE_SERIF_4", couleur: "NOIR" },
+	CLASSIQUE: { nom: "Classique (Harvard)", police: "TINOS", couleur: "NOIR", separateur: " • ", languesAvecInterets: true, harvard: true },
 	MODERNE: { nom: "Moderne", police: "INTER", couleur: "BLEU" },
 	COMPACT: { nom: "Compact", police: "IBM_PLEX_SANS", couleur: "NOIR" },
 	ELEGANT: { nom: "Élégant", police: "EB_GARAMOND", couleur: "MARINE", colonnes: true },
@@ -11,7 +15,8 @@ export const MODELES = {
 	CHRONOLOGIQUE: { nom: "Chronologique", police: "GELASIO", couleur: "BLEU" },
 };
 
-// Polices libres (licence OFL), intégrées au PDF. Carlito a les mêmes largeurs que Calibri, Gelasio que Georgia.
+// Polices libres (licence OFL), intégrées au PDF. Carlito a les mêmes largeurs que Calibri, Gelasio que Georgia,
+// Tinos que Times New Roman.
 export const POLICES = {
 	CARLITO: { nom: "Carlito (Calibri)", css: "'Carlito', Calibri, Arial, sans-serif" },
 	INTER: { nom: "Inter", css: "'Inter', Arial, sans-serif" },
@@ -23,6 +28,7 @@ export const POLICES = {
 	GELASIO: { nom: "Gelasio (Georgia)", css: "'Gelasio', Georgia, serif" },
 	LORA: { nom: "Lora", css: "'Lora', Georgia, serif" },
 	SOURCE_SERIF_4: { nom: "Source Serif 4", css: "'Source Serif 4', Georgia, serif" },
+	TINOS: { nom: "Tinos (Times New Roman)", css: "'Tinos', 'Times New Roman', serif" },
 };
 
 // Thèmes de couleur : une couleur pour le nom et les titres, une pour le texte. Tons sobres uniquement.
@@ -54,7 +60,8 @@ const TEXTES = {
 	FR: {
 		profil: "Profil", experiences: "Expériences", formations: "Formation", projets: "Projets",
 		competences: "Compétences", savoirEtre: "Savoir-être", langues: "Langues", certifications: "Certifications",
-		centresInteret: "Centres d'intérêt", nom: "Votre nom", aujourdhui: "aujourd'hui", permis: "Permis",
+		centresInteret: "Centres d’intérêt", nom: "Votre nom", aujourdhui: "aujourd’hui", permis: "Permis",
+		languesEtInterets: "Langues et centres d’intérêt", libelleLangues: "Langues :", libelleInterets: "Centres d’intérêt :",
 		immediat: "Disponible immédiatement", aPartirDu: "Disponible à partir du", mention: "Mention", mobilite: "Mobilité :",
 		mois: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."],
 		moisLongs: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
@@ -63,6 +70,7 @@ const TEXTES = {
 		profil: "Profile", experiences: "Experience", formations: "Education", projets: "Projects",
 		competences: "Skills", savoirEtre: "Soft skills", langues: "Languages", certifications: "Certifications",
 		centresInteret: "Interests", nom: "Your name", aujourdhui: "Present", permis: "Driving licence",
+		languesEtInterets: "Languages and interests", libelleLangues: "Languages:", libelleInterets: "Interests:",
 		immediat: "Available immediately", aPartirDu: "Available from", mention: "Honours", mobilite: "Mobility:",
 		mois: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
 		moisLongs: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
@@ -79,7 +87,7 @@ const rempli = valeur => typeof valeur === "string" ? valeur.trim() !== "" : Boo
 export function normaliserContenu(contenu = {}) {
 	const ancien = contenu.identite ?? {};
 	const identite = {
-		prenom: "", nom: "", titre: "", ville: "", email: "", telephone: "", mobilite: "", permis: [], liens: [],
+		prenom: "", nom: "", titre: "", ville: "", codePostal: "", email: "", telephone: "", mobilite: "", permis: [], liens: [],
 		...ancien,
 	};
 	if (!Array.isArray(identite.permis)) identite.permis = [];
@@ -96,11 +104,13 @@ export function normaliserContenu(contenu = {}) {
 		savoirEtre: liste("savoirEtre"),
 		centresInteret: liste("centresInteret"),
 		experiences: liste("experiences").map(e => ({ poste: "", entreprise: "", lieu: "", debut: "", fin: "", enCours: false, description: "", ...e, realisations: Array.isArray(e.realisations) ? e.realisations : [] })),
-		formations: liste("formations").map(({ ecole, ...f }) => ({ diplome: "", etablissement: ecole ?? "", mention: "", debut: "", fin: "", enCours: false, description: "", ...f })),
+		formations: liste("formations").map(({ ecole, ...f }) => ({ diplome: "", etablissement: ecole ?? "", lieu: "", mention: "", debut: "", fin: "", enCours: false, description: "", ...f, points: Array.isArray(f.points) ? f.points.map(p => ({ theme: "", texte: "", ...p })) : [] })),
 		projets: liste("projets").map(p => ({ titre: "", lien: "", debut: "", fin: "", enCours: false, description: "", ...p })),
 		langues: liste("langues").map(l => ({ langue: "", niveau: "", ...l })),
 		certifications: liste("certifications").map(c => ({ nom: "", organisme: "", date: "", lien: "", ...c })),
 		disponibilite: { immediate: false, date: "", ...(contenu.disponibilite ?? {}) },
+		// Titres choisis sur la feuille (« experiences » : « Expérience professionnelle ») ; absent : titre de la langue du CV.
+		titres: contenu.titres && typeof contenu.titres === "object" && !Array.isArray(contenu.titres) ? { ...contenu.titres } : {},
 	};
 }
 
@@ -122,13 +132,15 @@ export function formaterJour(valeur, langue = "FR") {
 	return langue === "EN" ? `${mois} ${jour}, ${m[1]}` : `${jour === 1 ? "1er" : jour} ${mois} ${m[1]}`;
 }
 
-// « ouverte » : une période avec seulement un début se termine « aujourd'hui » (expériences).
+// « ouverte » : une période avec seulement un début se termine « aujourd’hui » (expériences).
 export function periode({ debut, fin, enCours }, langue = "FR", ouverte = false) {
 	const t = TEXTES[langue] ?? TEXTES.FR;
 	const d = formaterDate(debut, langue);
 	const f = formaterDate(fin, langue);
 	if (enCours) return d ? `${d} – ${t.aujourdhui}` : "";
 	if (d && ouverte && !f) return `${d} – ${t.aujourdhui}`;
+	// « avr. 2026 – avr. 2026 » : un seul mois, une seule date (comme DatesCv.periode).
+	if (d && d === f) return d;
 	return [d, f].filter(Boolean).join(" – ");
 }
 
@@ -160,24 +172,39 @@ export function adresseWeb(valeur) {
 	}
 }
 
+// Lien sans libellé : « https://www.linkedin.com/in/x/ » → « linkedin.com/in/x », lisible imprimé et par un ATS
+// (comme CvHtml.adresseCourte). Le lien garde l'adresse complète.
+const adresseCourte = url => url.replace(/^https?:\/\/(?:www\.)?|\/$/gi, "");
+
+// « 0782967747 » → « 07 82 96 77 47 », « +33782967747 » → « +33 7 82 96 77 47 » (comme CvHtml.telephone).
+// Un autre numéro reste tel quel.
+export function telephone(numero) {
+	const texte = String(numero ?? "").trim();
+	const m = texte.replace(/[\s.-]/g, "").match(/^(0|\+33)([1-9])(\d{2})(\d{2})(\d{2})(\d{2})$/);
+	if (!m) return texte;
+	return [m[1] === "0" ? `0${m[2]}` : `+33 ${m[2]}`, m[3], m[4], m[5], m[6]].join(" ");
+}
+
 export function nomComplet(identite) {
 	return [identite.prenom, identite.nom].map(v => (v ?? "").trim()).filter(Boolean).join(" ");
 }
 
-function rendreContenu(cv, marques, editable = false) {
+function rendreContenu(cv, marques, editable = false, sections = false) {
 	const c = normaliserContenu(cv.contenu);
 	const id = c.identite;
 	const langue = cv.langue === "EN" ? "EN" : "FR";
 	const t = TEXTES[langue];
-	const section = (titre, corps) => corps ? `<section class="cv-section"><h2><span>${titre}</span></h2><div class="cv-corps">${corps}</div></section>` : "";
+	const modele = MODELES[reglages(cv).modele];
+	const sep = modele.separateur ?? " · ";
 	// Modifiable (atelier) : chaque texte devient un champ repéré par son chemin dans le contenu.
 	// Une marque est une classe (toute la ligne) ou { html } : le texte avec ses mots surlignés, déjà échappé.
-	const champ = (chemin, valeur) => {
+	// « vide » : texte affiché en grisé quand le champ est vidé (feuille-modifiable.css).
+	const champ = (chemin, valeur, vide) => {
 		const marque = marques?.get(chemin);
 		const classe = typeof marque === "string" ? marque : null;
 		const texte = marque?.html ?? echapper(valeur);
 		if (editable) {
-			return `<span class="cv-champ${classe ? ` ${echapper(classe)}` : ""}" data-chemin="${chemin}" contenteditable="plaintext-only" spellcheck="true">${texte}</span>`;
+			return `<span class="cv-champ${classe ? ` ${echapper(classe)}` : ""}" data-chemin="${chemin}"${vide ? ` data-vide="${echapper(vide)}"` : ""} contenteditable="plaintext-only" spellcheck="true">${texte}</span>`;
 		}
 		return classe ? `<mark class="${echapper(classe)}">${texte}</mark>` : texte;
 	};
@@ -188,34 +215,61 @@ function rendreContenu(cv, marques, editable = false) {
 		return lignes.length ? `<ul>${lignes.map(l => `<li>${l}</li>`).join("")}</ul>` : "";
 	};
 	const date = texte => texte ? `<span class="cv-date">${echapper(texte)}</span>` : "";
+	// Harvard : la date (ou le lieu) vient après le texte, dans une ligne en tableau (cv-modeles.css) : un ATS la lit juste
+	// après son intitulé. Les autres modèles la font flotter à droite : elle doit alors précéder le texte. Comme sections.html.
+	const placerADroite = (texte, droite) => modele.harvard ? texte + droite : droite + texte;
 	const lien = (texte, url) => url && !editable ? `<a href="${echapper(url)}" target="_blank" rel="noopener">${texte}</a>` : texte;
 	const description = (chemin, texte) => rempli(texte) ? `<p class="cv-description">${champ(`${chemin}.description`, texte)}</p>` : "";
 
-	const contact = [
-		...[id.ville, id.email, id.telephone].filter(rempli).map(echapper),
-		...id.liens.flatMap(l => {
-			const url = adresseWeb(l.url);
-			return url ? [lien(echapper(l.libelle?.trim() || l.url.trim()), url)] : [];
-		}),
-	].join(" · ");
+	const texte = valeur => rempli(valeur) ? [echapper(valeur)] : [];
+	// Code postal puis ville, comme sur une adresse (ContenuCv.Identite.localite) : « 92800 Puteaux ».
+	const localite = [id.codePostal, id.ville].map(v => String(v ?? "").trim()).filter(Boolean).join(" ");
+	const [ville, email, tel] = [localite, id.email, telephone(id.telephone)].map(texte);
+	const liens = id.liens.flatMap(l => {
+		const url = adresseWeb(l.url);
+		return url ? [lien(echapper(l.libelle?.trim() || adresseCourte(url)), url)] : [];
+	});
+	// Comme CvHtml.contact : une seule ligne ; Classique (Harvard) : les liens sur leur propre ligne.
+	const contact = (modele.harvard ? [[...ville, ...email, ...tel], liens] : [[...ville, ...email, ...tel, ...liens]])
+		.filter(ligne => ligne.length)
+		.map(ligne => `<p class="cv-contact">${ligne.map(item => `<span class="cv-coordonnee">${item}</span>`).join(`<span>${sep}</span>`)}</p>`).join("");
 	const complements = [
 		id.permis.length ? `${t.permis} ${id.permis.map(echapper).join(", ")}` : "",
 		c.disponibilite.immediate ? t.immediat : rempli(c.disponibilite.date) ? `${t.aPartirDu} ${echapper(formaterJour(c.disponibilite.date, langue))}` : "",
 		rempli(id.mobilite) ? `${t.mobilite} ${echapper(id.mobilite.trim())}` : "",
-	].filter(Boolean).join(" · ");
+	].filter(Boolean).join(sep);
 
 	// Les chemins conservent l'indice du formulaire même si l'aperçu masque ou réordonne des entrées.
 	const experiences = trierChronologiquement(bilanEntrees(c, "experiences").visibles).map(e => {
 		const chemin = `experiences.${c.experiences.indexOf(e)}`;
-		return `<div class="cv-item"><p>${date(periode(e, langue, true))}<strong>${champ(`${chemin}.poste`, e.poste)}</strong>${rempli(e.entreprise) ? " · " + champ(`${chemin}.entreprise`, e.entreprise) : ""}${rempli(e.lieu) ? `<span class="cv-sous"> · ${champ(`${chemin}.lieu`, e.lieu)}</span>` : ""}</p>${description(chemin, e.description)}${puces(e.realisations, `${chemin}.realisations`)}</div>`;
+		const dates = date(periode(e, langue, true));
+		const poste = `<strong>${champ(`${chemin}.poste`, e.poste)}</strong>`;
+		const entreprise = rempli(e.entreprise) ? champ(`${chemin}.entreprise`, e.entreprise) : "";
+		const lieu = rempli(e.lieu) ? champ(`${chemin}.lieu`, e.lieu) : "";
+		const tete = modele.harvard
+			? `<p>${poste}${dates}</p>${entreprise || lieu ? `<p class="cv-ligne2">${entreprise}${lieu ? `<span class="cv-lieu">${lieu}</span>` : ""}</p>` : ""}`
+			: `<p>${dates}${poste}${entreprise ? sep + entreprise : ""}${lieu ? `<span class="cv-sous">${sep}${lieu}</span>` : ""}</p>`;
+		return `<div class="cv-item">${tete}${description(chemin, e.description)}${puces(e.realisations, `${chemin}.realisations`)}</div>`;
 	}).join("");
 	const formations = trierChronologiquement(bilanEntrees(c, "formations").visibles).map(f => {
 		const chemin = `formations.${c.formations.indexOf(f)}`;
-		return `<div class="cv-item"><p>${date(periode(f, langue))}<strong>${champ(`${chemin}.diplome`, f.diplome)}</strong>${rempli(f.etablissement) ? " · " + champ(`${chemin}.etablissement`, f.etablissement) : ""}</p>${rempli(f.mention) ? `<p class="cv-sous">${t.mention} ${champ(`${chemin}.mention`, f.mention)}</p>` : ""}${description(chemin, f.description)}</div>`;
+		const dates = date(periode(f, langue));
+		const diplome = `<strong>${champ(`${chemin}.diplome`, f.diplome)}</strong>`;
+		const etablissement = rempli(f.etablissement) ? champ(`${chemin}.etablissement`, f.etablissement) : "";
+		const lieu = rempli(f.lieu) ? champ(`${chemin}.lieu`, f.lieu) : "";
+		const mention = rempli(f.mention) ? `${t.mention} ${champ(`${chemin}.mention`, f.mention)}` : "";
+		const tete = modele.harvard
+			? `<p>${diplome}${mention ? sep + mention : ""}${dates}</p>${etablissement || lieu ? `<p class="cv-ligne2">${etablissement}${lieu ? `<span class="cv-lieu">${lieu}</span>` : ""}</p>` : ""}`
+			: `<p>${dates}${diplome}${etablissement ? sep + etablissement : ""}${lieu ? `<span class="cv-sous">${sep}${lieu}</span>` : ""}</p>${mention ? `<p class="cv-sous">${mention}</p>` : ""}`;
+		// Points clés : une ligne chacun, sans puce, écrits comme un groupe de compétences (sections.html).
+		const points = f.points.map((p, j) => rempli(p.texte)
+			? `<p>${rempli(p.theme) ? `<strong>${champ(`${chemin}.points.${j}.theme`, p.theme.trim())} :</strong> ` : ""}${champ(`${chemin}.points.${j}.texte`, p.texte.trim())}</p>`
+			: "").join("");
+		return `<div class="cv-item">${tete}${description(chemin, f.description)}${points}</div>`;
 	}).join("");
 	const projets = bilanEntrees(c, "projets").visibles.map(p => {
 		const chemin = `projets.${c.projets.indexOf(p)}`;
-		return `<div class="cv-item"><p>${date(periode(p, langue))}<strong>${lien(champ(`${chemin}.titre`, p.titre), adresseWeb(p.lien))}</strong></p>${description(chemin, p.description)}</div>`;
+		return `<div class="cv-item"><p>${placerADroite(`<strong>${lien(champ(`${chemin}.titre`, p.titre), adresseWeb(p.lien))}</strong>`, date(periode(p, langue)))}</p>${description(chemin, p.description)}</div>`;
 	}).join("");
 	const savoirEtre = textesRenseignes(c.savoirEtre, "savoirEtre");
 	const competences = bilanEntrees(c, "competences").visibles.map(g => {
@@ -223,38 +277,80 @@ function rendreContenu(cv, marques, editable = false) {
 		return `<p>${rempli(g.groupe) ? `<strong>${champ(`${chemin}.groupe`, g.groupe)} :</strong> ` : ""}${champ(`${chemin}.elements`, g.elements.join(", "))}</p>`;
 	}).join("") + (savoirEtre.length ? `<p><strong>${t.savoirEtre} :</strong> ${savoirEtre.join(", ")}</p>` : "");
 	const langues = bilanEntrees(c, "langues").visibles.map(l =>
-		champ(`langues.${c.langues.indexOf(l)}.langue`, l.langue) + (rempli(l.niveau) ? ` (${echapper(l.niveau)})` : "")).join(" · ");
+		champ(`langues.${c.langues.indexOf(l)}.langue`, l.langue) + (rempli(l.niveau) ? ` (${echapper(l.niveau)})` : "")).join(sep);
 	const certifications = bilanEntrees(c, "certifications").visibles.map(x => {
 		const chemin = `certifications.${c.certifications.indexOf(x)}`;
-		return `<div class="cv-item"><p>${date(formaterDate(x.date, langue))}<strong>${lien(champ(`${chemin}.nom`, x.nom), adresseWeb(x.lien))}</strong>${rempli(x.organisme) ? " · " + champ(`${chemin}.organisme`, x.organisme) : ""}</p></div>`;
+		const intitule = `<strong>${lien(champ(`${chemin}.nom`, x.nom), adresseWeb(x.lien))}</strong>${rempli(x.organisme) ? sep + champ(`${chemin}.organisme`, x.organisme) : ""}`;
+		return `<div class="cv-item cv-item-ligne"><p>${placerADroite(intitule, date(formaterDate(x.date, langue)))}</p></div>`;
 	}).join("");
-	const interets = textesRenseignes(c.centresInteret, "centresInteret").join(" · ");
+	const interets = textesRenseignes(c.centresInteret, "centresInteret").join(sep);
+	// Classique (Harvard) : une seule section finale quand les deux sont remplies (comme ModeleCv.languesAvecInterets).
+	const grouper = modele.languesAvecInterets && langues && interets;
 
 	const nom = nomComplet(id) ? echapper(nomComplet(id)) : `<span class="cv-vide">${t.nom}</span>`;
-	return `<header class="cv-tete"><h1 class="cv-nom">${nom}</h1>${rempli(id.titre) ? `<p class="cv-titre">${champ("identite.titre", id.titre)}</p>` : ""}${contact ? `<p class="cv-contact">${contact}</p>` : ""}${complements ? `<p class="cv-contact">${complements}</p>` : ""}</header>`
+	const titre = rempli(id.titre) ? `<p class="cv-titre">${champ("identite.titre", id.titre)}</p>` : "";
+	const disponibilite = complements ? `<p class="cv-contact">${complements}</p>` : "";
+	// Titre d'une section : celui choisi pour ce CV, sinon celui de sa langue. Dans l'aperçu de Mon CV (« sections »),
+	// il se modifie sur la feuille ; vidé, il montre en grisé le titre par défaut, qu'il reprendra.
+	const section = (cle, corpsSection) => {
+		const libelle = rempli(c.titres[cle]) ? c.titres[cle].trim() : t[cle];
+		return [libelle, editable && sections ? champ(`titres.${cle}`, libelle, t[cle]) : `<span>${echapper(libelle)}</span>`, corpsSection];
+	};
+	return `<header class="cv-tete"><h1 class="cv-nom">${nom}</h1>${titre}${contact}${disponibilite}</header>`
 		+ corps(cv, {
-			profil: section(t.profil, rempli(c.profil) ? `<p>${champ("profil", c.profil)}</p>` : ""),
-			competences: section(t.competences, competences),
-			experiences: section(t.experiences, experiences),
-			projets: section(t.projets, projets),
-			formations: section(t.formations, formations),
-			certifications: section(t.certifications, certifications),
-			langues: section(t.langues, langues ? `<p>${langues}</p>` : ""),
-			centresInteret: section(t.centresInteret, interets ? `<p>${interets}</p>` : ""),
-		});
+			profil: section("profil", rempli(c.profil) ? `<p>${champ("profil", c.profil)}</p>` : ""),
+			competences: section("competences", competences),
+			experiences: section("experiences", experiences),
+			projets: section("projets", projets),
+			formations: section("formations", formations),
+			certifications: section("certifications", certifications),
+			langues: grouper
+				? section("languesEtInterets", `<p><strong>${t.libelleLangues}</strong> ${langues}</p><p><strong>${t.libelleInterets}</strong> ${interets}</p>`)
+				: section("langues", langues ? `<p>${langues}</p>` : ""),
+			centresInteret: section("centresInteret", grouper || !interets ? "" : `<p>${interets}</p>`),
+		}, sections);
+
 }
 
-// Une colonne : ordre des étapes du formulaire (ETAPES).
-// Deux colonnes : l'encadré (sections courtes) puis le parcours, pour garder un ordre de lecture logique.
-const COTE = ["profil", "competences", "langues", "certifications", "centresInteret"];
+// Ordre des sections après le profil, toujours en tête : un réglage du CV (« ordreSections »), comme OrdreSections.java.
+// Par défaut, l'ordre des étapes du formulaire (ETAPES).
+export const ORDRE_SECTIONS = ["competences", "experiences", "projets", "formations", "certifications", "langues", "centresInteret"];
+// Deux colonnes (Élégant) : le parcours à droite, les autres sections dans l'encadré, chacune dans l'ordre du CV.
 const PRINCIPAL = ["experiences", "projets", "formations"];
 
-function corps(cv, s) {
+/** Ordre enregistré complété : sections inconnues ou en double retirées, sections manquantes ajoutées à la fin. */
+export function normaliserOrdre(ordre) {
+	return [...new Set([...(Array.isArray(ordre) ? ordre : []).filter(cle => ORDRE_SECTIONS.includes(cle)), ...ORDRE_SECTIONS])];
+}
+
+/** Place « cle » juste avant la section « avant », ou juste après la section « apres » ; renvoie le nouvel ordre. */
+export function deplacerSection(ordre, cle, { avant, apres }) {
+	const reste = normaliserOrdre(ordre).filter(c => c !== cle);
+	reste.splice(avant ? reste.indexOf(avant) : reste.indexOf(apres) + 1, 0, cle);
+	return reste;
+}
+
+// Une section vide n'est pas affichée. « reglables » (aperçu de Mon CV) : flèches pour la monter ou la descendre
+// d'un cran, parmi les sections affichées de sa colonne ; le profil, toujours en tête, n'en a pas.
+function corps(cv, sections, reglables) {
+	const ordre = reglages(cv).ordreSections;
+	const rendre = cles => {
+		const visibles = cles.filter(cle => sections[cle][2]);
+		return visibles.map((cle, i) => {
+			const [titre, enTete, contenu] = sections[cle];
+			const nom = echapper(titre);
+			const avant = visibles[i - 1] === "profil" ? undefined : visibles[i - 1];
+			const fleches = reglables && cle !== "profil" ? `<span class="cv-deplacer" contenteditable="false">`
+				+ `<button type="button" data-deplacer="${cle}" data-avant="${avant ?? ""}" aria-label="Monter la section ${nom}" title="Monter la section"${avant ? "" : " disabled"}>↑</button>`
+				+ `<button type="button" data-deplacer="${cle}" data-apres="${visibles[i + 1] ?? ""}" aria-label="Descendre la section ${nom}" title="Descendre la section"${visibles[i + 1] ? "" : " disabled"}>↓</button></span>` : "";
+			return `<section class="cv-section" data-section="${cle}">${fleches}<h2>${enTete}</h2><div class="cv-corps">${contenu}</div></section>`;
+		}).join("");
+	};
 	if (!MODELES[cv.modele]?.colonnes) {
-		return ["profil", "competences", "experiences", "projets", "formations", "certifications", "langues", "centresInteret"].map(cle => s[cle]).join("");
+		return rendre(["profil", ...ordre]);
 	}
-	return `<div class="cv-colonnes"><div class="cv-cote">${COTE.map(cle => s[cle]).join("")}</div>`
-		+ `<div class="cv-principal">${PRINCIPAL.map(cle => s[cle]).join("")}</div></div>`;
+	return `<div class="cv-colonnes"><div class="cv-cote">${rendre(["profil", ...ordre.filter(cle => !PRINCIPAL.includes(cle))])}</div>`
+		+ `<div class="cv-principal">${rendre(ordre.filter(cle => PRINCIPAL.includes(cle)))}</div></div>`;
 }
 
 // Réglages d'affichage complétés (anciens CV sans couleur, taille ou interligne : valeurs par défaut).
@@ -266,11 +362,13 @@ export function reglages(cv) {
 		couleur: COULEURS[cv.couleur] ? cv.couleur : MODELES[modele].couleur,
 		taille: TAILLES[cv.taille] ? cv.taille : "NORMALE",
 		interligne: INTERLIGNES[cv.interligne] ? cv.interligne : "NORMAL",
+		ordreSections: normaliserOrdre(cv.ordreSections),
 	};
 }
 
 // Remplit un élément <article> avec le CV, dans son modèle, sa couleur, sa police, sa taille et son interligne.
-export function afficherCv(article, cv, marques, { editable = false } = {}) {
+// « sections » (aperçu de Mon CV, avec editable) : flèches pour déplacer les sections et titres modifiables.
+export function afficherCv(article, cv, marques, { editable = false, sections = false } = {}) {
 	const r = reglages(cv);
 	const taille = r.taille === "NORMALE" ? "" : ` taille-${r.taille.toLowerCase()}`;
 	const interligne = r.interligne === "NORMAL" ? "" : ` interligne-${r.interligne.toLowerCase()}`;
@@ -279,7 +377,7 @@ export function afficherCv(article, cv, marques, { editable = false } = {}) {
 	article.style.setProperty("--cv-titres", COULEURS[r.couleur].titres);
 	article.style.setProperty("--cv-texte", COULEURS[r.couleur].texte);
 	article.lang = cv.langue === "EN" ? "en" : "fr";
-	article.innerHTML = rendreContenu({ ...cv, modele: r.modele }, marques, editable);
+	article.innerHTML = rendreContenu({ ...cv, modele: r.modele }, marques, editable, sections);
 }
 
 // Étapes du formulaire, dans l'ordre des sections du CV (indices utilisés par evaluerCv et sectionRemplie).

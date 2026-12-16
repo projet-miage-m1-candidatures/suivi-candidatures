@@ -35,6 +35,7 @@ public class MoteurPdf {
 					.useExternalResourceAccessControl((url, type) -> false,
 							ExternalResourceControlPriority.RUN_BEFORE_RESOLVING_URI)
 					.useUriResolver((base, url) -> null)
+					.useUnicodeLineBreaker(new CoupuresDeLigne())
 					.toStream(sortie);
 			ajouterPolice(moteur, document, police, "Regular", 400, FontStyle.NORMAL);
 			ajouterPolice(moteur, document, police, "Bold", 700, FontStyle.NORMAL);

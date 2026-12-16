@@ -11,7 +11,8 @@ public enum PoliceCv {
 	OPEN_SANS("Open Sans", "open-sans", "OpenSans", "Arial, sans-serif", "Italic"),
 	ROBOTO("Roboto", "roboto", "Roboto", "Arial, sans-serif", "Italic"),
 	EB_GARAMOND("EB Garamond", "eb-garamond", "EBGaramond", "Garamond, Georgia, serif", "Italic"),
-	GELASIO("Gelasio", "gelasio", "Gelasio", "Georgia, serif", "Italic");
+	GELASIO("Gelasio", "gelasio", "Gelasio", "Georgia, serif", "Italic"),
+	TINOS("Tinos", "tinos", "Tinos", "'Times New Roman', serif", "Italic");
 
 	private final String famille;
 	private final String dossier;

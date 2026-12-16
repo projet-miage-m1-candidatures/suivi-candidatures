@@ -101,7 +101,7 @@ final class DatesCv {
 	static String periode(String debut, String fin, boolean enCours, boolean ouverte, boolean anglais) {
 		String d = formaterDate(debut, anglais);
 		String f = formaterDate(fin, anglais);
-		String aujourdhui = anglais ? " – Present" : " – aujourd'hui";
+		String aujourdhui = anglais ? " – Present" : " – aujourd’hui";
 		if (enCours) {
 			return d.isEmpty() ? "" : d + aujourdhui;
 		}
@@ -111,7 +111,8 @@ final class DatesCv {
 		if (ouverte && f.isEmpty()) {
 			return d + aujourdhui;
 		}
-		return f.isEmpty() ? d : d + " – " + f;
+		// « avr. 2026 – avr. 2026 » : un seul mois, une seule date.
+		return f.isEmpty() || f.equals(d) ? d : d + " – " + f;
 	}
 
 	private static LocalDate lireJour(String texte) {

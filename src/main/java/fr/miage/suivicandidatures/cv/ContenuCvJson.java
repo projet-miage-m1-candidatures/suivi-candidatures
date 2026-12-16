@@ -60,7 +60,7 @@ public class ContenuCvJson implements AttributeConverter<ContenuCv, String> {
 				objet.put("etablissement", objet.path("ecole").asString(""));
 			}
 			objet.remove("ecole");
-			completerTextes(objet, "diplome", "mention", "description");
+			completerTextes(objet, "diplome", "lieu", "mention", "description");
 			completerPeriode(objet);
 		}
 		for (JsonNode groupe : tableau(contenu, "competences")) {

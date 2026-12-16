@@ -218,6 +218,18 @@ class ImportCvServiceTests {
 	}
 
 	@Test
+	void litLesPointsClesDUneFormation() {
+		var resultat = ReponseImportCv.lire(json, """
+				{"langue":"FR","contenu":{"formations":[{"diplome":"Master MIAGE","points":[
+				  {"theme":" Spécialisation ","texte":"Ingénierie des données"}, {"texte":"Cours suivis en anglais"}, "texte seul"
+				]}]}}
+				""");
+		assertThat(resultat.contenu().formations().getFirst().points()).containsExactly(
+				new ContenuCv.PointFormation("Spécialisation", "Ingénierie des données"),
+				new ContenuCv.PointFormation("", "Cours suivis en anglais"));
+	}
+
+	@Test
 	void nettoieLesDatesPermisListesEtTextes() {
 		var reponse = json.createObjectNode();
 		reponse.put("langue", "FR");

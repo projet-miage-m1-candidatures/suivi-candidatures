@@ -1,8 +1,12 @@
 package fr.miage.suivicandidatures.cv;
 
+import java.util.List;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
 record DemandeCv(
 		@NotBlank(message = "Le titre du CV est obligatoire.") String titre,
@@ -13,11 +17,18 @@ record DemandeCv(
 		TailleCv taille,
 		InterligneCv interligne,
 		@NotNull @Valid ContenuCv contenu,
-		Boolean amelioreParIa) {
+		Boolean amelioreParIa,
+		// Sections après le profil, dans l'ordre voulu ; null : l'ordre actuel du CV (par défaut à la création).
+		@Size(max = 7) List<@NotNull @Pattern(regexp = OrdreSections.SECTION, message = "Section du CV inconnue.") String> ordreSections) {
 
 	DemandeCv(String titre, LangueCv langue, ModeleCv modele, PoliceCv police, CouleurCv couleur,
 			TailleCv taille, InterligneCv interligne, ContenuCv contenu) {
-		this(titre, langue, modele, police, couleur, taille, interligne, contenu, null);
+		this(titre, langue, modele, police, couleur, taille, interligne, contenu, null, null);
+	}
+
+	DemandeCv(String titre, LangueCv langue, ModeleCv modele, PoliceCv police, CouleurCv couleur,
+			TailleCv taille, InterligneCv interligne, ContenuCv contenu, Boolean amelioreParIa) {
+		this(titre, langue, modele, police, couleur, taille, interligne, contenu, amelioreParIa, null);
 	}
 
 	PoliceCv policeEffective() {
