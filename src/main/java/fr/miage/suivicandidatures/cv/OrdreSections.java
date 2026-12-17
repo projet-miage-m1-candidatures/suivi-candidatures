@@ -21,8 +21,6 @@ public class OrdreSections implements AttributeConverter<List<String>, String> {
 			"langues", "centresInteret");
 	/** Ce que DemandeCv accepte pour chaque élément de l'ordre. */
 	static final String SECTION = "competences|experiences|projets|formations|certifications|langues|centresInteret";
-	/** Deux colonnes (Élégant) : le parcours à droite, les autres sections dans l'encadré, chacune dans cet ordre. */
-	static final Set<String> PRINCIPALES = Set.of("experiences", "projets", "formations");
 
 	static List<String> normaliser(List<String> ordre) {
 		Set<String> sections = new LinkedHashSet<>();

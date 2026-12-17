@@ -105,11 +105,9 @@ select:hover:not(:disabled){border-color:#9dbbea}
    (« ligne-ouverte » : celle que la touche Entrée vient de créer, pour qu'elle puisse recevoir le curseur). */
 [data-feuille] li:not(.ligne-ouverte):has(> .cv-champ:empty:not(:focus)){display:none}
 /* Flèches pour monter ou descendre une section de l'aperçu : visibles au survol de la section ou au clavier.
-   Dans la marge de la feuille (40 px), à gauche de la section, à droite pour la colonne principale de l'Élégant :
-   elles ne couvrent jamais le texte. */
+   Dans la marge gauche de la feuille : elles ne couvrent jamais le texte. */
 [data-feuille] .cv-section{position:relative}
 .cv-deplacer{position:absolute;top:0;right:100%;margin-right:8px;z-index:1;display:flex;flex-direction:column;gap:3px;opacity:0;transition:opacity .15s}
-.cv-principal .cv-deplacer{right:auto;left:100%;margin:0 0 0 8px}
 [data-feuille] .cv-section:hover>.cv-deplacer,.cv-deplacer:focus-within{opacity:1}
 .cv-deplacer button{width:24px;height:24px;padding:0;border-radius:7px;border:1.5px solid #bcd3f5;background:#fff;color:#2a64cc;font:700 14px/1 'Instrument Sans',system-ui,sans-serif;cursor:pointer}
 .cv-deplacer button:hover:not(:disabled){background:#eaf1fd}
@@ -357,11 +355,11 @@ import { lireAnalyse } from "./analyse-api.js";
 import { nouveauCv, lireCv, creerCv, enregistrerCv, telechargerPdf, proposerAmeliorationsEnArrierePlan, reformulerProposition, integrerReponse } from "./cv-api.js";
 import { brancherImport, reprendreCvImporte } from "./cv-import.js";
 import { progression } from "./progression.js";
-import { CHEVRON, barreReglages, basculerMenu, fermerMenus } from "./reglages-apercu.js";
+import { CHEVRON, barreReglages, basculerMenu, fermerMenus, valeurReglage } from "./reglages-apercu.js";
 import { brancherFeuille, lireChemin, placerCurseur } from "./feuille-modifiable.js";
 import { dessinerPages } from "./pages-cv.js";
 import { resteARemplir, synchroniser } from "./proposition-ia.js";
-import { MODELES, reglages, PERMIS, ETAPES, ETAPES_FACULTATIVES, NIVEAUX_LANGUE, afficherCv, deplacerSection, evaluerCv, bilanEntrees, sectionRemplie, sectionsEssentiellesManquantes, sectionsAvecEntreesIncompletes, trierChronologiquement, normaliserContenu, nomComplet, echapper, periode, formaterDate, adresseWeb } from "./cv-rendu.js";
+import { reglages, PERMIS, ETAPES, ETAPES_FACULTATIVES, NIVEAUX_LANGUE, afficherCv, deplacerSection, evaluerCv, bilanEntrees, sectionRemplie, sectionsEssentiellesManquantes, sectionsAvecEntreesIncompletes, trierChronologiquement, normaliserContenu, nomComplet, echapper, periode, formaterDate, adresseWeb } from "./cv-rendu.js";
 
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const VIDES = {
@@ -747,14 +745,11 @@ ${champDate("Date d'obtention", `${base}.date`)}
 ${champ("Lien", `${base}.lien`, { aide: "Lien de vérification" })}`;
 }
 
-// Conseils sur la mise en page (pages et colonnes) : leur bouton ouvre le réglage concerné dans l'aperçu.
+// Conseils sur la mise en page : leur bouton ouvre le réglage concerné dans l'aperçu.
 function conseilsMiseEnPage() {
 	const conseils = [];
 	if (etat.pages > 1) {
 		conseils.push({ texte: `Votre CV fait ${etat.pages} pages. Pour de meilleurs résultats, ramenez-le à une seule page : réduisez la taille de police ou l'interligne.`, action: 'data-ouvrir-menu="taille"', bouton: "Réduire" });
-	}
-	if (MODELES[reglages(etat.cv).modele].colonnes) {
-		conseils.push({ texte: "Votre CV est présenté sur deux colonnes. Attention : certains logiciels de recrutement (ATS) les lisent mal. Pour une candidature en ligne, préférez un modèle à une colonne.", action: 'data-ouvrir-menu="modele"', bouton: "Changer de modèle" });
 	}
 	return conseils;
 }
@@ -1670,18 +1665,11 @@ function afficherOutils() {
 	$("[data-reglages]").innerHTML = barreReglages(["modele", "couleur", "police", "taille", "interligne", "langue"], r);
 }
 
-// Changer de modèle remet sa police et sa couleur par défaut ; elles restent modifiables ensuite.
+// Les modèles ne diffèrent que par leurs titres : en changer garde la police et la couleur choisies.
 function appliquerReglage(cle, valeur) {
-	if (cle === "modele") {
-		etat.cv.modele = valeur;
-		etat.cv.police = MODELES[valeur].police;
-		etat.cv.couleur = MODELES[valeur].couleur;
-	} else {
-		etat.cv[cle] = valeur;
-	}
+	etat.cv[cle] = valeur;
 	afficherOutils();
 	afficherApercu();
-	if (cle === "modele" && etat.etape === ETAPES.length - 1) afficherPanneau();
 	planifierSauvegarde();
 }
 
@@ -2103,7 +2091,7 @@ document.addEventListener("click", async evenement => {
 	} else if (d.menu) {
 		basculerMenu(bouton);
 	} else if (d.reglage) {
-		appliquerReglage(d.reglage, d.valeur);
+		appliquerReglage(d.reglage, valeurReglage(bouton));
 		$(`[data-menu="${d.reglage}"]`)?.focus();
 	} else if (d.ouvrirMenu) {
 		const menu = $(`[data-menu="${d.ouvrirMenu}"]`);

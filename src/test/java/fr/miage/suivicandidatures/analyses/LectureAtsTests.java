@@ -24,7 +24,7 @@ class LectureAtsTests {
 				 "langues":[{"langue":"Anglais","niveau":"B2"}],
 				 "competences":[{"groupe":"Langages","elements":["SQL","Python"]}],"savoirEtre":["Rigueur"]}
 				""");
-		var ats = LectureAts.lire(new Instantane(1L, "CV", "FR", contenu, 2, false), new TexteCv(contenu));
+		var ats = LectureAts.lire(new Instantane(1L, "CV", "FR", contenu, 2), new TexteCv(contenu));
 
 		assertThat(ats.pages()).isEqualTo(2);
 		assertThat(ats.format()).isEqualTo("PDF texte");
@@ -46,15 +46,14 @@ class LectureAtsTests {
 				{"identite":{"nom":"Moreau","email":" ","telephone":null},
 				 "experiences":[{"debut":"02/2024"}]}
 				""");
-		var ats = LectureAts.lire(new Instantane(1L, "CV", "FR", contenu, 1, true), new TexteCv(contenu));
+		var ats = LectureAts.lire(new Instantane(1L, "CV", "FR", contenu, 1), new TexteCv(contenu));
 
 		assertThat(ats.regles()).filteredOn(regle -> !regle.respectee()).extracting(Regle::detail)
-				.containsExactly("Le modèle Élégant utilise deux colonnes.",
-						"Une date des expériences n'est pas au format AAAA ou AAAA-MM.",
+				.containsExactly("Une date des expériences n'est pas au format AAAA ou AAAA-MM.",
 						"L'e-mail et le téléphone manquent.");
-		assertThat(ats.problemes()).extracting(Probleme::etape).containsExactly(0, 2, 0, 0);
+		assertThat(ats.problemes()).extracting(Probleme::etape).containsExactly(2, 0, 0);
 		assertThat(ats.problemes()).extracting(Probleme::gravite)
-				.containsExactly(Gravite.GENANT, Gravite.GENANT, Gravite.BLOQUANT, Gravite.GENANT);
+				.containsExactly(Gravite.GENANT, Gravite.BLOQUANT, Gravite.GENANT);
 		assertThat(ats.mots()).isEqualTo(3);
 	}
 
@@ -64,7 +63,7 @@ class LectureAtsTests {
 				{"identite":{"email":"alex@example.test"},
 				 "disponibilite":{"immediate":false,"date":"2027-01-15"}}
 				""");
-		var ats = LectureAts.lire(new Instantane(1L, "CV", "FR", contenu, 1, false), new TexteCv(contenu));
+		var ats = LectureAts.lire(new Instantane(1L, "CV", "FR", contenu, 1), new TexteCv(contenu));
 
 		assertThat(ats.regles()).contains(new Regle("Dates au même format", true, null));
 		assertThat(ats.regles()).filteredOn(regle -> !regle.respectee()).extracting(Regle::detail)

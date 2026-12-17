@@ -159,7 +159,7 @@ class VerificationAnalyseTests {
 				{"projets":[{"titre":"Entrepôt","description":"Chargements automatisés avec Airflow"}],
 				 "formations":[{"diplome":"Licence informatique"}]}
 				""");
-		var cv = new Instantane(1L, "CV", "FR", contenu, 1, false);
+		var cv = new Instantane(1L, "CV", "FR", contenu, 1);
 		var texte = new TexteCv(contenu);
 		var evaluation = new EvaluationExigences(contenu, texte, LocalDate.of(2026, 11, 29));
 		var grille = List.of(outil("ETL", "OBLIGATOIRE"), outil("Airflow", "SOUHAITEE"));

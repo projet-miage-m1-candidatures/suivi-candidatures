@@ -1,31 +1,30 @@
 /*
- * Les 6 modèles de CV (Classique (Harvard), Moderne, Compact, Élégant, Épuré, Chronologique).
+ * Les modèles de CV, tous de la famille Harvard : le Classique, et ses variantes qui ne changent que les titres de section
+ * (filet-dessous, filet-dessus, filet-ligne, titres-centres ; ModeleCv, MODELES de cv-rendu.js).
  * Utilisés par l'aperçu, les miniatures de « Mes CV » et le gabarit PDF.
  * CSS volontairement simple (pas de flexbox ni de grid) : le convertisseur HTML -> PDF ne les comprend pas.
  * Réglages donnés par l'article :
  *   --cv-police, --cv-titres (couleur du nom et des titres), --cv-texte (couleur du texte)
- *   classes taille-petite / taille-grande (toutes les tailles internes sont en em),
+ *   font-size en points (TailleCv : toutes les tailles internes sont en em),
  *   classes interligne-serre / interligne-aere (interligne normal : 1.35).
+ * Tous les filets font 0,5 px : un trait fin, comme un filet typographique (0,375 pt dans le PDF, imprimable).
  * L'interligne règle aussi tous les espaces verticaux (entre sections, sous les titres, entre éléments),
  * par les variables --cv-ecart-* ci-dessous : les modèles les utilisent au lieu de valeurs fixes.
- * Marges de la page : 40 px sur les quatre côtés, pour tous les modèles.
  */
 .cv {
 	box-sizing: border-box;
 	font-family: var(--cv-police, 'Inter', Arial, sans-serif);
-	font-size: 13.5px;
+	font-size: 10pt;
 	line-height: 1.35;
 	padding: 40px;
 	color: var(--cv-texte, #1b1f24);
 	background: #fff;
 	--cv-ecart-section: 1.35em;      /* avant chaque section */
 	--cv-ecart-titre: .55em;         /* entre un titre de section et sa première ligne */
-	--cv-ecart-titre-filet: 1em;     /* idem pour les titres posés sur un filet (Moderne, Épuré) et sous l’en-tête du Classique */
+	--cv-ecart-titre-filet: 1em;     /* entre le filet de l’en-tête du Classique et la première section */
 	--cv-ecart-item: .55em;          /* entre deux expériences, formations, certifications… */
 	--cv-ecart-ligne: .15em;         /* entre deux puces, avant une description */
 }
-.cv.taille-petite { font-size: 12.5px; }
-.cv.taille-grande { font-size: 14.5px; }
 .cv.interligne-serre { line-height: 1.22; --cv-ecart-section: .9em; --cv-ecart-titre: .3em; --cv-ecart-titre-filet: .75em; --cv-ecart-item: .3em; --cv-ecart-ligne: .05em; }
 .cv.interligne-aere { line-height: 1.5; --cv-ecart-section: 1.7em; --cv-ecart-titre: .75em; --cv-ecart-titre-filet: 1.2em; --cv-ecart-item: .8em; --cv-ecart-ligne: .25em; }
 .cv p { margin: 0; }
@@ -39,7 +38,6 @@
 .cv-section h2 { margin: 0; margin-bottom: var(--cv-ecart-titre); color: var(--cv-titres, #1b1f24); }
 .cv-item { margin-bottom: var(--cv-ecart-item); }
 .cv-date { float: right; margin-left: 1em; color: #5b616b; font-size: .92em; }
-.cv-sous { color: #5b616b; }
 .cv-contact { color: #5b616b; margin-top: .45em; font-size: .95em; }
 /* Une coordonnée (téléphone, code postal et ville, e-mail) ne se coupe pas : la ligne passe à la ligne entre deux coordonnées. */
 .cv-coordonnee { white-space: nowrap; }
@@ -48,7 +46,7 @@
 .cv:after { content: ""; display: block; clear: both; }
 
 /* Classique (Harvard) : sans décoration ni italique, un seul filet gris sous l'en-tête, titres centrés en gras.
-   Expériences et formations sur deux lignes (ModeleCv.harvard) : intitulé et dates, puis organisme et lieu à droite.
+   Expériences et formations sur deux lignes : intitulé et dates, puis organisme et lieu à droite.
    Dates et lieux en gris foncé (le quoi en noir, le où et quand en gris) ; pas un gris clair, qui passe mal à l'impression. */
 /* Interlignes : trois paliers (1.10 / 1.15 / 1.24) ; chaque palier règle aussi tous les espaces, en-tête compris.
    Normal = interligne simple des polices Times ; Aéré : l'air va surtout entre les sections, pas entre les lignes.
@@ -62,13 +60,13 @@
 @page classique { margin: 30px 0; }
 .modele-classique.interligne-serre { line-height: 1.1; --cv-ecart-section: .4em; --cv-ecart-titre: .12em; --cv-ecart-titre-filet: .45em; --cv-ecart-item: .4em; --cv-ecart-ligne: 0; --cv-ecart-tete: .45em; }
 .modele-classique.interligne-aere { line-height: 1.24; --cv-ecart-section: 1.15em; --cv-ecart-titre: .45em; --cv-ecart-titre-filet: 1.3em; --cv-ecart-item: .8em; --cv-ecart-ligne: .25em; --cv-ecart-tete: 1em; }
-.modele-classique .cv-tete { text-align: center; padding-bottom: var(--cv-ecart-tete); border-bottom: 1px solid #8a8f98; }
+.modele-classique .cv-tete { text-align: center; padding-bottom: var(--cv-ecart-tete); border-bottom: .5px solid #8a8f98; }
 .modele-classique .cv-nom { font-size: 2.1em; font-weight: 700; line-height: 1.15; }
 .modele-classique .cv-titre { font-size: 1.12em; margin-top: .1em; }
 .modele-classique .cv-contact { color: inherit; font-size: 1em; margin-top: .35em; }
 .modele-classique .cv-contact + .cv-contact { margin-top: 0; }
 .modele-classique .cv-tete + .cv-section { margin-top: var(--cv-ecart-titre-filet); }
-.modele-classique .cv-section h2 { font-size: 1.3em; font-weight: 700; text-align: center; }
+.modele-classique .cv-section h2 { font-size: 1.25em; font-weight: 700; text-align: center; }
 .modele-classique .cv-date, .modele-classique .cv-lieu { color: #5b616b; font-size: 1em; }
 /* Lignes datées en tableau : un intitulé trop long passe à la ligne à gauche, jamais sous la date (ou le lieu), toujours à 1em.
    La date suit le texte dans le HTML, donc dans le texte qu'extrait un ATS (sections.html) ; le texte forme une cellule anonyme.
@@ -78,60 +76,21 @@
 /* Certifications : des lignes simples, serrées comme celles des compétences. */
 .modele-classique .cv-item-ligne { margin-bottom: 0; }
 
-/* Moderne : nom en gras dans la couleur du thème, titres suivis d'un filet vers la droite. */
-.modele-moderne .cv-nom { font-size: 2.45em; font-weight: 700; letter-spacing: -.01em; line-height: 1.1; }
-.modele-moderne .cv-titre { font-size: 1.2em; margin-top: .1em; }
-.modele-moderne .cv-section h2 { font-size: 1.15em; font-weight: 700; border-bottom: 1.5px solid var(--cv-titres, #1b1f24); line-height: .1em; margin-bottom: var(--cv-ecart-titre-filet); }
-.modele-moderne .cv-section h2 span { background: #fff; padding-right: .9em; }
-
-/* Compact : dense, titres dans la marge, pensé pour tenir sur une page. */
-.modele-compact { font-size: 12.5px; }
-.modele-compact.taille-petite { font-size: 11.5px; }
-.modele-compact.taille-grande { font-size: 13.5px; }
-.modele-compact .cv-tete { border-bottom: 2px solid var(--cv-titres, #1b1f24); padding-bottom: .8em; }
-.modele-compact .cv-nom { font-size: 1.9em; font-weight: 700; display: inline; }
-.modele-compact .cv-titre { display: inline; font-size: 1.1em; color: #5b616b; margin-left: .6em; }
-.modele-compact .cv-section { margin-top: var(--cv-ecart-titre-filet); padding-top: var(--cv-ecart-item); border-top: 1px solid #dde1e7; }
-/* Pas de filet fin juste sous le filet de l'en-tête. */
-.modele-compact .cv-tete + .cv-section { border-top: 0; }
-.modele-compact .cv-section:after { content: ""; display: block; clear: both; }
-.modele-compact .cv-section h2 { float: left; width: 9.4em; font-size: .84em; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin: .15em 0 0; }
-.modele-compact .cv-corps { margin-left: 10.7em; }
-
-/* Élégant : grand nom en capitales, deux colonnes (encadré à gauche, parcours à droite). */
-.modele-elegant .cv-nom { font-size: 2.6em; font-weight: 700; line-height: 1.05; text-transform: uppercase; letter-spacing: .02em; }
-.modele-elegant .cv-titre { font-size: 1.15em; margin-top: .35em; text-transform: uppercase; letter-spacing: .08em; }
-.modele-elegant .cv-colonnes { display: table; width: 100%; table-layout: fixed; margin-top: .6em; }
-.modele-elegant .cv-cote { display: table-cell; width: 34%; padding-right: 1.8em; vertical-align: top; }
-.modele-elegant .cv-principal { display: table-cell; vertical-align: top; padding-left: 1.8em; border-left: 1px solid #e3e6eb; }
-.modele-elegant .cv-section h2 { font-size: 1.35em; font-weight: 600; }
-.modele-elegant .cv-cote .cv-date { float: none; display: block; margin: 0; }
-
-/* Épuré : aucun filet, beaucoup d'espace, titres en petites capitales espacées. */
-.modele-epure { --cv-ecart-section: 2em; }
-.modele-epure.interligne-serre { --cv-ecart-section: 1.3em; }
-.modele-epure.interligne-aere { --cv-ecart-section: 2.4em; }
-.modele-epure .cv-nom { font-size: 2.3em; font-weight: 400; letter-spacing: .02em; }
-.modele-epure .cv-titre { font-size: 1.1em; margin-top: .2em; color: #5b616b; }
-.modele-epure .cv-contact { margin-top: .7em; }
-.modele-epure .cv-section h2 { font-size: .82em; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; margin-bottom: var(--cv-ecart-titre-filet); }
-
-/* Chronologique : en-tête centré, un filet de couleur entre les sections, titres en capitales,
-   dates dans une colonne à gauche (flottant avec marge négative : pas de grid pour le PDF). */
-.modele-chronologique .cv-tete { text-align: center; padding-bottom: 1em; border-bottom: 1.5px solid var(--cv-titres, #1b1f24); }
-.modele-chronologique .cv-nom { font-size: 2.25em; font-weight: 700; line-height: 1.15; }
-.modele-chronologique .cv-titre { margin-top: .25em; font-size: 1.15em; font-style: italic; color: #5b616b; }
-.modele-chronologique .cv-contact { margin-top: .55em; }
-.modele-chronologique .cv-section { margin-top: var(--cv-ecart-titre-filet); padding-top: var(--cv-ecart-titre-filet); border-top: 1.5px solid var(--cv-titres, #1b1f24); }
-.modele-chronologique .cv-tete + .cv-section { margin-top: 0; border-top: 0; }
-.modele-chronologique .cv-section h2 { font-size: 1.05em; font-weight: 400; letter-spacing: .03em; text-transform: uppercase; }
-.modele-chronologique .cv-item { padding-left: 11.5em; }
-.modele-chronologique .cv-item > p:first-child { font-weight: 700; }
-.modele-chronologique .cv-item > p:first-child .cv-sous { color: inherit; }
-.modele-chronologique .cv-date { float: left; width: 10.5em; margin: 0 0 0 -11.5em; font-size: 1em; font-weight: 400; color: #5b616b; }
-.modele-chronologique .cv-item ul { padding-left: 0; list-style: none; }
-.modele-chronologique .cv-item li { padding-left: .9em; }
-.modele-chronologique .cv-item li:before { content: "•"; display: inline-block; width: .9em; margin-left: -.9em; }
+/* Variantes : titres à gauche (ou centrés avec titres-centres), de la même taille que le Classique, avec un filet de la couleur du thème.
+   Pas de filet gris sous l'en-tête : il doublerait celui du premier titre ; l'en-tête garde son écart (--cv-ecart-tete). */
+.filet-dessous .cv-tete, .filet-dessus .cv-tete, .filet-ligne .cv-tete { border-bottom: 0; padding-bottom: 0; }
+.filet-dessous .cv-tete + .cv-section, .filet-dessus .cv-tete + .cv-section, .filet-ligne .cv-tete + .cv-section { margin-top: var(--cv-ecart-tete); }
+.filet-dessous .cv-section h2, .filet-dessus .cv-section h2, .filet-ligne .cv-section h2 { text-align: left; }
+.titres-centres .cv-section h2 { text-align: center; }
+/* Souligné : le filet sous le titre, un peu plus d'air avant le texte. */
+.filet-dessous .cv-section h2 { padding-bottom: .08em; border-bottom: .5px solid var(--cv-titres, #1b1f24); margin-bottom: calc(var(--cv-ecart-titre) + .15em); }
+/* Séparé : le filet au-dessus du titre, entre deux sections. */
+.filet-dessus .cv-section h2 { padding-top: .25em; border-top: .5px solid var(--cv-titres, #1b1f24); }
+/* Prolongé : le filet part du titre jusqu'à la marge droite (sans flexbox, que le PDF ignore). C'est un trait aligné
+   au milieu du texte, aussi large que le titre entier : sa marge droite négative le laisse sur la ligne du titre,
+   et le titre coupe ce qui dépasse. Le trait n'a pas de texte : un ATS ne lit que le titre. */
+.filet-ligne .cv-section h2 { overflow: hidden; }
+.filet-ligne .cv-section h2:after { content: ""; display: inline-block; width: 100%; margin: 0 -100% 0 .6em; vertical-align: middle; border-top: .5px solid var(--cv-titres, #1b1f24); }
 
 /* Les variables ne sont utilisées que dans des propriétés simples (margin-top…), pas dans les raccourcis.
    Les marges du haut et du bas sont celles de chaque page du PDF ; à gauche et à droite, celles de l'article. */
@@ -144,8 +103,4 @@
 	   suivante, et un titre suit toujours son premier bloc. Pas d'autre règle ici : le PDF doit être l'aperçu. */
 	.cv-item, .cv-corps > p { page-break-inside: avoid; }
 	.cv-section h2 { page-break-after: avoid; }
-	/* En impression, le titre reste dans le flux pour suivre le premier élément. */
-	.modele-compact .cv-section h2 { float: none; height: 0; margin: 0; position: relative; top: 2px; }
-	/* Sans flottant, plus rien à dégager ; ce bloc vide créait une page blanche en fin de PDF. */
-	.modele-compact .cv-section:after { display: none; }
 }

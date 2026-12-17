@@ -39,7 +39,7 @@ class LettrePdfTests {
 	private static final LocalDate JOUR = LocalDate.of(2026, 11, 30);
 	private static final Entete INES = new Entete("Inès Garnier",
 			List.of("Lyon · 06 00 00 00 00 · ines.garnier@exemple.fr", "https://www.linkedin.com/in/ines"), "Lyon",
-			PoliceCv.GELASIO, CouleurCv.BORDEAUX, TailleCv.NORMALE, InterligneCv.NORMAL);
+			PoliceCv.GELASIO, CouleurCv.BORDEAUX, InterligneCv.NORMAL);
 
 	private final CvPourLettre cvs = mock(CvPourLettre.class);
 	private final AnalysePourLettre analyses = mock(AnalysePourLettre.class);
@@ -109,7 +109,7 @@ class LettrePdfTests {
 		when(analyses.parId(any(), any())).thenReturn(Optional.empty());
 		when(analyses.derniere(any(), any(), any(), any())).thenReturn(Optional.empty());
 		when(cvs.entete(7L, null, null)).thenReturn(new Entete("", List.of(), "", PoliceCv.SOURCE_SERIF_4,
-				CouleurCv.BLEU, TailleCv.NORMALE, InterligneCv.NORMAL));
+				CouleurCv.BLEU, InterligneCv.NORMAL));
 
 		LettrePdf.Fichier fichier = pdf.generer(candidature, lettre("Corps."), JOUR);
 
@@ -126,9 +126,19 @@ class LettrePdfTests {
 
 		String apercu = pdf.apercu(candidature, lettre, JOUR);
 
-		assertThat(apercu).contains("<article class=\"lettre-feuille\"", "--l-police: &#39;Gelasio&#39;", "Inès Garnier",
+		// Sans taille choisie, la lettre est en 11 points, quelle que soit la taille du CV.
+		assertThat(apercu).contains("<article class=\"lettre-feuille\"", "font-size: 11pt; --l-police: &#39;Gelasio&#39;", "Inès Garnier",
 				"Lyon, le 30 novembre 2026", "&lt;script&gt;alert(1)&lt;/script&gt; &amp; SQL")
 				.doesNotContain("@page", "<script>");
+	}
+
+	@Test
+	void appliqueLaTailleChoisieEnPoints() {
+		analyse("FR");
+		LettreMotivation lettre = lettre("Corps.");
+		lettre.mettreEnForme(new MiseEnForme(null, null, new TailleCv(10.5), null));
+
+		assertThat(pdf.apercu(candidature, lettre, JOUR)).contains("font-size: 10.5pt;");
 	}
 
 	@Test

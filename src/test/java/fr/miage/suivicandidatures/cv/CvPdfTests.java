@@ -49,10 +49,7 @@ class CvPdfTests {
 	@MethodSource("modelesEtPolices")
 	void genereUnPdfA4AvecDuTexteEtLesPolicesIntegrees(ModeleCv modele, PoliceCv police) throws IOException {
 		Cv cv = cv(modele, police, LangueCv.FR, "Profil de test", List.of(experience(0)), List.of());
-		if (modele == ModeleCv.CHRONOLOGIQUE && police == PoliceCv.GELASIO) {
-			assertThat(html.rendre(cv)).contains("<article class=\"cv modele-chronologique\"")
-					.doesNotContain("<div class=\"cv-colonnes\">");
-		}
+		assertThat(html.rendre(cv)).contains("<article class=\"cv " + modele.classesCss() + "\"");
 		byte[] resultat = pdf.generer(cv);
 		assertThat(resultat).startsWith("%PDF".getBytes(StandardCharsets.US_ASCII));
 		try (PDDocument document = Loader.loadPDF(resultat)) {
@@ -72,16 +69,13 @@ class CvPdfTests {
 			String famille = police.famille().replace(" ", "");
 			String regular = police == PoliceCv.IBM_PLEX_SANS ? famille : famille + "-Regular";
 			assertThat(fontes).contains(regular, famille + "-Bold");
-			if (modele == ModeleCv.CHRONOLOGIQUE && police.italique() != null) {
-				assertThat(fontes).contains(famille + "-" + police.italique());
-			}
 		}
 	}
 
 	@Test
 	void echappeLesBalisesSaisiesEtImprimeLeurTexte() throws IOException {
 		String profil = "<script>alert('test')</script> & du texte";
-		Cv cv = cv(ModeleCv.MODERNE, PoliceCv.INTER, LangueCv.EN, profil, List.of(), List.of());
+		Cv cv = cv(ModeleCv.SOULIGNE, PoliceCv.INTER, LangueCv.EN, profil, List.of(), List.of());
 		assertThat(html.rendre(cv)).contains("&lt;script&gt;", "&lt;/script&gt;", "&amp; du texte", "<h2><span>Profile</span></h2>")
 				.doesNotContain("<script>");
 		try (PDDocument document = Loader.loadPDF(pdf.generer(cv))) {
@@ -94,12 +88,12 @@ class CvPdfTests {
 		Cv cv = cvComplet(LangueCv.FR);
 		String gabarit = html.rendre(cv);
 		List<String> rubriques = List.of("Profil", "Compétences", "Expériences", "Projets", "Formation",
-				"Certifications", "Langues", "Centres d’intérêt");
+				"Certifications", "Langues et centres d’intérêt");
 		assertThat(rubriques(gabarit)).containsExactlyElementsOf(rubriques);
 		assertThat(gabarit).contains("<p class=\"cv-description\">Maintenance de la plateforme.</p>",
 				"<li>Déployé le pipeline.</li>", "href=\"https://github.com/elodie\"", ">GitHub</a>",
 				"href=\"https://example.test/projet\"", ">Entrepôt de données</a>",
-				"<span class=\"cv-date\">mai 2025 – juin 2025</span><strong><a",
+				">Entrepôt de données</a></strong><span class=\"cv-date\">mai 2025 – juin 2025</span></p>",
 				"href=\"http://example.test/badge\"", ">Certificat SQL</a>")
 				.doesNotContain("javascript:", ">https://example.test/projet<", ">http://example.test/badge<");
 		assertThat(gabarit.indexOf("Maintenance de la plateforme.")).isLessThan(gabarit.indexOf("Déployé le pipeline."));
@@ -137,13 +131,24 @@ class CvPdfTests {
 				"<p><strong>Langues :</strong> Anglais (C1)</p>", "<p><strong>Centres d’intérêt :</strong> Randonnée</p>")
 				.doesNotContain(" · ", "<h2><span>Langues</span></h2>", "<h2><span>Centres d’intérêt</span></h2>");
 		assertThat(rubriques(gabarit)).endsWith("Certifications", "Langues et centres d’intérêt");
-		assertThat(html.rendre(cvComplet(LangueCv.FR))).contains("Paris Nanterre<span class=\"cv-sous\"> · Nanterre</span>")
-				.doesNotContain("class=\"cv-ligne2\"");
 		try (PDDocument document = Loader.loadPDF(pdf.generer(cv))) {
 			String texte = new PDFTextStripper().getText(document);
 			assertThat(texte).contains("Nordlys", "Paris Nanterre", "Nanterre", "Mention Bien")
 					.as("liens lus à leur place, dans l'ordre du fichier, sur leur propre ligne")
 					.contains("Paris • elodie@example.test • 06 00 00 00 00" + System.lineSeparator() + "LinkedIn • GitHub");
+			assertThat(document.getNumberOfPages()).isEqualTo(1);
+		}
+	}
+
+	// Les variantes reprennent tout le Classique : seules les classes de l'article (le style des titres) changent.
+	@ParameterizedTest
+	@EnumSource(ModeleCv.class)
+	void neChangeQueLeStyleDesTitresSelonLeModele(ModeleCv modele) throws IOException {
+		Cv cv = avecReglages(cvComplet(LangueCv.FR), modele, CouleurCv.BLEU, null);
+		String classique = html.rendre(avecReglages(cvComplet(LangueCv.FR), ModeleCv.CLASSIQUE, CouleurCv.BLEU, null));
+		assertThat(html.rendre(cv)).isEqualTo(classique.replace("class=\"cv modele-classique\"", "class=\"cv " + modele.classesCss() + "\""));
+		try (PDDocument document = Loader.loadPDF(pdf.generer(cv))) {
+			assertThat(new PDFTextStripper().getText(document)).contains("Paris • elodie@example.test • 06 00 00 00 00");
 			assertThat(document.getNumberOfPages()).isEqualTo(1);
 		}
 	}
@@ -173,32 +178,25 @@ class CvPdfTests {
 		}
 	}
 
-	// L'ordre des sections est un réglage du CV ; le profil reste en tête. Classique : « Langues et centres d'intérêt »
-	// prend la place des langues. Deux colonnes (Élégant) : chaque colonne suit l'ordre du CV.
+	// L'ordre des sections est un réglage du CV ; le profil reste en tête. « Langues et centres d'intérêt » prend la place
+	// des langues.
 	@Test
 	void afficheLesSectionsDansLOrdreDuCv() throws IOException {
 		List<String> ordre = List.of("langues", "formations", "experiences");
-		assertThat(rubriques(html.rendre(avecOrdre(ModeleCv.MODERNE, ordre)))).containsExactly("Profil", "Langues", "Formation",
-				"Expériences", "Compétences", "Projets", "Certifications", "Centres d’intérêt");
 		assertThat(rubriques(html.rendre(avecOrdre(ModeleCv.CLASSIQUE, ordre)))).containsExactly("Profil",
 				"Langues et centres d’intérêt", "Formation", "Expériences", "Compétences", "Projets", "Certifications");
-		assertThat(rubriques(html.rendre(avecOrdre(ModeleCv.ELEGANT, ordre)))).containsExactly("Profil", "Langues",
-				"Compétences", "Certifications", "Centres d’intérêt", "Formation", "Expériences", "Projets");
 		try (PDDocument document = Loader.loadPDF(pdf.generer(avecOrdre(ModeleCv.CLASSIQUE, ordre)))) {
 			assertThat(new PDFTextStripper().getText(document)).containsSubsequence("Profil", "Langues et centres d’intérêt",
 					"Formation", "Expériences", "Compétences");
 		}
 	}
 
-	// Un titre choisi remplace celui de la langue du CV ; vide, il le laisse. Classique : le titre du regroupement
+	// Un titre choisi remplace celui de la langue du CV ; vide, il le laisse. Le titre du regroupement
 	// « Langues et centres d'intérêt » se choisit à part.
 	@Test
 	void afficheLesTitresChoisisDesSections() throws IOException {
 		Map<String, String> titres = Map.of("experiences", " Expérience professionnelle ", "projets", " ",
 				"languesEtInterets", "Langues & loisirs", "competences", "Stack technique");
-		assertThat(rubriques(html.rendre(avecTitres(cvComplet(LangueCv.FR), ModeleCv.MODERNE, titres)))).containsExactly("Profil",
-				"Stack technique", "Expérience professionnelle", "Projets", "Formation", "Certifications", "Langues",
-				"Centres d’intérêt");
 		assertThat(rubriques(html.rendre(avecTitres(cvComplet(LangueCv.EN), ModeleCv.CLASSIQUE, titres)))).containsExactly(
 				"Profile", "Stack technique", "Expérience professionnelle", "Projects", "Education", "Certifications",
 				"Langues &amp; loisirs");
@@ -224,10 +222,10 @@ class CvPdfTests {
 	@Test
 	void appliqueLaCouleurEtLaTailleDansLePdf() throws IOException {
 		Cv cv = cvComplet(LangueCv.FR);
-		Cv petit = avecReglages(cv, ModeleCv.MODERNE, CouleurCv.ANTHRACITE, TailleCv.PETITE);
-		Cv grand = avecReglages(cv, ModeleCv.MODERNE, CouleurCv.ANTHRACITE, TailleCv.GRANDE);
-		assertThat(html.rendre(grand)).contains("cv modele-moderne taille-grande",
-				"--cv-titres: #2b2f36; --cv-texte: #4a4f57;");
+		Cv petit = avecReglages(cv, ModeleCv.SOULIGNE, CouleurCv.ANTHRACITE, new TailleCv(9));
+		Cv grand = avecReglages(cv, ModeleCv.SOULIGNE, CouleurCv.ANTHRACITE, new TailleCv(12));
+		assertThat(html.rendre(grand)).contains("class=\"cv modele-classique filet-dessous\"",
+				"font-size: 12pt; --cv-police:", "--cv-titres: #2b2f36; --cv-texte: #4a4f57;");
 		try (PDDocument petitPdf = Loader.loadPDF(pdf.generer(petit));
 				PDDocument grandPdf = Loader.loadPDF(pdf.generer(grand))) {
 			assertThat(tailleMaximale(grandPdf)).isGreaterThan(tailleMaximale(petitPdf));
@@ -238,13 +236,13 @@ class CvPdfTests {
 	}
 
 	@ParameterizedTest
-	@CsvSource({"SERRE, 'cv modele-moderne taille-petite interligne-serre'",
-			"AERE, 'cv modele-moderne taille-petite interligne-aere'",
-			"NORMAL, 'cv modele-moderne taille-petite'"})
+	@CsvSource({"SERRE, 'cv modele-classique filet-ligne interligne-serre'",
+			"AERE, 'cv modele-classique filet-ligne interligne-aere'",
+			"NORMAL, 'cv modele-classique filet-ligne'"})
 	void appliqueLInterligneSurLeCvDansLeHtmlDuPdf(InterligneCv interligne, String classe) {
 		ContenuCv contenu = cvComplet(LangueCv.FR).getContenu();
-		DemandeCv demande = new DemandeCv("CV de test", LangueCv.FR, ModeleCv.MODERNE, null, null,
-				TailleCv.PETITE, interligne, contenu);
+		DemandeCv demande = new DemandeCv("CV de test", LangueCv.FR, ModeleCv.PROLONGE, null, null,
+				new TailleCv(9.5), interligne, contenu);
 		Cv cv = new Cv(1L, demande, Instant.EPOCH);
 
 		assertThat(html.rendre(cv)).contains("<article class=\"" + classe + "\"");
@@ -278,15 +276,15 @@ class CvPdfTests {
 	@ParameterizedTest
 	@EnumSource(LangueCv.class)
 	void ajouteLaMobiliteApresLePermisEtLaDisponibilite(LangueCv langue) throws IOException {
-		String complements = langue == LangueCv.FR ? "Permis B, BE · Disponible à partir du 1er décembre 2026"
-				: "Driving licence B, BE · Available from December 1, 2026";
+		String complements = langue == LangueCv.FR ? "Permis B, BE • Disponible à partir du 1er décembre 2026"
+				: "Driving licence B, BE • Available from December 1, 2026";
 		String libelle = langue == LangueCv.FR ? "Mobilité : " : "Mobility: ";
 		Cv avec = cvComplet(langue, "\u00a0Île-de-France & télétravail ");
 		String debutLigne = "<p class=\"cv-contact\">";
-		assertThat(html.rendre(avec)).contains(debutLigne + complements + " · " + libelle
+		assertThat(html.rendre(avec)).contains(debutLigne + complements + " • " + libelle
 				+ "Île-de-France &amp; télétravail</p>");
 		try (PDDocument document = Loader.loadPDF(pdf.generer(avec))) {
-			assertThat(new PDFTextStripper().getText(document)).contains(complements + " · " + libelle
+			assertThat(new PDFTextStripper().getText(document)).contains(complements + " • " + libelle
 					+ "Île-de-France & télétravail");
 		}
 
@@ -296,39 +294,6 @@ class CvPdfTests {
 		assertThat(html.rendre(cvComplet(langue, "\t\u00a0 "))).isEqualTo(gabarit);
 		try (PDDocument document = Loader.loadPDF(pdf.generer(sans))) {
 			assertThat(new PDFTextStripper().getText(document)).contains(complements).doesNotContain(libelle);
-		}
-	}
-
-	@Test
-	void ordonneLesSectionsDansLesColonnesDuModeleElegant() throws IOException {
-		Cv cv = avecReglages(cvComplet(LangueCv.FR), ModeleCv.ELEGANT, null, null);
-		String gabarit = html.rendre(cv);
-		int cote = gabarit.indexOf("<div class=\"cv-cote\">");
-		int principal = gabarit.indexOf("<div class=\"cv-principal\">");
-		assertThat(gabarit).contains("<div class=\"cv-colonnes\">");
-		// Par défaut, chaque colonne suit l'ordre commun à tous les modèles (OrdreSections.DEFAUT).
-		assertThat(rubriques(gabarit.substring(cote, principal))).containsExactly("Profil", "Compétences", "Certifications",
-				"Langues", "Centres d’intérêt");
-		assertThat(rubriques(gabarit.substring(principal))).containsExactly("Expériences", "Projets", "Formation");
-		List<String> attendues = rubriques(gabarit);
-		try (PDDocument document = Loader.loadPDF(pdf.generer(cv))) {
-			assertThat(new PDFTextStripper().getText(document).lines().map(String::strip).filter(attendues::contains))
-					.containsExactlyElementsOf(attendues);
-		}
-	}
-
-	@Test
-	void continueLaColonnePrincipaleDuModeleElegantSurDeuxPages() throws IOException {
-		List<ContenuCv.Experience> experiences = IntStream.range(0, 14).mapToObj(CvPdfTests::experience).toList();
-		Cv cv = cv(ModeleCv.ELEGANT, PoliceCv.EB_GARAMOND, LangueCv.FR, "Résumé dans la colonne de gauche",
-				experiences, List.of());
-		List<String> pages = pagesPdf(cv);
-		assertThat(pages).hasSize(2);
-		assertThat(pages.getFirst()).contains("Résumé dans la colonne de gauche", "Expériences", "Poste-0-DEBUT");
-		assertThat(pages.getLast()).contains("Poste-13-FIN");
-		for (int i = 0; i < experiences.size(); i++) {
-			String tag = "Poste-" + i + "-";
-			assertThat(pageAvec(pages, tag + "DEBUT")).contains(tag + "FIN");
 		}
 	}
 
@@ -368,63 +333,28 @@ class CvPdfTests {
 		assertThat(titres(pageAvec(pages, "Diplome-0-DEBUT"))).contains("EDUCATION");
 	}
 
+	// La dernière expérience s'allonge ligne par ligne : la formation finit par passer la fin de la page, et une des
+	// longueurs ne laisse en bas de page que la place du titre. Le titre doit toujours suivre son diplôme.
 	@Test
 	void deplaceLeTitreDeFormationQuandIlNeRestePasAssezDePlacePourLeDiplome() throws IOException {
-		List<ContenuCv.Experience> experiences = IntStream.rangeClosed(1, 8)
-				.mapToObj(i -> new ContenuCv.Experience("Mission " + i, "Nordlys", "Paris", "2025-04", "", true, "",
-						IntStream.range(0, i == 8 ? 1 : 4).mapToObj(n -> "Réalisation " + n
-								+ ". Développement et simplification d’un traitement de données dans l’entrepôt partagé.")
-								.toList())).toList();
-		Cv cv = cv(ModeleCv.CLASSIQUE, PoliceCv.SOURCE_SERIF_4, LangueCv.EN,
-				"Je conçois des chaînes de traitement de données fiables et je documente leur fonctionnement.",
-				experiences, List.of(new ContenuCv.Formation("Master MIAGE", "Université Paris Nanterre", "", "", "2025", "", true, "",
-						List.of())));
+		boolean deuxPages = false;
+		for (int lignes = 1; lignes <= 8; lignes++) {
+			int derniere = lignes;
+			List<ContenuCv.Experience> experiences = IntStream.rangeClosed(1, 8)
+					.mapToObj(i -> new ContenuCv.Experience("Mission " + i, "Nordlys", "Paris", "2025-04", "", true, "",
+							IntStream.range(0, i == 8 ? derniere : 4).mapToObj(n -> "Réalisation " + n
+									+ ". Développement et simplification d’un traitement de données dans l’entrepôt partagé.")
+									.toList())).toList();
+			Cv cv = cv(ModeleCv.CLASSIQUE, PoliceCv.SOURCE_SERIF_4, LangueCv.EN,
+					"Je conçois des chaînes de traitement de données fiables et je documente leur fonctionnement.",
+					experiences, List.of(new ContenuCv.Formation("Master MIAGE", "Université Paris Nanterre", "", "", "2025", "",
+							true, "", List.of())));
 
-		List<String> pages = pagesPdf(cv);
-		assertThat(pages).hasSize(2);
-		assertThat(pages.getLast()).contains("Master MIAGE");
-		assertThat(titres(pages.getLast())).contains("EDUCATION");
-	}
-
-	@Test
-	void gardeLeTitreCompactAvecLaPremiereExperienceLongue() throws IOException {
-		List<String> realisations = IntStream.range(0, 25).mapToObj(n -> "Réalisation " + n
-				+ ". Développement et simplification d’un traitement de données dans l’entrepôt partagé.").toList();
-		ContenuCv.Experience experience = new ContenuCv.Experience("Mission longue", "Nordlys", "Paris",
-				"2025-04", "", true, "", realisations);
-		Cv cv = cv(ModeleCv.COMPACT, PoliceCv.IBM_PLEX_SANS, LangueCv.EN,
-				"Je prépare des traitements de données complexes et je propose des solutions adaptées au besoin de chaque équipe. "
-						.repeat(18).stripTrailing(),
-				List.of(experience), List.of());
-		List<String> pages = pagesPdf(cv);
-		assertThat(pages).hasSize(2);
-		String page = pageAvec(pages, "Mission longue");
-		assertThat(page).contains("Réalisation 24.");
-		assertThat(titres(page)).contains("EXPERIENCE");
-	}
-
-	@Test
-	void neTermineJamaisUnCvCompactParUnePageBlanche() throws IOException {
-		// Le profil s'allonge mot par mot : les dernières sections, courtes, finissent par tomber en bas de la première page.
-		List<ContenuCv.Experience> experiences = IntStream.range(0, 7).mapToObj(CvPdfTests::experience).toList();
-		List<ContenuCv.Certification> certifications = IntStream.range(0, 3)
-				.mapToObj(i -> new ContenuCv.Certification("Certificat " + i, "Organisme", "2026", "")).toList();
-		String[] mots = "Je conçois des traitements de données fiables et je documente leur fonctionnement. "
-				.repeat(40).split(" ");
-		for (int nombre = 0; nombre < 400; nombre += 3) {
-			String profil = String.join(" ", Arrays.copyOf(mots, nombre));
-			ContenuCv contenu = cv(ModeleCv.COMPACT, null, LangueCv.FR, "", experiences, List.of()).getContenu();
-			Cv cv = new Cv(1L, new DemandeCv("CV de test", LangueCv.FR, ModeleCv.COMPACT, PoliceCv.GELASIO, null, null,
-					InterligneCv.SERRE, new ContenuCv(contenu.identite(), "Profil de test " + profil, List.of(), List.of(),
-					List.of("Course à pied", "Natation"), experiences, List.of(), List.of(),
-					List.of(new ContenuCv.Langue("Anglais", "C1"), new ContenuCv.Langue("Espagnol", "B1")), certifications,
-					contenu.disponibilite(), contenu.titres())), Instant.EPOCH);
 			List<String> pages = pagesPdf(cv);
-			for (int page = 0; page < pages.size(); page++) {
-				assertThat(pages.get(page)).as("profil de %d mots, page %d sur %d", nombre, page + 1, pages.size())
-						.isNotBlank();
-			}
+			assertThat(titres(pageAvec(pages, "Master MIAGE"))).as("%d lignes", lignes).contains("EDUCATION");
+			deuxPages |= pages.size() == 2;
 		}
+		assertThat(deuxPages).as("la formation a fini par passer sur la deuxième page").isTrue();
 	}
 
 	@Test
@@ -434,7 +364,7 @@ class CvPdfTests {
 						+ "Repere" + i + "FIN")
 				.toList();
 		ContenuCv.Experience experience = new ContenuCv.Experience("Projet long", "Équipe", "Paris", "", "", false, "", realisations);
-		List<String> pages = pagesPdf(cv(ModeleCv.MODERNE, PoliceCv.INTER, LangueCv.EN, "Profil de test",
+		List<String> pages = pagesPdf(cv(ModeleCv.SOULIGNE, PoliceCv.INTER, LangueCv.EN, "Profil de test",
 				List.of(experience), List.of()));
 		assertThat(pages).hasSizeGreaterThan(1);
 		assertThat(pageAvec(pages, "Projet long")).contains("Experience", "Repere0DEBUT");
@@ -554,7 +484,7 @@ class CvPdfTests {
 				List.of(new ContenuCv.Certification("Certificat SQL", "Organisme", "2026-05", "http://example.test/badge"),
 						new ContenuCv.Certification("Titre sans lien", "", "", "javascript:alert(3)")),
 				new ContenuCv.Disponibilite(false, "2026-12-01"), Map.of());
-		return new Cv(1L, new DemandeCv("CV de test", langue, ModeleCv.MODERNE, PoliceCv.INTER, null, null, null, contenu),
+		return new Cv(1L, new DemandeCv("CV de test", langue, ModeleCv.CLASSIQUE, PoliceCv.INTER, null, null, null, contenu),
 				Instant.EPOCH);
 	}
 

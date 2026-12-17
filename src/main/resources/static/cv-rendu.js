@@ -1,19 +1,19 @@
 // Affichage d'un CV avec son modèle, sa couleur, sa police et sa taille ; dates et complétude.
 // Partagé par « Mes CV » (miniatures) et « Créer un CV » (aperçu).
 
-// Chaque modèle a sa police et sa couleur par défaut ; « colonnes » : en-tête puis deux colonnes ;
-// « languesAvecInterets » : langues et centres d’intérêt dans une même section finale ;
-// « harvard » : expériences et formations sur deux lignes (intitulé et dates, puis organisme et lieu), dates après le texte,
-// liens sur leur propre ligne.
-// Mêmes réglages côté PDF : ModeleCv.
+// Tous de la famille Harvard : expériences et formations sur deux lignes (intitulé et dates, puis organisme et lieu),
+// dates après le texte, liens sur leur propre ligne, séparateur « • », langues et centres d’intérêt regroupés.
+// Ils ne diffèrent que par leurs titres de section (« classes », cv-modeles.css). Police et couleur : celles d'un nouveau CV
+// de ce modèle. Mêmes modèles côté PDF : ModeleCv.
 export const MODELES = {
-	CLASSIQUE: { nom: "Classique (Harvard)", police: "TINOS", couleur: "NOIR", separateur: " • ", languesAvecInterets: true, harvard: true },
-	MODERNE: { nom: "Moderne", police: "INTER", couleur: "BLEU" },
-	COMPACT: { nom: "Compact", police: "IBM_PLEX_SANS", couleur: "NOIR" },
-	ELEGANT: { nom: "Élégant", police: "EB_GARAMOND", couleur: "MARINE", colonnes: true },
-	EPURE: { nom: "Épuré", police: "LATO", couleur: "ANTHRACITE" },
-	CHRONOLOGIQUE: { nom: "Chronologique", police: "GELASIO", couleur: "BLEU" },
+	CLASSIQUE: { nom: "Classique Harvard", police: "TINOS", couleur: "NOIR", classes: "modele-classique" },
+	SOULIGNE: { nom: "Harvard Souligné", police: "TINOS", couleur: "BLEU", classes: "modele-classique filet-dessous" },
+	SEPARE: { nom: "Harvard Séparé", police: "TINOS", couleur: "BLEU", classes: "modele-classique filet-dessus" },
+	PROLONGE: { nom: "Harvard Prolongé", police: "TINOS", couleur: "BLEU", classes: "modele-classique filet-ligne" },
+	CENTRE_SOULIGNE: { nom: "Harvard Centré souligné", police: "TINOS", couleur: "BLEU", classes: "modele-classique filet-dessous titres-centres" },
+	CENTRE_SEPARE: { nom: "Harvard Centré séparé", police: "TINOS", couleur: "BLEU", classes: "modele-classique filet-dessus titres-centres" },
 };
+const SEPARATEUR = " • ";
 
 // Polices libres (licence OFL), intégrées au PDF. Carlito a les mêmes largeurs que Calibri, Gelasio que Georgia,
 // Tinos que Times New Roman.
@@ -35,17 +35,22 @@ export const POLICES = {
 export const COULEURS = {
 	NOIR: { nom: "Noir", titres: "#1b1f24", texte: "#1b1f24" },
 	MARINE: { nom: "Bleu marine", titres: "#1f2f4f", texte: "#1b1f24" },
+	BLEU_FONCE: { nom: "Bleu foncé", titres: "#173a78", texte: "#1b1f24" },
 	BLEU: { nom: "Bleu", titres: "#1d4fa8", texte: "#1b1f24" },
+	BLEU_CLAIR: { nom: "Bleu clair", titres: "#2f6fc6", texte: "#1b1f24" },
 	BORDEAUX: { nom: "Bordeaux", titres: "#7a1f2b", texte: "#1b1f24" },
 	SAPIN: { nom: "Vert sapin", titres: "#1f4d3a", texte: "#1b1f24" },
 	ANTHRACITE: { nom: "Anthracite, texte gris", titres: "#2b2f36", texte: "#4a4f57" },
+	GRIS_FONCE: { nom: "Gris foncé", titres: "#3e444d", texte: "#1b1f24" },
+	GRIS_ARDOISE: { nom: "Gris ardoise", titres: "#4a5568", texte: "#1b1f24" },
+	GRIS_MOYEN: { nom: "Gris moyen", titres: "#6b717b", texte: "#1b1f24" },
 };
 
-export const TAILLES = {
-	PETITE: { nom: "Petite" },
-	NORMALE: { nom: "Normale" },
-	GRANDE: { nom: "Grande" },
-};
+// Tailles de police en points, comme dans un traitement de texte (TailleCv) : tout le CV en découle (em).
+export const TAILLES = [9, 9.5, 10, 10.5, 11, 11.5, 12];
+export const TAILLE_CV = 10;
+export const TAILLE_LETTRE = 11;
+export const nomTaille = taille => `${String(taille).replace(".", ",")} pt`;
 
 // Espace entre les lignes : « Serré » aide à tenir sur une page.
 export const INTERLIGNES = {
@@ -194,8 +199,7 @@ function rendreContenu(cv, marques, editable = false, sections = false) {
 	const id = c.identite;
 	const langue = cv.langue === "EN" ? "EN" : "FR";
 	const t = TEXTES[langue];
-	const modele = MODELES[reglages(cv).modele];
-	const sep = modele.separateur ?? " · ";
+	const sep = SEPARATEUR;
 	// Modifiable (atelier) : chaque texte devient un champ repéré par son chemin dans le contenu.
 	// Une marque est une classe (toute la ligne) ou { html } : le texte avec ses mots surlignés, déjà échappé.
 	// « vide » : texte affiché en grisé quand le champ est vidé (feuille-modifiable.css).
@@ -215,9 +219,8 @@ function rendreContenu(cv, marques, editable = false, sections = false) {
 		return lignes.length ? `<ul>${lignes.map(l => `<li>${l}</li>`).join("")}</ul>` : "";
 	};
 	const date = texte => texte ? `<span class="cv-date">${echapper(texte)}</span>` : "";
-	// Harvard : la date (ou le lieu) vient après le texte, dans une ligne en tableau (cv-modeles.css) : un ATS la lit juste
-	// après son intitulé. Les autres modèles la font flotter à droite : elle doit alors précéder le texte. Comme sections.html.
-	const placerADroite = (texte, droite) => modele.harvard ? texte + droite : droite + texte;
+	// La date (ou le lieu) vient après le texte, dans une ligne en tableau (cv-modeles.css) : un ATS la lit juste
+	// après son intitulé. Comme sections.html.
 	const lien = (texte, url) => url && !editable ? `<a href="${echapper(url)}" target="_blank" rel="noopener">${texte}</a>` : texte;
 	const description = (chemin, texte) => rempli(texte) ? `<p class="cv-description">${champ(`${chemin}.description`, texte)}</p>` : "";
 
@@ -229,8 +232,8 @@ function rendreContenu(cv, marques, editable = false, sections = false) {
 		const url = adresseWeb(l.url);
 		return url ? [lien(echapper(l.libelle?.trim() || adresseCourte(url)), url)] : [];
 	});
-	// Comme CvHtml.contact : une seule ligne ; Classique (Harvard) : les liens sur leur propre ligne.
-	const contact = (modele.harvard ? [[...ville, ...email, ...tel], liens] : [[...ville, ...email, ...tel, ...liens]])
+	// Comme CvHtml.contact : les coordonnées, puis les liens sur leur propre ligne.
+	const contact = [[...ville, ...email, ...tel], liens]
 		.filter(ligne => ligne.length)
 		.map(ligne => `<p class="cv-contact">${ligne.map(item => `<span class="cv-coordonnee">${item}</span>`).join(`<span>${sep}</span>`)}</p>`).join("");
 	const complements = [
@@ -246,9 +249,7 @@ function rendreContenu(cv, marques, editable = false, sections = false) {
 		const poste = `<strong>${champ(`${chemin}.poste`, e.poste)}</strong>`;
 		const entreprise = rempli(e.entreprise) ? champ(`${chemin}.entreprise`, e.entreprise) : "";
 		const lieu = rempli(e.lieu) ? champ(`${chemin}.lieu`, e.lieu) : "";
-		const tete = modele.harvard
-			? `<p>${poste}${dates}</p>${entreprise || lieu ? `<p class="cv-ligne2">${entreprise}${lieu ? `<span class="cv-lieu">${lieu}</span>` : ""}</p>` : ""}`
-			: `<p>${dates}${poste}${entreprise ? sep + entreprise : ""}${lieu ? `<span class="cv-sous">${sep}${lieu}</span>` : ""}</p>`;
+		const tete = `<p>${poste}${dates}</p>${entreprise || lieu ? `<p class="cv-ligne2">${entreprise}${lieu ? `<span class="cv-lieu">${lieu}</span>` : ""}</p>` : ""}`;
 		return `<div class="cv-item">${tete}${description(chemin, e.description)}${puces(e.realisations, `${chemin}.realisations`)}</div>`;
 	}).join("");
 	const formations = trierChronologiquement(bilanEntrees(c, "formations").visibles).map(f => {
@@ -258,9 +259,7 @@ function rendreContenu(cv, marques, editable = false, sections = false) {
 		const etablissement = rempli(f.etablissement) ? champ(`${chemin}.etablissement`, f.etablissement) : "";
 		const lieu = rempli(f.lieu) ? champ(`${chemin}.lieu`, f.lieu) : "";
 		const mention = rempli(f.mention) ? `${t.mention} ${champ(`${chemin}.mention`, f.mention)}` : "";
-		const tete = modele.harvard
-			? `<p>${diplome}${mention ? sep + mention : ""}${dates}</p>${etablissement || lieu ? `<p class="cv-ligne2">${etablissement}${lieu ? `<span class="cv-lieu">${lieu}</span>` : ""}</p>` : ""}`
-			: `<p>${dates}${diplome}${etablissement ? sep + etablissement : ""}${lieu ? `<span class="cv-sous">${sep}${lieu}</span>` : ""}</p>${mention ? `<p class="cv-sous">${mention}</p>` : ""}`;
+		const tete = `<p>${diplome}${mention ? sep + mention : ""}${dates}</p>${etablissement || lieu ? `<p class="cv-ligne2">${etablissement}${lieu ? `<span class="cv-lieu">${lieu}</span>` : ""}</p>` : ""}`;
 		// Points clés : une ligne chacun, sans puce, écrits comme un groupe de compétences (sections.html).
 		const points = f.points.map((p, j) => rempli(p.texte)
 			? `<p>${rempli(p.theme) ? `<strong>${champ(`${chemin}.points.${j}.theme`, p.theme.trim())} :</strong> ` : ""}${champ(`${chemin}.points.${j}.texte`, p.texte.trim())}</p>`
@@ -269,7 +268,7 @@ function rendreContenu(cv, marques, editable = false, sections = false) {
 	}).join("");
 	const projets = bilanEntrees(c, "projets").visibles.map(p => {
 		const chemin = `projets.${c.projets.indexOf(p)}`;
-		return `<div class="cv-item"><p>${placerADroite(`<strong>${lien(champ(`${chemin}.titre`, p.titre), adresseWeb(p.lien))}</strong>`, date(periode(p, langue)))}</p>${description(chemin, p.description)}</div>`;
+		return `<div class="cv-item"><p><strong>${lien(champ(`${chemin}.titre`, p.titre), adresseWeb(p.lien))}</strong>${date(periode(p, langue))}</p>${description(chemin, p.description)}</div>`;
 	}).join("");
 	const savoirEtre = textesRenseignes(c.savoirEtre, "savoirEtre");
 	const competences = bilanEntrees(c, "competences").visibles.map(g => {
@@ -281,11 +280,11 @@ function rendreContenu(cv, marques, editable = false, sections = false) {
 	const certifications = bilanEntrees(c, "certifications").visibles.map(x => {
 		const chemin = `certifications.${c.certifications.indexOf(x)}`;
 		const intitule = `<strong>${lien(champ(`${chemin}.nom`, x.nom), adresseWeb(x.lien))}</strong>${rempli(x.organisme) ? sep + champ(`${chemin}.organisme`, x.organisme) : ""}`;
-		return `<div class="cv-item cv-item-ligne"><p>${placerADroite(intitule, date(formaterDate(x.date, langue)))}</p></div>`;
+		return `<div class="cv-item cv-item-ligne"><p>${intitule}${date(formaterDate(x.date, langue))}</p></div>`;
 	}).join("");
 	const interets = textesRenseignes(c.centresInteret, "centresInteret").join(sep);
-	// Classique (Harvard) : une seule section finale quand les deux sont remplies (comme ModeleCv.languesAvecInterets).
-	const grouper = modele.languesAvecInterets && langues && interets;
+	// Une seule section finale quand les deux sont remplies (comme CvHtml).
+	const grouper = langues && interets;
 
 	const nom = nomComplet(id) ? echapper(nomComplet(id)) : `<span class="cv-vide">${t.nom}</span>`;
 	const titre = rempli(id.titre) ? `<p class="cv-titre">${champ("identite.titre", id.titre)}</p>` : "";
@@ -315,8 +314,6 @@ function rendreContenu(cv, marques, editable = false, sections = false) {
 // Ordre des sections après le profil, toujours en tête : un réglage du CV (« ordreSections »), comme OrdreSections.java.
 // Par défaut, l'ordre des étapes du formulaire (ETAPES).
 export const ORDRE_SECTIONS = ["competences", "experiences", "projets", "formations", "certifications", "langues", "centresInteret"];
-// Deux colonnes (Élégant) : le parcours à droite, les autres sections dans l'encadré, chacune dans l'ordre du CV.
-const PRINCIPAL = ["experiences", "projets", "formations"];
 
 /** Ordre enregistré complété : sections inconnues ou en double retirées, sections manquantes ajoutées à la fin. */
 export function normaliserOrdre(ordre) {
@@ -331,7 +328,7 @@ export function deplacerSection(ordre, cle, { avant, apres }) {
 }
 
 // Une section vide n'est pas affichée. « reglables » (aperçu de Mon CV) : flèches pour la monter ou la descendre
-// d'un cran, parmi les sections affichées de sa colonne ; le profil, toujours en tête, n'en a pas.
+// d'un cran, parmi les sections affichées ; le profil, toujours en tête, n'en a pas.
 function corps(cv, sections, reglables) {
 	const ordre = reglages(cv).ordreSections;
 	const rendre = cles => {
@@ -346,11 +343,7 @@ function corps(cv, sections, reglables) {
 			return `<section class="cv-section" data-section="${cle}">${fleches}<h2>${enTete}</h2><div class="cv-corps">${contenu}</div></section>`;
 		}).join("");
 	};
-	if (!MODELES[cv.modele]?.colonnes) {
-		return rendre(["profil", ...ordre]);
-	}
-	return `<div class="cv-colonnes"><div class="cv-cote">${rendre(["profil", ...ordre.filter(cle => !PRINCIPAL.includes(cle))])}</div>`
-		+ `<div class="cv-principal">${rendre(ordre.filter(cle => PRINCIPAL.includes(cle)))}</div></div>`;
+	return rendre(["profil", ...ordre]);
 }
 
 // Réglages d'affichage complétés (anciens CV sans couleur, taille ou interligne : valeurs par défaut).
@@ -360,7 +353,7 @@ export function reglages(cv) {
 		modele,
 		police: POLICES[cv.police] ? cv.police : MODELES[modele].police,
 		couleur: COULEURS[cv.couleur] ? cv.couleur : MODELES[modele].couleur,
-		taille: TAILLES[cv.taille] ? cv.taille : "NORMALE",
+		taille: TAILLES.includes(cv.taille) ? cv.taille : TAILLE_CV,
 		interligne: INTERLIGNES[cv.interligne] ? cv.interligne : "NORMAL",
 		ordreSections: normaliserOrdre(cv.ordreSections),
 	};
@@ -370,9 +363,9 @@ export function reglages(cv) {
 // « sections » (aperçu de Mon CV, avec editable) : flèches pour déplacer les sections et titres modifiables.
 export function afficherCv(article, cv, marques, { editable = false, sections = false } = {}) {
 	const r = reglages(cv);
-	const taille = r.taille === "NORMALE" ? "" : ` taille-${r.taille.toLowerCase()}`;
 	const interligne = r.interligne === "NORMAL" ? "" : ` interligne-${r.interligne.toLowerCase()}`;
-	article.className = `cv modele-${r.modele.toLowerCase()}${taille}${interligne}`;
+	article.className = `cv ${MODELES[r.modele].classes}${interligne}`;
+	article.style.fontSize = `${r.taille}pt`;
 	article.style.setProperty("--cv-police", POLICES[r.police].css);
 	article.style.setProperty("--cv-titres", COULEURS[r.couleur].titres);
 	article.style.setProperty("--cv-texte", COULEURS[r.couleur].texte);

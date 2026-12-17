@@ -31,7 +31,7 @@ import tools.jackson.databind.json.JsonMapper;
 class CvAdapteControllerTests {
 
 	private static final String CV = """
-			{"titre":"Mon CV data","langue":"FR","modele":"MODERNE","contenu":{
+			{"titre":"Mon CV data","langue":"FR","modele":"CLASSIQUE","contenu":{
 			  "identite":{"prenom":"Alex","nom":"Moreau","titre":"Data engineer","email":"alex@example.test",
 			    "telephone":"0600000000","permis":[],"liens":[]},
 			  "profil":"Pipelines de données","competences":[],"savoirEtre":[],"centresInteret":[],"formations":[],

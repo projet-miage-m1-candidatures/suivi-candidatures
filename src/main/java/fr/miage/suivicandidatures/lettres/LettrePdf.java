@@ -78,7 +78,7 @@ class LettrePdf {
 		PoliceCv police = Objects.requireNonNullElse(propre.police(), entete.police());
 		String html = rendre(c, lettre.contenu(), entete, anglais, police,
 				Objects.requireNonNullElse(propre.couleur(), entete.couleur()),
-				Objects.requireNonNullElse(propre.taille(), entete.taille()),
+				Objects.requireNonNullElse(propre.taille(), TailleCv.DEFAUT_LETTRE),
 				Objects.requireNonNullElse(propre.interligne(), entete.interligne()), jour, pourPdf);
 		return new Rendu(html, entete, police);
 	}
@@ -91,11 +91,10 @@ class LettrePdf {
 		contexte.setVariable("titre", (anglais ? "Cover letter – " : "Lettre de motivation – ") + c.getEntreprise());
 		contexte.setVariable("css", css);
 		String classe = "lettre-feuille"
-				+ (taille == TailleCv.NORMALE ? "" : " taille-" + taille.name().toLowerCase(Locale.ROOT))
 				+ (interligne == InterligneCv.NORMAL ? "" : " interligne-" + interligne.name().toLowerCase(Locale.ROOT));
 		contexte.setVariable("classe", classe);
-		contexte.setVariable("style", "--l-police: %s; --l-titres: %s; --l-texte: %s;"
-				.formatted(police.familleCss(), couleur.titres(), couleur.texte()));
+		contexte.setVariable("style", "font-size: %s; --l-police: %s; --l-titres: %s; --l-texte: %s;"
+				.formatted(taille.css(), police.familleCss(), couleur.titres(), couleur.texte()));
 		contexte.setVariable("nom", entete.nom());
 		contexte.setVariable("coordonnees", entete.coordonnees());
 		contexte.setVariable("destinataire", Stream.of(c.getEntreprise(), c.getLieu())

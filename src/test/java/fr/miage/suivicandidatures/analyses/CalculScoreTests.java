@@ -139,7 +139,7 @@ class CalculScoreTests {
 				{"identite":{"titre":"Logisticien","email":"a@example.test","telephone":"0100000000"},
 				 "projets":[{"description":"Traité 25 demandes"}]}
 				""");
-		var cv = new Instantane(1L, "CV", "FR", contenu, 1, false);
+		var cv = new Instantane(1L, "CV", "FR", contenu, 1);
 		var ats = LectureAts.lire(cv, new TexteCv(contenu));
 		var details = CalculScore.calculer(List.of(), List.of(), ats, "Logisticien", contenu);
 		assertThat(CalculScore.total(details)).isEqualTo(100);
@@ -169,7 +169,7 @@ class CalculScoreTests {
 	}
 
 	private Analyse analyser(List<GrilleOffre.Exigence> grille, String contenu, String intitule) {
-		var cv = new Instantane(1L, "CV", "FR", json.readTree(contenu), 1, false);
+		var cv = new Instantane(1L, "CV", "FR", json.readTree(contenu), 1);
 		var texte = new TexteCv(cv.contenu());
 		var evaluation = new EvaluationExigences(cv.contenu(), texte, LocalDate.of(2026, 11, 29));
 		var exigences = IntStream.range(0, grille.size()).mapToObj(i -> evaluation.evaluer(i, grille.get(i))).toList();

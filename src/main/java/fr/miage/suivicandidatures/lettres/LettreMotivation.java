@@ -1,6 +1,7 @@
 package fr.miage.suivicandidatures.lettres;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -60,8 +61,8 @@ public class LettreMotivation {
 	@Column(length = 30)
 	private CouleurCv couleur;
 
-	@Enumerated(EnumType.STRING)
-	@Column(length = 30)
+	@Convert(converter = TailleCv.Colonne.class)
+	@Column(precision = 3, scale = 1)
 	private TailleCv taille;
 
 	@Enumerated(EnumType.STRING)

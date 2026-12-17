@@ -69,7 +69,7 @@ class LettreController {
 		return LettreResponse.de(service.regenerer(id, Partie.depuis(partie)));
 	}
 
-	/** Police, couleur, taille et interligne ; null suit le CV. */
+	/** Police, couleur, taille et interligne ; null suit le CV (la taille : 11 points). */
 	@PutMapping("/mise-en-forme")
 	LettreResponse mettreEnForme(@PathVariable Long id, @RequestBody MiseEnForme miseEnForme) {
 		return LettreResponse.de(service.mettreEnForme(id, miseEnForme));

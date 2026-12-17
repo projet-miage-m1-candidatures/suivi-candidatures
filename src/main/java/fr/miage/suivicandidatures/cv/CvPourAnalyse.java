@@ -30,7 +30,7 @@ public class CvPourAnalyse {
 		Cv cv = cvs.lire(candidatId, cvId);
 		try (var document = Loader.loadPDF(pdf.generer(cv))) {
 			return new Instantane(cv.getId(), cv.getTitre(), cv.getLangue().name(),
-					json.valueToTree(cv.getContenu()), document.getNumberOfPages(), cv.getModele().deuxColonnes());
+					json.valueToTree(cv.getContenu()), document.getNumberOfPages());
 		} catch (IOException erreur) {
 			throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Le PDF du CV n'a pas pu être lu.");
 		}
@@ -40,7 +40,7 @@ public class CvPourAnalyse {
 		return DATE.matcher(date).matches();
 	}
 
-	public record Instantane(Long id, String titre, String langue, JsonNode contenu, int pages, boolean deuxColonnes) {
+	public record Instantane(Long id, String titre, String langue, JsonNode contenu, int pages) {
 
 		public String verifierReecriture(String chemin, String avant, String apres) {
 			return AmeliorationsCv.verifierProposition(contenu, chemin, avant, apres);

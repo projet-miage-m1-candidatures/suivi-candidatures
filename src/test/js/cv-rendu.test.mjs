@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ETAPES, adresseWeb, afficherCv, bilanEntrees, deplacerSection, evaluerCv, normaliserContenu, normaliserOrdre, periode, sectionRemplie, sectionsAvecEntreesIncompletes, sectionsEssentiellesManquantes, telephone, trierChronologiquement } from "../../main/resources/static/cv-rendu.js";
+import { ETAPES, TAILLES, adresseWeb, afficherCv, bilanEntrees, deplacerSection, evaluerCv, nomTaille, normaliserContenu, normaliserOrdre, periode, reglages, sectionRemplie, sectionsAvecEntreesIncompletes, sectionsEssentiellesManquantes, telephone, trierChronologiquement } from "../../main/resources/static/cv-rendu.js";
 
 const SECTIONS = ETAPES.length - 1; // toutes les étapes sauf « Vérification »
 
@@ -149,7 +149,7 @@ test("le tri chronologique garde les indices de saisie et accepte les dates hist
 
 test("le surlignage cible le champ par son indice avant le tri et le filtrage", () => {
 	const article = { style: { setProperty() {} } };
-	const cv = { modele: "MODERNE", contenu: {
+	const cv = { contenu: {
 		identite: { titre: "Master" },
 		formations: [
 			{ diplome: "Master", etablissement: "Nanterre", debut: "2023" },
@@ -163,8 +163,8 @@ test("le surlignage cible le champ par son indice avant le tri et le filtrage", 
 	]);
 
 	afficherCv(article, cv, marques);
-	const paris = "<strong>Master</strong> · Paris";
-	const nanterre = '<strong><mark class="ia-acceptee">Master</mark></strong> · Nanterre';
+	const paris = '<p class="cv-ligne2">Paris</p>';
+	const nanterre = '<strong><mark class="ia-acceptee">Master</mark></strong>';
 	assert.ok(article.innerHTML.includes('<p class="cv-titre">Master</p>'));
 	assert.ok(article.innerHTML.includes(paris));
 	assert.ok(article.innerHTML.includes(nanterre));
@@ -231,10 +231,18 @@ test("le Classique (Harvard) met expériences et formations sur deux lignes, ave
 	afficherCv(article, { modele: "CLASSIQUE", contenu: { ...contenu, identite: { ...contenu.identite, codePostal: " 75001 " } } });
 	assert.ok(article.innerHTML.includes('<span class="cv-coordonnee">75001 Paris</span><span> • </span>'));
 
+	// Les variantes : le même contenu que le Classique ; seules leurs classes changent les titres (cv-modeles.css).
+	const variantes = { SOULIGNE: "filet-dessous", SEPARE: "filet-dessus", PROLONGE: "filet-ligne",
+		CENTRE_SOULIGNE: "filet-dessous titres-centres", CENTRE_SEPARE: "filet-dessus titres-centres" };
+	for (const [modele, classes] of Object.entries(variantes)) {
+		afficherCv(article, { modele, contenu });
+		assert.equal(article.className, `cv modele-classique ${classes}`);
+		assert.equal(article.innerHTML, classique);
+	}
+	// Un ancien modèle, supprimé depuis, s'affiche en Classique.
 	afficherCv(article, { modele: "MODERNE", contenu });
-	assert.ok(article.innerHTML.includes('<p><span class="cv-date">janv. 2024 – juin 2025</span><strong>Data engineer</strong> · Nordlys<span class="cv-sous"> · Lyon</span></p>'));
-	assert.ok(article.innerHTML.includes('<strong>Master MIAGE</strong> · Université Paris Nanterre<span class="cv-sous"> · Nanterre</span></p>'));
-	assert.ok(!article.innerHTML.includes("cv-ligne2"));
+	assert.equal(article.className, "cv modele-classique");
+	assert.equal(article.innerHTML, classique);
 });
 
 test("un lien sans libellé affiche son adresse courte, et garde l'adresse complète comme cible", () => {
@@ -249,9 +257,6 @@ test("un lien sans libellé affiche son adresse courte, et garde l'adresse compl
 		+ '<p class="cv-contact"><span class="cv-coordonnee"><a href="https://www.linkedin.com/in/alex-martin/" target="_blank" rel="noopener">linkedin.com/in/alex-martin</a></span>'
 		+ '<span> • </span><span class="cv-coordonnee"><a href="https://github.com/alex" target="_blank" rel="noopener">GitHub</a></span></p>'));
 
-	// Les autres modèles gardent une seule ligne.
-	afficherCv(article, { modele: "MODERNE", contenu: { identite } });
-	assert.ok(article.innerHTML.includes('<span class="cv-coordonnee">alex@exemple.fr</span><span> · </span><span class="cv-coordonnee"><a href="https://www.linkedin.com/in/alex-martin/"'));
 });
 
 test("les points clés d'une formation s'affichent sans puce, thème en gras, comme le PDF", () => {
@@ -264,7 +269,7 @@ test("les points clés d'une formation s'affichent sans puce, thème en gras, co
 	assert.ok(!article.innerHTML.includes("Thème sans contenu") && !article.innerHTML.includes("<li>"));
 
 	// Modifiable : le thème et le contenu sont deux champs, comme un groupe de compétences.
-	afficherCv(article, { modele: "MODERNE", contenu: { formations } }, null, { editable: true });
+	afficherCv(article, { modele: "CLASSIQUE", contenu: { formations } }, null, { editable: true });
 	assert.ok(article.innerHTML.includes('<strong><span class="cv-champ" data-chemin="formations.0.points.0.theme"'));
 	assert.ok(article.innerHTML.includes('data-chemin="formations.0.points.0.texte"'));
 
@@ -300,7 +305,7 @@ test("l'ordre des sections est un réglage : profil en tête, flèches pour mont
 	const contenu = { profil: "Data engineer.", competences: [{ groupe: "", elements: ["SQL"] }],
 		experiences: [{ poste: "Stage", entreprise: "Nordlys" }], formations: [{ diplome: "Master" }] };
 	const sections = () => [...article.innerHTML.matchAll(/data-section="(\w+)"/g)].map(m => m[1]);
-	afficherCv(article, { modele: "MODERNE", ordreSections: ["formations"], contenu }, null, { editable: true, sections: true });
+	afficherCv(article, { modele: "CLASSIQUE", ordreSections: ["formations"], contenu }, null, { editable: true, sections: true });
 	assert.deepEqual(sections(), ["profil", "formations", "competences", "experiences"]);
 	// Pas de flèches pour le profil ; la première section ne passe pas au-dessus, la dernière ne descend plus.
 	assert.ok(!article.innerHTML.includes('data-deplacer="profil"'));
@@ -308,9 +313,9 @@ test("l'ordre des sections est un réglage : profil en tête, flèches pour mont
 	assert.ok(article.innerHTML.includes('data-deplacer="formations" data-apres="competences"'));
 	assert.ok(article.innerHTML.includes('data-deplacer="experiences" data-apres="" aria-label="Descendre la section Expériences" title="Descendre la section" disabled'));
 
-	// Deux colonnes (Élégant) : chaque colonne suit l'ordre ; ailleurs (analyse, Mes CV, atelier), pas de flèches.
-	afficherCv(article, { modele: "ELEGANT", ordreSections: ["formations"], contenu });
-	assert.deepEqual(sections(), ["profil", "competences", "formations", "experiences"]);
+	// Ailleurs (analyse, Mes CV, atelier), le même ordre, sans flèches.
+	afficherCv(article, { modele: "SOULIGNE", ordreSections: ["formations"], contenu });
+	assert.deepEqual(sections(), ["profil", "formations", "competences", "experiences"]);
 	assert.ok(!article.innerHTML.includes("cv-deplacer"));
 });
 
@@ -318,15 +323,30 @@ test("un titre de section choisi remplace celui de la langue ; il se modifie sur
 	const article = { style: { setProperty() {} } };
 	const contenu = { profil: "Data engineer.", experiences: [{ poste: "Stage", entreprise: "Nordlys" }],
 		titres: { experiences: " Expérience <pro> ", profil: "  " } };
-	afficherCv(article, { modele: "MODERNE", contenu });
+	afficherCv(article, { modele: "CLASSIQUE", contenu });
 	assert.ok(article.innerHTML.includes("<h2><span>Profil</span></h2>"));
 	assert.ok(article.innerHTML.includes("<h2><span>Expérience &lt;pro&gt;</span></h2>"));
 
 	// Atelier (editable seul) : le titre reste du texte. Mon CV (sections) : un champ, avec le titre par défaut s'il est vidé.
-	afficherCv(article, { modele: "MODERNE", contenu }, null, { editable: true });
+	afficherCv(article, { modele: "CLASSIQUE", contenu }, null, { editable: true });
 	assert.ok(!article.innerHTML.includes('data-chemin="titres.'));
-	afficherCv(article, { modele: "MODERNE", contenu }, null, { editable: true, sections: true });
+	afficherCv(article, { modele: "CLASSIQUE", contenu }, null, { editable: true, sections: true });
 	assert.ok(article.innerHTML.includes('<h2><span class="cv-champ" data-chemin="titres.experiences" data-vide="Expériences" contenteditable="plaintext-only" spellcheck="true">Expérience &lt;pro&gt;</span></h2>'));
 	assert.ok(article.innerHTML.includes('aria-label="Monter la section Expérience &lt;pro&gt;"'));
 	assert.deepEqual(normaliserContenu({}).titres, {});
+});
+
+test("la taille de police est un nombre de points, de 9 à 12 par demi-point, posé sur l'article", () => {
+	assert.deepEqual(TAILLES, [9, 9.5, 10, 10.5, 11, 11.5, 12]);
+	assert.equal(nomTaille(10.5), "10,5 pt");
+	assert.equal(reglages({ taille: 11.5 }).taille, 11.5);
+	// Sans taille, ou avec une valeur hors liste (ancien « NORMALE »), le CV est en 10 pt.
+	assert.equal(reglages({}).taille, 10);
+	assert.equal(reglages({ taille: "NORMALE" }).taille, 10);
+	assert.equal(reglages({ taille: 13 }).taille, 10);
+
+	const article = { style: { setProperty() {} } };
+	afficherCv(article, { taille: 10.5, interligne: "SERRE", contenu: {} });
+	assert.equal(article.style.fontSize, "10.5pt");
+	assert.equal(article.className, "cv modele-classique interligne-serre");
 });

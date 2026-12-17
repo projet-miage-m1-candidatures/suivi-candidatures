@@ -3,7 +3,7 @@
 // sur place et s'enregistre seule ; à droite, le score de la dernière analyse et son plan d'action.
 import { appelerApi } from "/api.js";
 import { apiCandidatures, messageErreur } from "/candidatures-outils.js";
-import { afficherCv, echapper, evaluerCv, MODELES, normaliserContenu, reglages } from "/cv-rendu.js";
+import { afficherCv, echapper, evaluerCv, normaliserContenu, reglages } from "/cv-rendu.js";
 import { CHEVRON, barreReglages, basculerMenu, brancherReglages, fermerMenus } from "/reglages-apercu.js";
 import { brancherFeuille, ecrireChemin, LIGNE, lireChemin, placerCurseur } from "/feuille-modifiable.js";
 import { dessinerPages, LARGEUR_PAGE } from "/pages-cv.js";
@@ -221,14 +221,12 @@ function afficherReglages() {
 	$("[data-reglages]").innerHTML = barreReglages(["modele", "couleur", "police", "taille", "interligne", "langue"], valeurs);
 }
 
-// Changer de modèle remet sa police et sa couleur par défaut, comme dans Mon CV.
+// Changer de modèle garde la police et la couleur choisies, comme dans Mon CV.
 brancherReglages($("[data-reglages]"), (cle, valeur) => {
-	if (cle === "modele") Object.assign(cv, { modele: valeur, police: MODELES[valeur].police, couleur: MODELES[valeur].couleur });
-	else cv[cle] = valeur;
+	cv[cle] = valeur;
 	afficherReglages();
 	afficherFeuille();
 	planifier();
-	if (cle === "modele") afficherQualite();
 });
 
 function planifier() {
@@ -698,9 +696,6 @@ function afficherQualite() {
 	const zone = $("[data-qualite]");
 	const monCv = etape => `creer-cv.html?${new URLSearchParams({ id: cv.id, candidature: candidature.id, etape })}`;
 	const conseils = evaluerCv(cv.contenu).aCompleter.map(c => ({ texte: c.texte, href: monCv(c.etape) }));
-	if (MODELES[reglages(cv).modele].colonnes) {
-		conseils.push({ texte: "Votre CV est présenté sur deux colonnes : certains logiciels de recrutement (ATS) les lisent mal. Pour une candidature en ligne, préférez un modèle à une colonne.", menu: "modele" });
-	}
 	zone.replaceChildren(...conseils.map(conseil => {
 		const li = creer("li", "qualite");
 		const corps = creer("div", "action-corps");

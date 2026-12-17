@@ -16,7 +16,7 @@ export function nouveauCv() {
 		modele: "CLASSIQUE",
 		police: "TINOS",
 		couleur: "NOIR",
-		taille: "NORMALE",
+		taille: 10,
 		interligne: "NORMAL",
 		contenu: {
 			identite: { prenom: "", nom: "", titre: "", ville: "", codePostal: "", email: "", telephone: "", mobilite: "", permis: [], liens: [] },

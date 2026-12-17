@@ -40,7 +40,7 @@ record DemandeCv(
 	}
 
 	TailleCv tailleEffective() {
-		return taille == null ? TailleCv.NORMALE : taille;
+		return taille == null ? TailleCv.DEFAUT_CV : taille;
 	}
 
 	InterligneCv interligneEffectif() {

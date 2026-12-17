@@ -40,9 +40,8 @@ public class CvPourLettre {
 	 */
 	public Entete entete(Long candidatId, Long cvId, String contenuAnalyse) {
 		return (cvId == null ? Optional.<Cv>empty() : cvs.findByIdAndUtilisateurId(cvId, candidatId))
-				.map(cv -> entete(cv.getContenu(), cv.getPolice(), cv.getCouleur(), cv.getTaille(), cv.getInterligne()))
-				.orElseGet(() -> entete(lire(contenuAnalyse), PoliceCv.SOURCE_SERIF_4, CouleurCv.BLEU, TailleCv.NORMALE,
-						InterligneCv.NORMAL));
+				.map(cv -> entete(cv.getContenu(), cv.getPolice(), cv.getCouleur(), cv.getInterligne()))
+				.orElseGet(() -> entete(lire(contenuAnalyse), PoliceCv.SOURCE_SERIF_4, CouleurCv.BLEU, InterligneCv.NORMAL));
 	}
 
 	private static ContenuCv lire(String contenu) {
@@ -56,17 +55,16 @@ public class CvPourLettre {
 		}
 	}
 
-	private static Entete entete(ContenuCv contenu, PoliceCv police, CouleurCv couleur, TailleCv taille,
-			InterligneCv interligne) {
+	private static Entete entete(ContenuCv contenu, PoliceCv police, CouleurCv couleur, InterligneCv interligne) {
 		ContenuCv.Identite identite = contenu == null ? null : contenu.identite();
 		if (identite == null) {
-			return new Entete("", List.of(), "", police, couleur, taille, interligne);
+			return new Entete("", List.of(), "", police, couleur, interligne);
 		}
 		String contact = joindre(Stream.of(identite.ville(), identite.telephone(), identite.email()));
 		String liens = joindre(identite.liens() == null ? Stream.empty() : identite.liens().stream().map(ContenuCv.Lien::url));
 		List<String> coordonnees = Stream.of(contact, liens).filter(ligne -> !ligne.isEmpty()).toList();
 		return new Entete(identite.nomComplet(), coordonnees, sansEspacesAuxBords(identite.ville()), police, couleur,
-				taille, interligne);
+				interligne);
 	}
 
 	private static String joindre(Stream<String> valeurs) {
@@ -77,8 +75,8 @@ public class CvPourLettre {
 	public record Pdf(String nom, byte[] contenu) {
 	}
 
-	/** En-tête de la lettre : nom, lignes de coordonnées, ville (pour la date) et mise en forme du CV. */
+	/** En-tête de la lettre : nom, lignes de coordonnées, ville (pour la date) et mise en forme du CV (sauf la taille). */
 	public record Entete(String nom, List<String> coordonnees, String ville, PoliceCv police, CouleurCv couleur,
-			TailleCv taille, InterligneCv interligne) {
+			InterligneCv interligne) {
 	}
 }

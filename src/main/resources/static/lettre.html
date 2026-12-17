@@ -202,7 +202,7 @@
 <script type="module">
 import { appelerApi } from "/api.js";
 import { apiCandidatures, messageErreur } from "/candidatures-outils.js";
-import { COULEURS, POLICES, nomComplet, reglages } from "/cv-rendu.js";
+import { COULEURS, POLICES, TAILLE_LETTRE, nomComplet, reglages } from "/cv-rendu.js";
 import { barreReglages, brancherReglages } from "/reglages-apercu.js";
 
 // Page « Ma lettre de motivation » : lettre.html?candidature=ID.
@@ -314,7 +314,8 @@ function afficherTexte() {
 // ---------- Mise en forme : celle de la lettre, sinon celle du CV ----------
 
 function miseEnForme() {
-	const duCv = cv ? reglages(cv) : { police: "SOURCE_SERIF_4", couleur: "BLEU", taille: "NORMALE", interligne: "NORMAL" };
+	// La taille ne suit pas le CV : une lettre se lit plus grand (11 pt par défaut).
+	const duCv = { ...(cv ? reglages(cv) : { police: "SOURCE_SERIF_4", couleur: "BLEU", interligne: "NORMAL" }), taille: TAILLE_LETTRE };
 	const propre = lettre?.miseEnForme ?? {};
 	return Object.fromEntries(["police", "couleur", "taille", "interligne"].map(cle => [cle, propre[cle] ?? duCv[cle]]));
 }
@@ -324,8 +325,8 @@ function appliquerMiseEnForme() {
 	feuille.style.setProperty("--l-police", POLICES[m.police].css);
 	feuille.style.setProperty("--l-titres", COULEURS[m.couleur].titres);
 	feuille.style.setProperty("--l-texte", COULEURS[m.couleur].texte);
-	feuille.classList.remove("taille-petite", "taille-grande", "interligne-serre", "interligne-aere");
-	if (m.taille !== "NORMALE") feuille.classList.add(`taille-${m.taille.toLowerCase()}`);
+	feuille.style.fontSize = `${m.taille}pt`;
+	feuille.classList.remove("interligne-serre", "interligne-aere");
 	if (m.interligne !== "NORMAL") feuille.classList.add(`interligne-${m.interligne.toLowerCase()}`);
 
 	$("[data-reglages]").innerHTML = barreReglages(["couleur", "police", "taille", "interligne"], m);

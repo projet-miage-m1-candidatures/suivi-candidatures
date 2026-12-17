@@ -1,6 +1,6 @@
 // Barre de réglages de l'aperçu PDF, partagée par Mon CV, l'atelier CV et la lettre :
 // un bouton par réglage (modèle, couleur, police, taille, interligne, langue), chacun avec son menu.
-import { MODELES, POLICES, COULEURS, TAILLES, INTERLIGNES } from "/cv-rendu.js";
+import { MODELES, POLICES, COULEURS, TAILLES, INTERLIGNES, nomTaille } from "/cv-rendu.js";
 
 export const CHEVRON = `<svg aria-hidden="true" viewBox="0 0 12 8" width="11" height="8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1.5l5 5 5-5"/></svg>`;
 
@@ -18,8 +18,10 @@ function options(cle, valeurs) {
 				.map(([v, x]) => option(v, `<span style="font-family:${x.css}">${x.nom}</span>`)).join("");
 			return groupe("Sans empattement", v => !SERIF.includes(v)) + groupe("Avec empattement", v => SERIF.includes(v));
 		}
+		case "taille":
+			return TAILLES.map(t => option(t, nomTaille(t))).join("");
 		default: {
-			const liste = { modele: MODELES, taille: TAILLES, interligne: INTERLIGNES, langue: LANGUES }[cle];
+			const liste = { modele: MODELES, interligne: INTERLIGNES, langue: LANGUES }[cle];
 			return Object.entries(liste).map(([v, x]) => option(v, x.nom)).join("");
 		}
 	}
@@ -34,6 +36,9 @@ export function barreReglages(cles, valeurs) {
 <div class="menu-reglage" role="menu" aria-label="${libelle}" hidden>${options(cle, valeurs)}</div></div>`;
 	}).join("");
 }
+
+/** Valeur d'un choix de menu : la taille est un nombre de points, les autres réglages un nom. */
+export const valeurReglage = bouton => bouton.dataset.reglage === "taille" ? Number(bouton.dataset.valeur) : bouton.dataset.valeur;
 
 /** Ferme les menus ouverts, sauf celui du bouton donné. */
 export function fermerMenus(sauf) {
@@ -63,7 +68,7 @@ export function brancherReglages(zone, choisir) {
 		if (bouton?.dataset.menu) basculerMenu(bouton);
 		else if (bouton?.dataset.reglage) {
 			fermerMenus();
-			choisir(bouton.dataset.reglage, bouton.dataset.valeur);
+			choisir(bouton.dataset.reglage, valeurReglage(bouton));
 			zone.querySelector(`[data-menu="${bouton.dataset.reglage}"]`)?.focus();
 		}
 	});

@@ -47,8 +47,8 @@ public class Cv {
 	@Column(nullable = false, length = 20)
 	private CouleurCv couleur;
 
-	@Enumerated(EnumType.STRING)
-	@Column(nullable = false, length = 20)
+	@Convert(converter = TailleCv.Colonne.class)
+	@Column(nullable = false, precision = 3, scale = 1)
 	private TailleCv taille;
 
 	@Enumerated(EnumType.STRING)

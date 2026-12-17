@@ -1350,10 +1350,10 @@ class CvControllerTests {
 		assertThat(cv.path("ordreSections")).isEqualTo(json.valueToTree(OrdreSections.DEFAUT));
 		assertThat(cv.path("titre").asString()).isEqualTo(demande.titre());
 		assertThat(cv.path("langue").asString()).isEqualTo("FR");
-		assertThat(cv.path("modele").asString()).isEqualTo("MODERNE");
+		assertThat(cv.path("modele").asString()).isEqualTo("SOULIGNE");
 		assertThat(cv.path("police").asString()).isEqualTo("LATO");
 		assertThat(cv.path("couleur").asString()).isEqualTo("BORDEAUX");
-		assertThat(cv.path("taille").asString()).isEqualTo("PETITE");
+		assertThat(cv.path("taille").asDouble()).isEqualTo(9.5);
 		assertThat(cv.path("interligne").asString()).isEqualTo("SERRE");
 		assertThat(date(cv, "dateCreation")).isEqualTo(date(cv, "dateModification"));
 		assertThat(cv.path("dateAmeliorationIa").isNull()).isTrue();
@@ -1439,7 +1439,7 @@ class CvControllerTests {
 		demande.put("titre", "CV réécrit");
 		demande.put("langue", "EN");
 		demande.put("couleur", "SAPIN");
-		demande.put("taille", "GRANDE");
+		demande.put("taille", 11.5);
 		demande.put("interligne", "AERE");
 		JsonNode contenu = json.valueToTree(new ContenuCv(IDENTITE, "", List.of(), List.of(), List.of(), List.of(),
 				List.of(), List.of(), List.of(), List.of(), new ContenuCv.Disponibilite(false, ""), Map.of()));
@@ -1451,7 +1451,7 @@ class CvControllerTests {
 		assertThat(cv.path("titre").asString()).isEqualTo("CV réécrit");
 		assertThat(cv.path("langue").asString()).isEqualTo("EN");
 		assertThat(cv.path("couleur").asString()).isEqualTo("SAPIN");
-		assertThat(cv.path("taille").asString()).isEqualTo("GRANDE");
+		assertThat(cv.path("taille").asDouble()).isEqualTo(11.5);
 		assertThat(cv.path("interligne").asString()).isEqualTo("AERE");
 		assertThat(cv.path("contenu")).isEqualTo(contenu);
 		assertThat(date(cv, "dateCreation")).isEqualTo(date(premier, "dateCreation"));
@@ -1529,13 +1529,13 @@ class CvControllerTests {
 	}
 
 	@Test
-	void telechargeLeCvChronologiqueEnPdfAvecUnNomDeFichierAscii() throws Exception {
+	void telechargeLeCvEnPdfAvecUnNomDeFichierAscii() throws Exception {
 		Navigateur candidat = connecter();
 		ObjectNode demande = json.valueToTree(exemple("CV à télécharger"));
-		demande.put("modele", "CHRONOLOGIQUE").put("police", "GELASIO");
+		demande.put("modele", "PROLONGE").put("police", "GELASIO");
 		((ObjectNode) demande.path("contenu").path("identite")).put("prenom", "Élodie").put("nom", "Dupré");
 		JsonNode cree = creerCv(candidat, demande);
-		assertThat(cree.path("modele").asString()).isEqualTo("CHRONOLOGIQUE");
+		assertThat(cree.path("modele").asString()).isEqualTo("PROLONGE");
 		assertThat(cree.path("police").asString()).isEqualTo("GELASIO");
 		long id = cree.path("id").asLong();
 
@@ -1586,8 +1586,13 @@ class CvControllerTests {
 		ObjectNode modeleInvalide = json.valueToTree(exemple("CV invalide"));
 		modeleInvalide.put("modele", "INCONNU");
 		assertThat(probleme(candidat.envoyerCv("POST", "", modeleInvalide), 400)).contains("modèle");
+		for (double taille : new double[] {8.5, 10.25, 12.5}) {
+			ObjectNode tailleInvalide = json.valueToTree(exemple("CV invalide"));
+			tailleInvalide.put("taille", taille);
+			assertThat(probleme(candidat.envoyerCv("POST", "", tailleInvalide), 400)).contains("taille");
+		}
 		ObjectNode policeInvalide = json.valueToTree(exemple("CV invalide"));
-		policeInvalide.put("modele", "CHRONOLOGIQUE").put("police", "INCONNUE");
+		policeInvalide.put("modele", "SEPARE").put("police", "INCONNUE");
 		assertThat(probleme(candidat.envoyerCv("POST", "", policeInvalide), 400)).contains("police");
 		assertThat(probleme(candidat.envoyerCv("GET", "/invalide", null), 400)).contains("identifiant du CV");
 		assertThat(listerCv(candidat)).isEmpty();
@@ -1690,7 +1695,7 @@ class CvControllerTests {
 		assertThat(listerCv(candidat)).containsExactly(cv);
 		assertThat(cv.path("police").asString()).isEqualTo("SOURCE_SERIF_4");
 		assertThat(cv.path("couleur").asString()).isEqualTo("NOIR");
-		assertThat(cv.path("taille").asString()).isEqualTo("NORMALE");
+		assertThat(cv.path("taille").asDouble()).isEqualTo(10);
 		assertThat(cv.path("interligne").asString()).isEqualTo("NORMAL");
 		JsonNode contenu = cv.path("contenu");
 		JsonNode identite = contenu.path("identite");
@@ -1790,31 +1795,31 @@ class CvControllerTests {
 		Navigateur candidat = connecter();
 		Map<ModeleCv, List<String>> reglages = Map.of(
 				ModeleCv.CLASSIQUE, List.of("TINOS", "NOIR"),
-				ModeleCv.MODERNE, List.of("INTER", "BLEU"),
-				ModeleCv.COMPACT, List.of("IBM_PLEX_SANS", "NOIR"),
-				ModeleCv.ELEGANT, List.of("EB_GARAMOND", "MARINE"),
-				ModeleCv.EPURE, List.of("LATO", "ANTHRACITE"),
-				ModeleCv.CHRONOLOGIQUE, List.of("GELASIO", "BLEU"));
+				ModeleCv.SOULIGNE, List.of("TINOS", "BLEU"),
+				ModeleCv.SEPARE, List.of("TINOS", "BLEU"),
+				ModeleCv.PROLONGE, List.of("TINOS", "BLEU"),
+				ModeleCv.CENTRE_SOULIGNE, List.of("TINOS", "BLEU"),
+				ModeleCv.CENTRE_SEPARE, List.of("TINOS", "BLEU"));
 		for (var choix : reglages.entrySet()) {
 			ObjectNode demande = json.valueToTree(exemple("CV avec réglages par défaut"));
 			demande.put("modele", choix.getKey().name());
 			demande.remove(List.of("police", "couleur", "taille", "interligne"));
 			JsonNode cv = creerCv(candidat, demande);
 			assertThat(List.of(cv.path("police").asString(), cv.path("couleur").asString())).isEqualTo(choix.getValue());
-			assertThat(cv.path("taille").asString()).isEqualTo("NORMALE");
+			assertThat(cv.path("taille").asDouble()).isEqualTo(10);
 			assertThat(cv.path("interligne").asString()).isEqualTo("NORMAL");
 		}
 
 		JsonNode cv = creerCv(candidat, exemple("CV avec police"));
 		long id = cv.path("id").asLong();
 		ObjectNode demande = ((ObjectNode) cv).deepCopy();
-		demande.put("modele", "COMPACT");
+		demande.put("modele", "CLASSIQUE");
 		demande.remove(List.of("police", "couleur", "taille", "interligne"));
 		assertThat(candidat.envoyerCv("PUT", "/" + id, demande).statusCode()).isEqualTo(200);
 		JsonNode relu = lireCv(candidat, id);
-		assertThat(relu.path("police").asString()).isEqualTo("IBM_PLEX_SANS");
+		assertThat(relu.path("police").asString()).isEqualTo("TINOS");
 		assertThat(relu.path("couleur").asString()).isEqualTo("NOIR");
-		assertThat(relu.path("taille").asString()).isEqualTo("NORMALE");
+		assertThat(relu.path("taille").asDouble()).isEqualTo(10);
 		assertThat(relu.path("interligne").asString()).isEqualTo("NORMAL");
 	}
 
@@ -1831,7 +1836,7 @@ class CvControllerTests {
 				List.of(new ContenuCv.Langue("Anglais", "C1")),
 				List.of(new ContenuCv.Certification("SQL", "Exemple", "2026-05", "https://example.test/certification")),
 				new ContenuCv.Disponibilite(false, "2026-12-01"), Map.of());
-		return new DemandeCv(titre, LangueCv.FR, ModeleCv.MODERNE, PoliceCv.LATO, CouleurCv.BORDEAUX, TailleCv.PETITE,
+		return new DemandeCv(titre, LangueCv.FR, ModeleCv.SOULIGNE, PoliceCv.LATO, CouleurCv.BORDEAUX, new TailleCv(9.5),
 				InterligneCv.SERRE, contenu);
 	}
 

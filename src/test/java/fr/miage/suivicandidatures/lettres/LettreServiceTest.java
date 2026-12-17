@@ -167,7 +167,7 @@ class LettreServiceTest {
 		ContenuLettre texte = new ContenuLettre("Objet", "Accroche", "Corps", "Conclusion", "Politesse");
 		existante.remplacer(texte);
 		when(lettres.findByCandidatureId(1L)).thenReturn(Optional.of(existante));
-		MiseEnForme lora = new MiseEnForme(PoliceCv.LORA, null, TailleCv.GRANDE, null);
+		MiseEnForme lora = new MiseEnForme(PoliceCv.LORA, null, new TailleCv(12), null);
 
 		LettreMotivation lettre = service(INTERDIT).mettreEnForme(1L, lora);
 

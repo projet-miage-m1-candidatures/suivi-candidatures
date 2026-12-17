@@ -57,22 +57,18 @@ class CvHtml {
 		contexte.setVariable("anglais", anglais);
 		contexte.setVariable("langue", anglais ? "en" : "fr");
 		contexte.setVariable("titreCv", cv.getTitre());
-		String taille = cv.getTaille() == TailleCv.NORMALE ? "" : " taille-" + cv.getTaille().name().toLowerCase(Locale.ROOT);
 		String interligne = cv.getInterligne() == InterligneCv.NORMAL ? ""
 				: " interligne-" + cv.getInterligne().name().toLowerCase(Locale.ROOT);
-		ModeleCv modele = cv.getModele();
-		contexte.setVariable("classeCv", "cv modele-" + modele.name().toLowerCase(Locale.ROOT) + taille + interligne);
-		contexte.setVariable("styleCv", "--cv-police: %s; --cv-titres: %s; --cv-texte: %s;"
-				.formatted(cv.getPolice().familleCss(), cv.getCouleur().titres(), cv.getCouleur().texte()));
-		contexte.setVariable("colonnes", modele.deuxColonnes());
-		contexte.setVariable("harvard", modele.harvard());
-		String separateur = modele.separateur();
+		contexte.setVariable("classeCv", "cv " + cv.getModele().classesCss() + interligne);
+		contexte.setVariable("styleCv", "font-size: %s; --cv-police: %s; --cv-titres: %s; --cv-texte: %s;"
+				.formatted(cv.getTaille().css(), cv.getPolice().familleCss(), cv.getCouleur().titres(), cv.getCouleur().texte()));
+		String separateur = ModeleCv.SEPARATEUR;
 		contexte.setVariable("sep", separateur);
 		contexte.setVariable("css", css);
 		contexte.setVariable("nom", siRenseigne(identite.nomComplet()));
 		contexte.setVariable("posteVise", siRenseigne(identite.titre()));
 		contexte.setVariable("profil", siRenseigne(contenu.profil()));
-		contexte.setVariable("contact", contact(identite, modele));
+		contexte.setVariable("contact", contact(identite));
 		contexte.setVariable("titres", TITRES.entrySet().stream().collect(toMap(Map.Entry::getKey, titre -> {
 			String choisi = contenu.titres().get(titre.getKey());
 			return renseigne(choisi) ? sansEspacesAuxBords(choisi) : titre.getValue().get(anglais ? 1 : 0);
@@ -111,15 +107,12 @@ class CvHtml {
 		contexte.setVariable("langues", langues);
 		contexte.setVariable("interets", interets);
 		// Les sections dans l'ordre du CV, par nom de fragment (sections.html) ; le profil reste en tête.
-		boolean regrouper = modele.languesAvecInterets() && !langues.isEmpty() && !interets.isEmpty();
-		List<String> ordre = cv.getOrdreSections();
-		contexte.setVariable("sections", fragments(ordre, regrouper));
-		contexte.setVariable("cote", fragments(ordre.stream().filter(s -> !OrdreSections.PRINCIPALES.contains(s)).toList(), regrouper));
-		contexte.setVariable("principal", ordre.stream().filter(OrdreSections.PRINCIPALES::contains).toList());
+		boolean regrouper = !langues.isEmpty() && !interets.isEmpty();
+		contexte.setVariable("sections", fragments(cv.getOrdreSections(), regrouper));
 		return moteur.process("cv/cv", contexte);
 	}
 
-	/** Classique : langues et centres d'intérêt remplis forment une seule section, à la place des langues. */
+	/** Langues et centres d'intérêt remplis forment une seule section, à la place des langues. */
 	private static List<String> fragments(List<String> sections, boolean regrouper) {
 		return regrouper ? sections.stream().filter(s -> !s.equals("centresInteret"))
 				.map(s -> s.equals("langues") ? "languesEtInterets" : s).toList() : sections;
@@ -129,18 +122,13 @@ class CvHtml {
 		return DatesCv.periode(sansEspacesAuxBords(debut), sansEspacesAuxBords(fin), enCours, ouverte, anglais);
 	}
 
-	/**
-	 * Lignes de coordonnées. Une seule d'habitude ; Classique (Harvard) : les coordonnées, puis les liens sur leur
-	 * propre ligne, pour que la coupure ne dépende pas de la largeur.
-	 */
-	private static List<List<Contact>> contact(ContenuCv.Identite identite, ModeleCv modele) {
+	/** Lignes de coordonnées : les coordonnées, puis les liens sur leur propre ligne, pour que la coupure ne dépende pas de la largeur. */
+	private static List<List<Contact>> contact(ContenuCv.Identite identite) {
 		List<Contact> ville = texte(identite.localite());
 		List<Contact> email = texte(identite.email());
 		List<Contact> telephone = texte(telephone(identite.telephone()));
 		List<Contact> liens = identite.liens().stream().map(CvHtml::lien).filter(Objects::nonNull).toList();
-		Stream<List<Contact>> lignes = modele.harvard() ? Stream.of(ensemble(ville, email, telephone), liens)
-				: Stream.of(ensemble(ville, email, telephone, liens));
-		return lignes.filter(ligne -> !ligne.isEmpty()).toList();
+		return Stream.of(ensemble(ville, email, telephone), liens).filter(ligne -> !ligne.isEmpty()).toList();
 	}
 
 	/** Lien de l'en-tête : son libellé, sinon son adresse courte. Aucun si l'adresse n'est pas une adresse web. */

@@ -14,19 +14,8 @@
 	</header>
 	<!--/* Les sections dans l'ordre choisi pour ce CV (CvHtml, OrdreSections), le profil toujours en tête.
 	     th:replace passe avant th:each sur une même balise : la boucle l'entoure. */-->
-	<div class="cv-colonnes" th:if="${colonnes}">
-		<div class="cv-cote">
-			<th:block th:replace="~{cv/sections :: profil}"></th:block>
-			<th:block th:each="section : ${cote}"><th:block th:replace="~{cv/sections :: __${section}__}"></th:block></th:block>
-		</div>
-		<div class="cv-principal">
-			<th:block th:each="section : ${principal}"><th:block th:replace="~{cv/sections :: __${section}__}"></th:block></th:block>
-		</div>
-	</div>
-	<th:block th:unless="${colonnes}">
-		<th:block th:replace="~{cv/sections :: profil}"></th:block>
-		<th:block th:each="section : ${sections}"><th:block th:replace="~{cv/sections :: __${section}__}"></th:block></th:block>
-	</th:block>
+	<th:block th:replace="~{cv/sections :: profil}"></th:block>
+	<th:block th:each="section : ${sections}"><th:block th:replace="~{cv/sections :: __${section}__}"></th:block></th:block>
 </article>
 </body>
 </html>

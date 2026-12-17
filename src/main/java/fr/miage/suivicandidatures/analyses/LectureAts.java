@@ -27,8 +27,7 @@ final class LectureAts {
 		String sectionDates = sectionDateInvalide(contenu);
 
 		List<Regle> regles = List.of(
-				new Regle("Une seule colonne, sans tableau",
-						cv.deuxColonnes() ? "Le modèle Élégant utilise deux colonnes." : null),
+				new Regle("Une seule colonne, sans tableau", null),
 				new Regle("Titres de sections standard", null),
 				new Regle("Du vrai texte, pas une image", null),
 				new Regle("Ni icônes ni photo à la place du texte", null),
@@ -36,10 +35,6 @@ final class LectureAts {
 				new Regle("Coordonnées complètes", detailCoordonnees(email, telephone)));
 
 		List<Probleme> problemes = new ArrayList<>();
-		if (cv.deuxColonnes()) {
-			problemes.add(new Probleme("Modèle à deux colonnes", "Les colonnes peuvent perturber l'ordre de lecture.",
-					Gravite.GENANT, 0));
-		}
 		if (sectionDates != null) {
 			problemes.add(new Probleme("Dates au format irrégulier", "Les dates au format AAAA ou AAAA-MM sont plus faciles à lire.",
 					Gravite.GENANT, TexteCv.etape(sectionDates)));
