@@ -47,13 +47,18 @@ button{font-family:inherit}
 .resume{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:16px;background:#f1f6fd}
 .resume strong{display:block;font-size:15px}
 .resume span{font-size:13.5px;color:#4a5f86}
-.resume-actions{display:flex;gap:8px;flex:none}
+.resume-actions{display:flex;align-items:center;gap:8px;flex:none}
+.fleches{display:flex;flex-direction:column;gap:2px;flex:none}
+.fleches button{width:26px;height:20px;padding:0;border:0;border-radius:6px;background:transparent;color:#7d8aa3;font:700 13px/1 'Instrument Sans',system-ui,sans-serif;cursor:pointer}
+.fleches button:hover:not(:disabled){background:#eaf1fd;color:#1d4fa8}
+.fleches button:disabled{opacity:.3;cursor:default}
 .editeur{display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:18px;border:1.5px solid #bcd3f5}
 .editeur h3{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:24px}
 .ligne-liste{display:flex;gap:10px;align-items:center}
 .ligne-liste input{flex:1;min-width:0;min-height:44px;box-sizing:border-box;padding:10px 14px;border-radius:14px;border:1.5px solid #bcd3f5;font-family:inherit;font-size:15px;color:#0f2a5c}
 .rangee{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:10px;align-items:end}
-.rangee-langue,.rangee-lien{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+.rangee-langue{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto}
+.rangee .fleches{margin-bottom:3px}
 .rangee-lien{grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto}
 .date{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px}
 .date select,.date input{width:100%;min-height:46px;box-sizing:border-box;padding:10px 12px;border-radius:14px;border:1.5px solid #bcd3f5;background-color:#fff;color:#0f2a5c;font-family:inherit;font-size:15px}
@@ -71,7 +76,9 @@ button{font-family:inherit}
 .corbeille{display:inline-flex;align-items:center;justify-content:center;flex:none;width:38px;height:38px;padding:0;border:0;border-radius:10px;background:transparent;color:#7d8aa3;cursor:pointer}
 .corbeille:hover{background:#fdecee;color:#a02738}
 .rangee .corbeille{margin-bottom:4px}
-.groupe-competences{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) 32px;gap:8px;align-items:center}
+.groupe-competences{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto 32px;gap:8px;align-items:center}
+/* Sans flèches (un seul élément), la corbeille garde la dernière colonne. */
+.groupe-competences .corbeille,.rangee-langue .corbeille{grid-column:-2}
 .groupe-competences input{width:100%;min-height:44px;box-sizing:border-box;padding:10px 14px;border-radius:14px;border:1.5px solid #bcd3f5;background:#fff;color:#0f2a5c;font-family:inherit;font-size:15px}
 .groupe-competences .corbeille{width:32px;height:32px}
 .groupe-competences.entetes span{font-size:13px;font-weight:600;color:#4a5f86}
@@ -539,20 +546,29 @@ function boutonAjouter(chemin, texte) {
 	return `<button type="button" class="lien" data-ajouter="${chemin}">+ ${texte}</button>`;
 }
 
-function resume(liste, index, titre, detail) {
+// Flèches ↑ ↓ d'un élément de liste : l'ordre de la liste est celui du CV. Rien quand la liste n'a qu'un élément.
+function fleches(liste, index, longueur, element) {
+	if (longueur < 2) return "";
+	const fleche = (sens, signe, action) => `<button type="button" data-deplacer-element="${liste}.${index}" data-sens="${sens}" aria-label="${action} ${element}" title="${action}"${index + sens < 0 || index + sens >= longueur ? " disabled" : ""}>${signe}</button>`;
+	return `<span class="fleches">${fleche(-1, "↑", "Monter")}${fleche(1, "↓", "Descendre")}</span>`;
+}
+
+function resume(liste, index, titre, detail, deplacer = "") {
 	return `<div class="resume"><div style="min-width:0"><strong>${titre}</strong><span>${detail}</span></div>
-<div class="resume-actions"><button type="button" class="bouton bouton-petit" data-ouvrir="${liste}.${index}">Modifier</button>
+<div class="resume-actions">${deplacer}<button type="button" class="bouton bouton-petit" data-ouvrir="${liste}.${index}">Modifier</button>
 ${corbeille(`contenu.${liste}.${index}`, "Supprimer")}</div></div>`;
 }
 
 // Liste d'éléments repliés en résumés, avec un seul élément ouvert à la fois.
-function listeEditee(cle, { titre, detail, editeur, ajouter }) {
+// « element » (« ce projet ») ajoute les flèches ↑ ↓ ; sans lui (expériences, formations), la liste est triée par date.
+function listeEditee(cle, { titre, detail, editeur, ajouter, element }) {
 	const liste = etat.cv.contenu[cle];
 	const ouvert = etat.ouvert[cle];
 	const ordonnee = cle === "experiences" || cle === "formations" ? trierChronologiquement(liste) : liste;
-	const resumes = ordonnee.map(element => {
-		const index = liste.indexOf(element);
-		return index === ouvert ? "" : resume(cle, index, echapper(titre(element)), echapper(detail(element)));
+	const resumes = ordonnee.map(entree => {
+		const index = liste.indexOf(entree);
+		return index === ouvert ? "" : resume(cle, index, echapper(titre(entree)), echapper(detail(entree)),
+			element ? fleches(`contenu.${cle}`, index, liste.length, element) : "");
 	}).join("");
 	const edition = ouvert !== null && liste[ouvert]
 		? `<div class="editeur">${editeur(`contenu.${cle}.${ouvert}`, liste[ouvert])}
@@ -590,7 +606,7 @@ function panneauCompetences() {
 	const groupes = etat.cv.contenu.competences.map((g, i) => `<div class="groupe-competences">
 <input data-chemin="contenu.competences.${i}.groupe" value="${echapper(g.groupe)}" placeholder="Langages" aria-label="Thème du groupe ${i + 1}">
 <input data-virgules="contenu.competences.${i}.elements" value="${echapper(g.elements.join(", "))}" placeholder="SQL, Python, Java" aria-label="Compétences du groupe ${i + 1}, séparées par des virgules">
-${corbeille(`contenu.competences.${i}`, "Retirer ce groupe")}</div>`).join("");
+${fleches("contenu.competences", i, etat.cv.contenu.competences.length, "ce groupe")}${corbeille(`contenu.competences.${i}`, "Retirer ce groupe")}</div>`).join("");
 	const tableau = groupes ? `<div class="groupe-competences entetes" aria-hidden="true"><span>Thème</span><span>Compétences</span></div>${groupes}` : "";
 	return `<h2>Compétences</h2><p class="aide">Placées juste après le résumé : c'est ce que le recruteur et les logiciels de tri lisent en premier.</p>
 <div class="champ"><span>Compétences techniques</span><p class="aide" style="margin:0">Un thème par ligne ; séparez les compétences par des virgules.</p>${tableau}${boutonAjouter("contenu.competences", "Ajouter un groupe")}</div>
@@ -609,7 +625,7 @@ ${listeEditee("experiences", {
 		editeur: (base, e) => {
 			const realisations = e.realisations.map((r, j) =>
 				`<div class="ligne-liste"><input data-chemin="${base}.realisations.${j}" value="${echapper(r)}" aria-label="Réalisation ${j + 1}">
-${corbeille(`${base}.realisations.${j}`, "Retirer cette réalisation")}</div>`).join("");
+${fleches(`${base}.realisations`, j, e.realisations.length, "cette réalisation")}${corbeille(`${base}.realisations.${j}`, "Retirer cette réalisation")}</div>`).join("");
 			const avecDescription = rempli(e.description) || etat.descriptions.has(base);
 			const description = avecDescription
 				? `<div class="champ"><span>Description</span><div class="ligne-liste ligne-texte">
@@ -665,7 +681,7 @@ function champPoints(base, points) {
 	const lignes = points.map((p, j) => `<div class="groupe-competences">
 <input data-chemin="${base}.points.${j}.theme" value="${echapper(p.theme)}" placeholder="Spécialisation" aria-label="Thème du point clé ${j + 1}">
 <input data-chemin="${base}.points.${j}.texte" value="${echapper(p.texte)}" placeholder="Ingénierie des données" aria-label="Contenu du point clé ${j + 1}">
-${corbeille(`${base}.points.${j}`, "Retirer ce point clé")}</div>`).join("");
+${fleches(`${base}.points`, j, points.length, "ce point clé")}${corbeille(`${base}.points.${j}`, "Retirer ce point clé")}</div>`).join("");
 	const tableau = lignes ? `<div class="groupe-competences entetes" aria-hidden="true"><span>Thème</span><span>Contenu</span></div>${lignes}` : "";
 	return `<div class="champ"><span>Points clés</span><p class="aide" style="margin:0">Spécialisation, mémoire, cours suivis… Le thème est facultatif.</p>${tableau}${boutonAjouter(`${base}.points`, "Ajouter un point clé")}</div>`;
 }
@@ -680,6 +696,7 @@ function listeProjets() {
 		titre: p => p.titre?.trim() || "Projet sans titre",
 		detail: p => [periode(p, "FR"), adresseWeb(p.lien) ? "titre cliquable" : rempli(p.lien) ? "lien à corriger" : ""].filter(Boolean).join(" · "),
 		ajouter: "Ajouter un projet",
+		element: "ce projet",
 		editeur: (base, p) => `<h3>${p.titre?.trim() ? "Modifier le projet" : "Nouveau projet"}</h3>${champsProjet(base)}`,
 	});
 }
@@ -704,7 +721,7 @@ function panneauLangues() {
 ${champ("Langue", `contenu.langues.${i}.langue`)}
 <label class="champ"><span>Niveau</span><select data-chemin="contenu.langues.${i}.niveau">
 <option value="">Choisir</option>${optionAPreciser(l.niveau?.trim(), NIVEAUX_LANGUE)}${NIVEAUX_LANGUE.map(n => `<option${n === l.niveau ? " selected" : ""}>${n}</option>`).join("")}</select></label>
-${corbeille(`contenu.langues.${i}`, "Retirer cette langue")}</div>`).join("");
+${fleches("contenu.langues", i, etat.cv.contenu.langues.length, "cette langue")}${corbeille(`contenu.langues.${i}`, "Retirer cette langue")}</div>`).join("");
 	return `<h2>Langues</h2><p class="aide">Niveau du cadre européen (A1 à C2) ou langue maternelle.</p>
 ${langues}${boutonAjouter("contenu.langues", "Ajouter une langue")}`;
 }
@@ -719,6 +736,7 @@ function listeCertifications() {
 		titre: x => [x.nom, x.organisme].filter(v => v?.trim()).join(" · ") || "Certification sans titre",
 		detail: x => [formaterDate(x.date, "FR"), adresseWeb(x.lien) ? "titre cliquable" : rempli(x.lien) ? "lien à corriger" : ""].filter(Boolean).join(" · "),
 		ajouter: "Ajouter une certification",
+		element: "cette certification",
 		editeur: (base, x) => `<h3>${x.nom?.trim() ? "Modifier la certification" : "Nouvelle certification"}</h3>${champsCertification(base)}`,
 	});
 }
@@ -2018,6 +2036,22 @@ document.addEventListener("click", async evenement => {
 		apresModification();
 		const fleches = `[data-deplacer="${d.deplacer}"]:not(:disabled)`;
 		(feuille.querySelector(`${fleches}[data-${d.avant !== undefined ? "avant" : "apres"}]`) ?? feuille.querySelector(fleches))?.focus();
+	} else if (d.deplacerElement) {
+		// Flèche d'un élément du formulaire : il échange sa place avec son voisin ; l'éditeur ouvert suit son élément.
+		// Le focus reste sur la même flèche de l'élément déplacé, ou passe à l'autre quand il arrive en haut ou en bas.
+		const cles = d.deplacerElement.split(".");
+		const de = Number(cles.pop());
+		const vers = de + Number(d.sens);
+		const chemin = cles.join(".");
+		const liste = lire(chemin);
+		[liste[de], liste[vers]] = [liste[vers], liste[de]];
+		const cle = cles.at(-1);
+		if (cle in etat.ouvert) etat.ouvert[cle] = { [de]: vers, [vers]: de }[etat.ouvert[cle]] ?? etat.ouvert[cle];
+		afficherPanneau();
+		apresModification();
+		const panneau = $("[data-panneau]");
+		const voisines = `[data-deplacer-element="${chemin}.${vers}"]:not(:disabled)`;
+		(panneau.querySelector(`${voisines}[data-sens="${d.sens}"]`) ?? panneau.querySelector(voisines))?.focus();
 	} else if (d.aller !== undefined) {
 		etat.etape = Number(d.aller);
 		fermerEditeurs();
