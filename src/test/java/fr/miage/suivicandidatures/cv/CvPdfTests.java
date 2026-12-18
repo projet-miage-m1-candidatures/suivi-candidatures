@@ -2,9 +2,15 @@ package fr.miage.suivicandidatures.cv;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import java.awt.Color;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -14,9 +20,12 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
+
+import javax.imageio.ImageIO;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -40,7 +49,7 @@ import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 class CvPdfTests {
 
 	private final CvHtml html = new CvHtml(moteur());
-	private final CvPdf pdf = new CvPdf(html, new MoteurPdf());
+	private final CvPdf pdf = new CvPdf(html, new MoteurPdf(), mock(PhotoCvRepository.class));
 
 	CvPdfTests() throws IOException {
 	}
@@ -267,6 +276,67 @@ class CvPdfTests {
 		}
 	}
 
+	@ParameterizedTest
+	@EnumSource(value = EnteteCv.class, names = {"PHOTO_GAUCHE", "PHOTO_DROITE"})
+	void metLaPhotoACoteDeLEnTeteSansChangerLOrdreDeLecture(EnteteCv entete) throws IOException {
+		Cv cv = avecEntete(cvComplet(LangueCv.FR), entete);
+		cv.photoChangee(true, Instant.EPOCH);
+		byte[] photo = jpegRouge();
+		PhotoCvRepository photos = mock(PhotoCvRepository.class);
+		when(photos.findById(any())).thenReturn(Optional.of(new PhotoCv(1L, photo)));
+		String cote = entete == EnteteCv.PHOTO_GAUCHE ? "gauche" : "droite";
+
+		assertThat(html.rendre(cv, photo)).contains("<article class=\"cv modele-classique entete-photo photo-" + cote + "\"",
+				"<img class=\"cv-photo\" src=\"data:image/jpeg;base64,");
+		try (PDDocument document = Loader.loadPDF(new CvPdf(html, new MoteurPdf(), photos).generer(cv))) {
+			// L'image n'a pas de texte : un ATS lit l'en-tête comme sans photo.
+			assertThat(new PDFTextStripper().getText(document)).startsWith(String.join("\n", "Élodie Dupont", "Data engineer",
+					"Paris • elodie@example.test • 06 00 00 00 00", "LinkedIn • GitHub", "Permis B, BE • Disponible à partir du 1er décembre 2026"));
+			// La photo (rouge) est en haut de la page, du côté choisi.
+			BufferedImage page = new PDFRenderer(document).renderImageWithDPI(0, 72);
+			List<Integer> rouges = IntStream.range(0, page.getWidth()).filter(x -> IntStream.range(0, 150)
+					.anyMatch(y -> estRouge(page.getRGB(x, y)))).boxed().toList();
+			assertThat(rouges).isNotEmpty();
+			if (entete == EnteteCv.PHOTO_GAUCHE) {
+				assertThat(rouges.getLast()).isLessThan(page.getWidth() / 4);
+			} else {
+				assertThat(rouges.getFirst()).isGreaterThan(page.getWidth() * 3 / 4);
+			}
+		}
+	}
+
+	@Test
+	void laisseLEnTeteAligneAGaucheSansPhoto() {
+		Cv cv = avecEntete(cvComplet(LangueCv.FR), EnteteCv.PHOTO_DROITE);
+		PhotoCvRepository photos = mock(PhotoCvRepository.class);
+
+		assertThat(html.rendre(cv)).contains("<article class=\"cv modele-classique entete-photo photo-droite\"")
+				.doesNotContain("<img");
+		new CvPdf(html, new MoteurPdf(), photos).generer(cv);
+		verifyNoInteractions(photos);
+	}
+
+	private static Cv avecEntete(Cv cv, EnteteCv entete) {
+		return new Cv(1L, new DemandeCv(cv.getTitre(), cv.getLangue(), cv.getModele(), cv.getPolice(), cv.getCouleur(),
+				cv.getTaille(), cv.getInterligne(), cv.getContenu(), null, null, entete), Instant.EPOCH);
+	}
+
+	private static byte[] jpegRouge() throws IOException {
+		BufferedImage image = new BufferedImage(400, 400, BufferedImage.TYPE_INT_RGB);
+		Graphics2D dessin = image.createGraphics();
+		dessin.setColor(Color.RED);
+		dessin.fillRect(0, 0, 400, 400);
+		dessin.dispose();
+		ByteArrayOutputStream sortie = new ByteArrayOutputStream();
+		ImageIO.write(image, "jpg", sortie);
+		return sortie.toByteArray();
+	}
+
+	private static boolean estRouge(int rgb) {
+		Color couleur = new Color(rgb);
+		return couleur.getRed() > 200 && couleur.getGreen() < 60 && couleur.getBlue() < 60;
+	}
+
 	@Test
 	void resserreLesEspacementsEntreLesSectionsDansLePdf() throws IOException {
 		Cv normal = cvComplet(LangueCv.FR);
@@ -281,13 +351,13 @@ class CvPdfTests {
 		// Une hauteur de ligne identique permet de mesurer uniquement l'effet des espacements.
 		CvPdf pdfHauteurFixe = new CvPdf(new CvHtml(moteur()) {
 			@Override
-			String rendre(Cv cv) {
-				return super.rendre(cv).replace("</head>", """
+			String rendre(Cv cv, byte[] photo) {
+				return super.rendre(cv, photo).replace("</head>", """
 						<style type="text/css">.cv, .cv.interligne-serre { line-height: 1.35; }</style>
 						</head>
 						""");
 			}
-		}, new MoteurPdf());
+		}, new MoteurPdf(), mock(PhotoCvRepository.class));
 		assertThat(positionTitre(pdfHauteurFixe, normal, titre) - positionTitre(pdfHauteurFixe, serre, titre))
 				.as("remontée due aux espacements seuls, en points PDF").isGreaterThan(20f);
 	}

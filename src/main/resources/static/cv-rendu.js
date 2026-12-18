@@ -59,10 +59,13 @@ export const INTERLIGNES = {
 	AERE: { nom: "Aéré" },
 };
 
-// En-tête : centré, ou en deux parties (le nom et le poste à gauche, les coordonnées à droite). EnteteCv.
+// En-tête : centré ; en deux parties (le nom et le poste à gauche, les coordonnées à droite) ; ou complet, aligné à
+// gauche, à côté de la photo du CV (« photo »). EnteteCv.
 export const ENTETES = {
 	CENTRE: { nom: "Centré", classe: "" },
 	DEUX_PARTIES: { nom: "En deux parties", classe: " entete-deux-parties" },
+	PHOTO_GAUCHE: { nom: "Photo à gauche", classe: " entete-photo photo-gauche", photo: true },
+	PHOTO_DROITE: { nom: "Photo à droite", classe: " entete-photo photo-droite", photo: true },
 };
 
 export const PERMIS = ["AM", "A1", "A2", "A", "B", "BE", "C1", "C1E", "C", "CE", "D1", "D1E", "D", "DE"];
@@ -301,7 +304,9 @@ function rendreContenu(cv, marques, editable = false, sections = false) {
 		const libelle = rempli(c.titres[cle]) ? c.titres[cle].trim() : t[cle];
 		return [libelle, editable && sections ? champ(`titres.${cle}`, libelle, t[cle]) : `<span>${echapper(libelle)}</span>`, corpsSection];
 	};
-	return `<header class="cv-tete"><div class="cv-tete-gauche"><h1 class="cv-nom">${nom}</h1>${titre}</div><div class="cv-tete-droite">${contact}${disponibilite}</div></header>`
+	const photo = photoEnTete(cv, editable);
+	const aDroite = cv.entete === "PHOTO_DROITE";
+	return `<header class="cv-tete">${aDroite ? "" : photo}<div class="cv-tete-texte"><div class="cv-tete-gauche"><h1 class="cv-nom">${nom}</h1>${titre}</div><div class="cv-tete-droite">${contact}${disponibilite}</div></div>${aDroite ? photo : ""}</header>`
 		+ corps(cv, {
 			profil: section("profil", rempli(c.profil) ? `<p>${champ("profil", c.profil)}</p>` : ""),
 			competences: section("competences", competences),
@@ -315,6 +320,17 @@ function rendreContenu(cv, marques, editable = false, sections = false) {
 			centresInteret: section("centresInteret", grouper || !interets ? "" : `<p>${interets}</p>`),
 		}, sections);
 
+}
+
+// Photo d'un en-tête avec photo (comme cv.html). Modifiable (Mon CV, atelier) : on clique sur la photo pour la changer,
+// sur la croix pour la retirer ; sans photo, un rond vide pour en choisir une (photo-cv.js), que le PDF n'a pas.
+function photoEnTete(cv, editable) {
+	if (!ENTETES[cv.entete]?.photo || !(cv.photo || editable)) return "";
+	const image = cv.photo ? `<img class="cv-photo" src="${echapper(cv.photo)}" alt="">` : "";
+	if (!editable) return `<div class="cv-tete-photo">${image}</div>`;
+	const libelle = cv.photo ? "Changer la photo" : "Ajouter une photo";
+	const retirer = cv.photo ? `<button type="button" class="cv-photo-retirer" data-retirer-photo aria-label="Retirer la photo" title="Retirer la photo">×</button>` : "";
+	return `<div class="cv-tete-photo" contenteditable="false"><div class="cv-photo-cadre"><button type="button" class="cv-photo cv-photo-choix${cv.photo ? "" : " cv-photo-vide"}" data-photo aria-label="${libelle}" title="${libelle}">${image || "<span>Ajouter une photo</span>"}</button>${retirer}</div></div>`;
 }
 
 // Ordre des sections après le profil, toujours en tête : un réglage du CV (« ordreSections »), comme OrdreSections.java.
@@ -377,7 +393,7 @@ export function afficherCv(article, cv, marques, { editable = false, sections = 
 	article.style.setProperty("--cv-titres", COULEURS[r.couleur].titres);
 	article.style.setProperty("--cv-texte", COULEURS[r.couleur].texte);
 	article.lang = cv.langue === "EN" ? "en" : "fr";
-	article.innerHTML = rendreContenu({ ...cv, modele: r.modele }, marques, editable, sections);
+	article.innerHTML = rendreContenu({ ...cv, modele: r.modele, entete: r.entete }, marques, editable, sections);
 }
 
 // Étapes du formulaire, dans l'ordre des sections du CV (indices utilisés par evaluerCv et sectionRemplie).

@@ -1346,7 +1346,7 @@ class CvControllerTests {
 		long id = cv.path("id").asLong();
 		assertThat(id).isPositive();
 		assertThat(creation.headers().firstValue("Location")).contains(API_CV + "/" + id);
-		assertThat(cv.size()).isEqualTo(16);
+		assertThat(cv.size()).isEqualTo(17);
 		assertThat(cv.path("ordreSections")).isEqualTo(json.valueToTree(OrdreSections.DEFAUT));
 		assertThat(cv.path("titre").asString()).isEqualTo(demande.titre());
 		assertThat(cv.path("langue").asString()).isEqualTo("FR");
@@ -1813,6 +1813,64 @@ class CvControllerTests {
 	}
 
 	@Test
+	void enregistreLaPhotoLaDonneAuxCopiesEtLaRetire() throws Exception {
+		Navigateur candidat = connecter();
+		JsonNode cv = creerCv(candidat, exemple("CV avec photo"));
+		long id = cv.path("id").asLong();
+		assertThat(cv.path("photo").isNull()).isTrue();
+		ObjectNode avecPhoto = ((ObjectNode) cv).deepCopy().put("entete", "PHOTO_GAUCHE");
+		assertThat(candidat.envoyerCv("PUT", "/" + id, avecPhoto).statusCode()).isEqualTo(200);
+
+		byte[] image = jpeg(400, 400);
+		HttpResponse<String> envoi = candidat.envoyerPhoto(id, image, "image/jpeg");
+		assertThat(envoi.statusCode()).isEqualTo(200);
+		String adresse = json.readTree(envoi.body()).path("photo").asString();
+		assertThat(adresse).matches(API_CV + "/" + id + "/photo\\?v=\\d+");
+		assertThat(lireCv(candidat, id).path("photo").asString()).isEqualTo(adresse);
+		HttpResponse<byte[]> lue = candidat.lire(adresse);
+		assertThat(lue.statusCode()).isEqualTo(200);
+		assertThat(lue.headers().firstValue("Content-Type")).hasValue("image/jpeg");
+		assertThat(lue.body()).isEqualTo(image);
+		// La photo n'est qu'à son candidat.
+		assertThat(connecter().lire(adresse).statusCode()).isEqualTo(404);
+
+		// Une copie reprend la photo, qui reste la sienne quand l'originale est retirée.
+		JsonNode copie = dupliquerCv(candidat, id);
+		assertThat(copie.path("entete").asString()).isEqualTo("PHOTO_GAUCHE");
+		String adresseCopie = copie.path("photo").asString();
+		assertThat(adresseCopie).startsWith(API_CV + "/" + copie.path("id").asLong() + "/photo?v=");
+
+		// Ce qui n'est pas une image JPEG est refusé ; la photo ne change pas.
+		assertThat(probleme(candidat.envoyerPhoto(id, "pas une image".getBytes(StandardCharsets.UTF_8), "image/jpeg"), 400))
+				.contains("JPEG");
+		assertThat(probleme(candidat.envoyerPhoto(id, png(), "image/png"), 400)).contains("JPEG");
+		assertThat(probleme(candidat.envoyerPhoto(id, jpeg(1200, 300), "image/jpeg"), 400)).contains("1000 pixels");
+		assertThat(lireCv(candidat, id).path("photo").asString()).isEqualTo(adresse);
+
+		HttpResponse<String> retrait = candidat.envoyer("DELETE", API_CV + "/" + id + "/photo", null, null);
+		assertThat(retrait.statusCode()).isEqualTo(200);
+		assertThat(json.readTree(retrait.body()).path("photo").isNull()).isTrue();
+		assertThat(candidat.lire(adresse).statusCode()).isEqualTo(404);
+		assertThat(candidat.lire(adresseCopie).body()).isEqualTo(image);
+		// Un CV avec photo se supprime avec elle.
+		assertThat(candidat.envoyerCv("DELETE", "/" + copie.path("id").asLong(), null).statusCode()).isEqualTo(204);
+	}
+
+	private static byte[] jpeg(int largeur, int hauteur) throws Exception {
+		return image(new java.awt.image.BufferedImage(largeur, hauteur, java.awt.image.BufferedImage.TYPE_INT_RGB), "jpg");
+	}
+
+	private static byte[] png() throws Exception {
+		return image(new java.awt.image.BufferedImage(40, 40, java.awt.image.BufferedImage.TYPE_INT_RGB), "png");
+	}
+
+	private static byte[] image(java.awt.image.BufferedImage image, String format) throws Exception {
+		var sortie = new java.io.ByteArrayOutputStream();
+		javax.imageio.ImageIO.write(image, format, sortie);
+		return sortie.toByteArray();
+	}
+
+	@Test
 	void appliqueLesReglagesParDefautALaCreationEtALaModification() throws Exception {
 		Navigateur candidat = connecter();
 		Map<ModeleCv, List<String>> reglages = Map.of(
@@ -1959,6 +2017,23 @@ class CvControllerTests {
 				requete.header("X-XSRF-TOKEN", obtenirJetonCsrf());
 			}
 			return client.send(requete.build(), HttpResponse.BodyHandlers.ofString());
+		}
+
+		HttpResponse<String> envoyerPhoto(long id, byte[] image, String type) throws Exception {
+			String separateur = UUID.randomUUID().toString();
+			byte[] debut = ("--" + separateur + "\r\n"
+					+ "Content-Disposition: form-data; name=\"photo\"; filename=\"photo.jpg\"\r\n"
+					+ "Content-Type: " + type + "\r\n\r\n").getBytes(StandardCharsets.UTF_8);
+			byte[] fin = ("\r\n--" + separateur + "--\r\n").getBytes(StandardCharsets.UTF_8);
+			HttpRequest requete = requete(API_CV + "/" + id + "/photo")
+					.header("Content-Type", "multipart/form-data; boundary=" + separateur)
+					.header("X-XSRF-TOKEN", obtenirJetonCsrf())
+					.POST(HttpRequest.BodyPublishers.ofByteArrays(List.of(debut, image, fin))).build();
+			return client.send(requete, HttpResponse.BodyHandlers.ofString());
+		}
+
+		HttpResponse<byte[]> lire(String route) throws Exception {
+			return client.send(requete(route).build(), HttpResponse.BodyHandlers.ofByteArray());
 		}
 
 		HttpResponse<String> envoyer(String methode, String route, String type, String corps) throws Exception {

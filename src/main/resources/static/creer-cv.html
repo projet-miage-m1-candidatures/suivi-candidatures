@@ -359,6 +359,7 @@ import { CHEVRON, barreReglages, basculerMenu, fermerMenus, valeurReglage } from
 import { brancherFeuille, lireChemin, placerCurseur } from "./feuille-modifiable.js";
 import { dessinerPages } from "./pages-cv.js";
 import { resteARemplir, synchroniser } from "./proposition-ia.js";
+import { changerPhoto, supprimerPhoto } from "./photo-cv.js";
 import { reglages, PERMIS, ETAPES, ETAPES_FACULTATIVES, NIVEAUX_LANGUE, afficherCv, deplacerSection, evaluerCv, bilanEntrees, sectionRemplie, sectionsEssentiellesManquantes, sectionsAvecEntreesIncompletes, trierChronologiquement, normaliserContenu, nomComplet, echapper, periode, formaterDate, adresseWeb } from "./cv-rendu.js";
 
 const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -1919,6 +1920,27 @@ window.addEventListener("beforeunload", evenement => {
 	}
 });
 
+// ----- Photo de l'en-tête avec photo : enregistrée à part, tout de suite (PhotoCvController) -----
+
+async function modifierPhoto(changer) {
+	try {
+		if (changer) {
+			// Un nouveau CV est d'abord enregistré : la photo a besoin de son identifiant.
+			if (!etat.cv.id && !(await enregistrer())) return;
+			const photo = await changerPhoto(etat.cv.id);
+			if (!photo) return; // aucun fichier choisi
+			etat.cv.photo = photo;
+		} else {
+			await supprimerPhoto(etat.cv.id);
+			etat.cv.photo = null;
+		}
+		afficherApercu();
+		feuille.querySelector("[data-photo]")?.focus();
+	} catch (erreur) {
+		notifier(erreur.message || "La photo n'a pas pu être enregistrée. Réessayez.");
+	}
+}
+
 // ----- Événements -----
 
 function apresModification() {
@@ -2017,7 +2039,9 @@ document.addEventListener("click", async evenement => {
 	if (!bouton) return;
 	const d = bouton.dataset;
 
-	if (d.deplacer) {
+	if (d.photo !== undefined || d.retirerPhoto !== undefined) {
+		await modifierPhoto(d.photo !== undefined);
+	} else if (d.deplacer) {
 		// Flèche d'une section de l'aperçu : nouvel ordre, enregistré comme les autres réglages. Le focus reste sur la
 		// même flèche pour enchaîner au clavier, ou passe à l'autre quand la section arrive en haut ou en bas.
 		etat.cv.ordreSections = deplacerSection(etat.cv.ordreSections, d.deplacer, d);

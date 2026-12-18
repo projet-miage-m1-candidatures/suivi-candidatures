@@ -69,13 +69,23 @@
 /* En-tête en deux parties : le nom et le poste à gauche, les lignes de coordonnées telles quelles à droite ; les deux blocs
    ont à peu près la même hauteur. Un tableau, car le PDF ignore le flexbox ; le nom reste avant les coordonnées dans le HTML,
    donc dans le texte qu'un ATS extrait. Une coordonnée n'est jamais coupée : une ligne trop longue passe entre deux. */
-.entete-deux-parties .cv-tete { display: table; width: 100%; text-align: left; }
+.entete-deux-parties .cv-tete { text-align: left; }
+.entete-deux-parties .cv-tete-texte { display: table; width: 100%; }
 .entete-deux-parties .cv-tete-gauche, .entete-deux-parties .cv-tete-droite { display: table-cell; vertical-align: middle; }
 .entete-deux-parties .cv-tete-gauche { padding-right: 1.5em; }
 .entete-deux-parties .cv-nom { white-space: nowrap; }
 .entete-deux-parties .cv-tete-droite { text-align: right; }
 .entete-deux-parties .cv-tete-droite .cv-contact:first-child { margin-top: 0; }
 .entete-deux-parties .cv-coordonnee { white-space: nowrap; }
+/* En-tête avec photo : l'en-tête complet, aligné à gauche, à côté d'une photo ronde à gauche ou à droite, de la hauteur
+   de ses cinq lignes (7,5em : elle suit la taille de police). Sans photo, l'en-tête reste aligné à gauche, seul.
+   La photo est un carré (photo-cv.js), arrondi ici, dans l'aperçu comme dans le PDF. */
+.entete-photo .cv-tete { display: table; width: 100%; text-align: left; }
+.entete-photo .cv-tete-photo, .entete-photo .cv-tete-texte { display: table-cell; vertical-align: middle; }
+.entete-photo .cv-tete-photo { width: 7.5em; }
+.photo-gauche .cv-tete-photo { padding-right: 1.6em; }
+.photo-droite .cv-tete-photo { padding-left: 1.6em; }
+.cv-photo { display: block; width: 7.5em; height: 7.5em; border-radius: 50%; }
 .modele-classique .cv-section h2 { font-size: 1.25em; font-weight: 700; text-align: center; }
 .modele-classique .cv-date, .modele-classique .cv-lieu { color: #5b616b; font-size: 1em; }
 /* Lignes datées en tableau : un intitulé trop long passe à la ligne à gauche, jamais sous la date (ou le lieu), toujours à 1em.

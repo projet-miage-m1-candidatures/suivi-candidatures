@@ -7,6 +7,7 @@ import static fr.miage.suivicandidatures.cv.ContenuCv.sansEspacesAuxBords;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -50,6 +51,11 @@ class CvHtml {
 	}
 
 	String rendre(Cv cv) {
+		return rendre(cv, null);
+	}
+
+	/** photo : l'image JPEG de l'en-tête avec photo (EnteteCv), null sans photo ; l'en-tête reste alors aligné à gauche. */
+	String rendre(Cv cv, byte[] photo) {
 		ContenuCv contenu = cv.getContenu();
 		ContenuCv.Identite identite = contenu.identite();
 		boolean anglais = cv.getLangue() == LangueCv.EN;
@@ -60,6 +66,9 @@ class CvHtml {
 		String interligne = cv.getInterligne() == InterligneCv.NORMAL ? ""
 				: " interligne-" + cv.getInterligne().name().toLowerCase(Locale.ROOT);
 		contexte.setVariable("classeCv", "cv " + cv.getModele().classesCss() + cv.getEntete().classeCss() + interligne);
+		contexte.setVariable("photo", photo == null || !cv.getEntete().avecPhoto() ? null
+				: "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(photo));
+		contexte.setVariable("photoADroite", cv.getEntete() == EnteteCv.PHOTO_DROITE);
 		contexte.setVariable("styleCv", "font-size: %s; --cv-police: %s; --cv-titres: %s; --cv-texte: %s;"
 				.formatted(cv.getTaille().css(), cv.getPolice().familleCss(), cv.getCouleur().titres(), cv.getCouleur().texte()));
 		String separateur = ModeleCv.SEPARATEUR;

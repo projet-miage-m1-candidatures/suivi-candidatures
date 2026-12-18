@@ -234,14 +234,17 @@ class CvController {
 		return ResponseEntity.created(URI.create(CHEMIN + "/" + cv.getId())).body(ReponseCv.depuis(cv));
 	}
 
+	/** photo : l'adresse de la photo du CV, avec sa version (PhotoCvController) ; null sans photo. */
 	record ReponseCv(Long id, String titre, LangueCv langue, ModeleCv modele, PoliceCv police,
-			CouleurCv couleur, TailleCv taille, InterligneCv interligne, EnteteCv entete, List<String> ordreSections,
-			Instant dateCreation, Instant dateModification, Instant dateAmeliorationIa, Long candidatureId,
-			Long cvOrigineId, ContenuCv contenu) {
+			CouleurCv couleur, TailleCv taille, InterligneCv interligne, EnteteCv entete, String photo,
+			List<String> ordreSections, Instant dateCreation, Instant dateModification, Instant dateAmeliorationIa,
+			Long candidatureId, Long cvOrigineId, ContenuCv contenu) {
 
 		static ReponseCv depuis(Cv cv) {
+			String photo = cv.getDatePhoto() == null ? null
+					: CHEMIN + "/" + cv.getId() + "/photo?v=" + cv.getDatePhoto().toEpochMilli();
 			return new ReponseCv(cv.getId(), cv.getTitre(), cv.getLangue(), cv.getModele(), cv.getPolice(),
-					cv.getCouleur(), cv.getTaille(), cv.getInterligne(), cv.getEntete(), cv.getOrdreSections(),
+					cv.getCouleur(), cv.getTaille(), cv.getInterligne(), cv.getEntete(), photo, cv.getOrdreSections(),
 					cv.getDateCreation(), cv.getDateModification(), cv.getDateAmeliorationIa(), cv.getCandidatureId(),
 					cv.getCvOrigineId(), cv.getContenu());
 		}

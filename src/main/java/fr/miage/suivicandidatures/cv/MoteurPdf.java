@@ -21,7 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * HTML → PDF avec une des polices du CV, embarquée dans le fichier. Utilisé par le CV et la lettre de motivation.
- * Aucune ressource externe n'est chargée : le HTML doit contenir son CSS.
+ * Aucune ressource externe n'est chargée : le HTML doit contenir son CSS, et ses images en data: (la photo du CV).
  */
 @Service
 public class MoteurPdf {
@@ -32,9 +32,9 @@ public class MoteurPdf {
 			PdfRendererBuilder moteur = new PdfRendererBuilder()
 					.usePDDocument(document)
 					.withHtmlContent(html, null)
-					.useExternalResourceAccessControl((url, type) -> false,
+					.useExternalResourceAccessControl((url, type) -> imageIntegree(url),
 							ExternalResourceControlPriority.RUN_BEFORE_RESOLVING_URI)
-					.useUriResolver((base, url) -> null)
+					.useUriResolver((base, url) -> imageIntegree(url) ? url : null)
 					.useUnicodeLineBreaker(new CoupuresDeLigne())
 					.toStream(sortie);
 			ajouterPolice(moteur, document, police, "Regular", 400, FontStyle.NORMAL);
@@ -47,6 +47,10 @@ public class MoteurPdf {
 		} catch (IOException erreur) {
 			throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Le PDF n'a pas pu être généré.", erreur);
 		}
+	}
+
+	private static boolean imageIntegree(String url) {
+		return url != null && url.startsWith("data:image/");
 	}
 
 	/** « Inès Garnier » → « Ines-Garnier » : sans accents ni caractères spéciaux, pour un nom de fichier. */

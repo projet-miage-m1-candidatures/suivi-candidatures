@@ -78,6 +78,10 @@ public class Cv {
 	@Column(name = "date_amelioration_ia")
 	private Instant dateAmeliorationIa;
 
+	/** Date de la photo (PhotoCv), qui sert aussi de version à son adresse ; null sans photo. */
+	@Column(name = "date_photo")
+	private Instant datePhoto;
+
 	/** Candidature pour laquelle ce CV est une copie adaptée ; null pour un CV ordinaire. */
 	@Column(name = "candidature_id", updatable = false)
 	private Long candidatureId;
@@ -131,6 +135,12 @@ public class Cv {
 		if (dateAmeliorationIa == null && Boolean.TRUE.equals(demande.amelioreParIa())) {
 			dateAmeliorationIa = maintenant;
 		}
+	}
+
+	/** La photo vient d'être enregistrée, ou retirée : c'est une modification du CV. */
+	void photoChangee(boolean presente, Instant maintenant) {
+		datePhoto = presente ? maintenant : null;
+		dateModification = maintenant;
 	}
 
 	Long getId() {
@@ -187,6 +197,10 @@ public class Cv {
 
 	Instant getDateAmeliorationIa() {
 		return dateAmeliorationIa;
+	}
+
+	Instant getDatePhoto() {
+		return datePhoto;
 	}
 
 	Long getCandidatureId() {

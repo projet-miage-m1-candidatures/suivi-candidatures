@@ -6,12 +6,14 @@
 </head>
 <body>
 <article th:class="${classeCv}" th:style="${styleCv}" th:lang="${langue}">
-	<!--/* Deux blocs, l'un sous l'autre, ou côte à côte avec l'en-tête en deux parties (cv-modeles.css). */-->
-	<header class="cv-tete"><div class="cv-tete-gauche"><h1 class="cv-nom"><th:block th:if="${nom != null}" th:text="${nom}"></th:block><span class="cv-vide" th:if="${nom == null}" th:text="${anglais ? 'Your name' : 'Votre nom'}"></span></h1><p class="cv-titre" th:if="${posteVise != null}" th:text="${posteVise}"></p></div>
+	<!--/* Deux blocs, l'un sous l'autre, ou côte à côte avec l'en-tête en deux parties (cv-modeles.css) ;
+	     la photo des en-têtes avec photo à côté d'eux, à gauche ou à droite. L'image n'a pas de texte : un ATS lit
+	     l'en-tête comme sans photo. */-->
+	<header class="cv-tete"><div class="cv-tete-photo" th:if="${photo != null and !photoADroite}"><img class="cv-photo" th:src="${photo}" alt="" /></div><div class="cv-tete-texte"><div class="cv-tete-gauche"><h1 class="cv-nom"><th:block th:if="${nom != null}" th:text="${nom}"></th:block><span class="cv-vide" th:if="${nom == null}" th:text="${anglais ? 'Your name' : 'Votre nom'}"></span></h1><p class="cv-titre" th:if="${posteVise != null}" th:text="${posteVise}"></p></div>
 		<!--/* Chaque morceau dans sa balise : le moteur PDF dessine le texte nu d'une ligne avant celui de ses balises,
 		     et un ATS lisait « 06 00 00 00 00 • • LinkedIn GitHub ». */-->
 		<div class="cv-tete-droite"><p class="cv-contact" th:each="ligne : ${contact}"><th:block th:each="item, position : ${ligne}"><span th:if="${!position.first}" th:text="${sep}"></span><span class="cv-coordonnee"><a th:if="${item.url != null}" th:href="${item.url}" target="_blank" rel="noopener" th:text="${item.texte}"></a><th:block th:if="${item.url == null}" th:text="${item.texte}"></th:block></span></th:block></p>
-		<p class="cv-contact" th:if="${!complements.isEmpty()}" th:text="${complements}"></p></div>
+		<p class="cv-contact" th:if="${!complements.isEmpty()}" th:text="${complements}"></p></div></div><div class="cv-tete-photo" th:if="${photo != null and photoADroite}"><img class="cv-photo" th:src="${photo}" alt="" /></div>
 	</header>
 	<!--/* Les sections dans l'ordre choisi pour ce CV (CvHtml, OrdreSections), le profil toujours en tête.
 	     th:replace passe avant th:each sur une même balise : la boucle l'entoure. */-->

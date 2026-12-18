@@ -357,5 +357,30 @@ test("l'en-tête en deux parties ajoute sa classe, et un en-tête inconnu reste 
 	const article = { style: { setProperty() {} } };
 	afficherCv(article, { modele: "SEPARE", entete: "DEUX_PARTIES", interligne: "SERRE", contenu: {} });
 	assert.equal(article.className, "cv modele-classique filet-dessus entete-deux-parties interligne-serre");
-	assert.ok(article.innerHTML.startsWith('<header class="cv-tete"><div class="cv-tete-gauche"><h1 class="cv-nom">'));
+	assert.ok(article.innerHTML.startsWith('<header class="cv-tete"><div class="cv-tete-texte"><div class="cv-tete-gauche"><h1 class="cv-nom">'));
+});
+
+test("l'en-tête avec photo met la photo du bon côté ; modifiable, un rond vide invite à en choisir une", () => {
+	const article = { style: { setProperty() {} } };
+	const photo = "/api/v1/cv/7/photo?v=12";
+	afficherCv(article, { entete: "PHOTO_GAUCHE", photo, contenu: {} });
+	assert.equal(article.className, "cv modele-classique entete-photo photo-gauche");
+	assert.ok(article.innerHTML.startsWith(`<header class="cv-tete"><div class="cv-tete-photo"><img class="cv-photo" src="${photo}" alt=""></div><div class="cv-tete-texte">`));
+
+	afficherCv(article, { entete: "PHOTO_DROITE", photo, contenu: {} });
+	assert.match(article.innerHTML, /<\/div><\/div><div class="cv-tete-photo"><img class="cv-photo" src="[^"]+" alt=""><\/div><\/header>/);
+
+	// Sans photo : rien à la lecture (miniatures, PDF), un rond vide cliquable dans l'aperçu modifiable.
+	afficherCv(article, { entete: "PHOTO_DROITE", contenu: {} });
+	assert.ok(!article.innerHTML.includes("cv-tete-photo"));
+	afficherCv(article, { entete: "PHOTO_DROITE", contenu: {} }, null, { editable: true });
+	assert.match(article.innerHTML, /<button type="button" class="cv-photo cv-photo-choix cv-photo-vide" data-photo aria-label="Ajouter une photo"/);
+	assert.ok(!article.innerHTML.includes("data-retirer-photo"));
+	afficherCv(article, { entete: "PHOTO_DROITE", photo, contenu: {} }, null, { editable: true });
+	assert.match(article.innerHTML, /data-photo aria-label="Changer la photo"[^>]*><img class="cv-photo"/);
+	assert.ok(article.innerHTML.includes("data-retirer-photo"));
+
+	// Un autre en-tête ne montre pas la photo, même enregistrée.
+	afficherCv(article, { entete: "CENTRE", photo, contenu: {} }, null, { editable: true });
+	assert.ok(!article.innerHTML.includes("cv-photo"));
 });

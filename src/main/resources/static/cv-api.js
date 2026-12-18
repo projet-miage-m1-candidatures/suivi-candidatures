@@ -99,6 +99,17 @@ export async function proposerPourExigence(id, { libelle, termes, conseil, conte
 		{ libelle, termes, conseil, contexte, chemins, variantes, experienceDeDomaine, aGarder });
 }
 
+// Photo du CV (JPEG déjà recadré, photo-cv.js) : renvoie le CV, dont « photo », l'adresse de la nouvelle photo.
+export async function envoyerPhoto(id, image) {
+	const donnees = new FormData();
+	donnees.append("photo", image, "photo.jpg");
+	return requeteCv("POST", `/${encodeURIComponent(id)}/photo`, donnees);
+}
+
+export async function retirerPhoto(id) {
+	return requeteCv("DELETE", `/${encodeURIComponent(id)}/photo`);
+}
+
 export async function telechargerPdf(id) {
 	const reponse = await appelerCv("GET", `/${encodeURIComponent(id)}/pdf`);
 	const disposition = reponse.headers.get("Content-Disposition");

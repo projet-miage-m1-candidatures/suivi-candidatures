@@ -10,6 +10,7 @@ import { dessinerPages, LARGEUR_PAGE } from "/pages-cv.js";
 import { creerAnalyse, demandeDeRelance, NIVEAUX } from "/analyse-api.js";
 import { proposerAmeliorationsEnArrierePlan, proposerPourExigence, reformulerProposition } from "/cv-api.js";
 import { resteARemplir, synchroniser } from "/proposition-ia.js";
+import { changerPhoto, supprimerPhoto } from "/photo-cv.js";
 
 const $ = selecteur => document.querySelector(selecteur);
 const id = new URLSearchParams(location.search).get("candidature");
@@ -227,6 +228,25 @@ brancherReglages($("[data-reglages]"), (cle, valeur) => {
 	afficherReglages();
 	afficherFeuille();
 	planifier();
+});
+
+// Photo de l'en-tête avec photo : enregistrée à part, tout de suite (photo-cv.js), comme dans Mon CV.
+article.addEventListener("click", async evenement => {
+	const bouton = evenement.target.closest("[data-photo], [data-retirer-photo]");
+	if (!bouton) return;
+	try {
+		if (bouton.matches("[data-photo]")) {
+			const photo = await changerPhoto(cv.id);
+			if (!photo) return; // aucun fichier choisi
+			cv.photo = photo;
+		} else {
+			await supprimerPhoto(cv.id);
+			cv.photo = null;
+		}
+		afficherFeuille();
+	} catch (erreur) {
+		notifier(erreur.message || "La photo n'a pas pu être enregistrée. Réessayez.");
+	}
 });
 
 function planifier() {

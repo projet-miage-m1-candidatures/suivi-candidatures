@@ -19,9 +19,11 @@ class CvService {
 	private static final int LONGUEUR_MAX_ENTREPRISE_TITRE = 50;
 
 	private final CvRepository cvs;
+	private final PhotoCvRepository photos;
 
-	CvService(CvRepository cvs) {
+	CvService(CvRepository cvs, PhotoCvRepository photos) {
 		this.cvs = cvs;
+		this.photos = photos;
 	}
 
 	@Transactional(readOnly = true)
@@ -59,7 +61,7 @@ class CvService {
 		DemandeCv copie = new DemandeCv(titreDeCopie(source.getTitre()), source.getLangue(),
 				source.getModele(), source.getPolice(), source.getCouleur(), source.getTaille(),
 				source.getInterligne(), source.getContenu(), null, source.getOrdreSections(), source.getEntete());
-		return cvs.save(new Cv(candidatId, copie, maintenant(), source.getDateAmeliorationIa()));
+		return avecPhotoDe(source, cvs.save(new Cv(candidatId, copie, maintenant(), source.getDateAmeliorationIa())));
 	}
 
 	@Transactional(readOnly = true)
@@ -82,7 +84,46 @@ class CvService {
 		DemandeCv copie = new DemandeCv(avecSuffixe(source.getTitre(), suffixe), source.getLangue(),
 				source.getModele(), source.getPolice(), source.getCouleur(), source.getTaille(),
 				source.getInterligne(), source.getContenu(), null, source.getOrdreSections(), source.getEntete());
-		return cvs.save(Cv.adaptePour(candidatureId, source, copie, maintenant()));
+		return avecPhotoDe(source, cvs.save(Cv.adaptePour(candidatureId, source, copie, maintenant())));
+	}
+
+	/** Photo du CV : son image JPEG, ou rien s'il n'en a pas. */
+	@Transactional(readOnly = true)
+	Optional<byte[]> photo(Long candidatId, Long id) {
+		return photo(lire(candidatId, id));
+	}
+
+	@Transactional
+	Cv changerPhoto(Long candidatId, Long id, byte[] image) {
+		PhotoCv.verifier(image);
+		Cv cv = trouverPourEcriture(candidatId, id);
+		photos.findById(cv.getId()).ifPresentOrElse(photo -> photo.remplacer(image),
+				() -> photos.save(new PhotoCv(cv.getId(), image)));
+		cv.photoChangee(true, maintenant());
+		return cv;
+	}
+
+	@Transactional
+	Cv retirerPhoto(Long candidatId, Long id) {
+		Cv cv = trouverPourEcriture(candidatId, id);
+		if (cv.getDatePhoto() != null) {
+			photos.deleteById(cv.getId());
+			cv.photoChangee(false, maintenant());
+		}
+		return cv;
+	}
+
+	private Optional<byte[]> photo(Cv cv) {
+		return cv.getDatePhoto() == null ? Optional.empty() : photos.findById(cv.getId()).map(PhotoCv::getImage);
+	}
+
+	/** Une copie (dupliquée ou adaptée) reprend la photo de son CV d'origine. */
+	private Cv avecPhotoDe(Cv source, Cv copie) {
+		photo(source).ifPresent(image -> {
+			photos.save(new PhotoCv(copie.getId(), image));
+			copie.photoChangee(true, copie.getDateModification());
+		});
+		return copie;
 	}
 
 	private Cv trouverPourEcriture(Long candidatId, Long id) {
