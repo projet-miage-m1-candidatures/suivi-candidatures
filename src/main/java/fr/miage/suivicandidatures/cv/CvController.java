@@ -222,7 +222,7 @@ class CvController {
 	ProblemDetail corpsInvalide() {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
 				"Le corps doit contenir un CV JSON valide avec une langue, un modèle, une police, une couleur, "
-						+ "une taille et un interligne autorisés.");
+						+ "une taille, un interligne et un en-tête autorisés.");
 	}
 
 	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
@@ -235,15 +235,15 @@ class CvController {
 	}
 
 	record ReponseCv(Long id, String titre, LangueCv langue, ModeleCv modele, PoliceCv police,
-			CouleurCv couleur, TailleCv taille, InterligneCv interligne, List<String> ordreSections, Instant dateCreation,
-			Instant dateModification, Instant dateAmeliorationIa, Long candidatureId, Long cvOrigineId,
-			ContenuCv contenu) {
+			CouleurCv couleur, TailleCv taille, InterligneCv interligne, EnteteCv entete, List<String> ordreSections,
+			Instant dateCreation, Instant dateModification, Instant dateAmeliorationIa, Long candidatureId,
+			Long cvOrigineId, ContenuCv contenu) {
 
 		static ReponseCv depuis(Cv cv) {
 			return new ReponseCv(cv.getId(), cv.getTitre(), cv.getLangue(), cv.getModele(), cv.getPolice(),
-					cv.getCouleur(), cv.getTaille(), cv.getInterligne(), cv.getOrdreSections(), cv.getDateCreation(),
-					cv.getDateModification(),
-					cv.getDateAmeliorationIa(), cv.getCandidatureId(), cv.getCvOrigineId(), cv.getContenu());
+					cv.getCouleur(), cv.getTaille(), cv.getInterligne(), cv.getEntete(), cv.getOrdreSections(),
+					cv.getDateCreation(), cv.getDateModification(), cv.getDateAmeliorationIa(), cv.getCandidatureId(),
+					cv.getCvOrigineId(), cv.getContenu());
 		}
 	}
 }

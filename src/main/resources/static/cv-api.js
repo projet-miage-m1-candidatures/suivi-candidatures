@@ -18,6 +18,7 @@ export function nouveauCv() {
 		couleur: "NOIR",
 		taille: 10,
 		interligne: "NORMAL",
+		entete: "CENTRE",
 		contenu: {
 			identite: { prenom: "", nom: "", titre: "", ville: "", codePostal: "", email: "", telephone: "", mobilite: "", permis: [], liens: [] },
 			profil: "",

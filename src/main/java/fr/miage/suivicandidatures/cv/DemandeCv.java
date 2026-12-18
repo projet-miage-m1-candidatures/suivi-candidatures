@@ -19,7 +19,9 @@ record DemandeCv(
 		@NotNull @Valid ContenuCv contenu,
 		Boolean amelioreParIa,
 		// Sections après le profil, dans l'ordre voulu ; null : l'ordre actuel du CV (par défaut à la création).
-		@Size(max = 7) List<@NotNull @Pattern(regexp = OrdreSections.SECTION, message = "Section du CV inconnue.") String> ordreSections) {
+		@Size(max = 7) List<@NotNull @Pattern(regexp = OrdreSections.SECTION, message = "Section du CV inconnue.") String> ordreSections,
+		// null : l'en-tête actuel du CV (centré à la création), comme l'ordre des sections.
+		EnteteCv entete) {
 
 	DemandeCv(String titre, LangueCv langue, ModeleCv modele, PoliceCv police, CouleurCv couleur,
 			TailleCv taille, InterligneCv interligne, ContenuCv contenu) {
@@ -29,6 +31,11 @@ record DemandeCv(
 	DemandeCv(String titre, LangueCv langue, ModeleCv modele, PoliceCv police, CouleurCv couleur,
 			TailleCv taille, InterligneCv interligne, ContenuCv contenu, Boolean amelioreParIa) {
 		this(titre, langue, modele, police, couleur, taille, interligne, contenu, amelioreParIa, null);
+	}
+
+	DemandeCv(String titre, LangueCv langue, ModeleCv modele, PoliceCv police, CouleurCv couleur,
+			TailleCv taille, InterligneCv interligne, ContenuCv contenu, Boolean amelioreParIa, List<String> ordreSections) {
+		this(titre, langue, modele, police, couleur, taille, interligne, contenu, amelioreParIa, ordreSections, null);
 	}
 
 	PoliceCv policeEffective() {

@@ -66,6 +66,16 @@
 .modele-classique .cv-contact { color: inherit; font-size: 1em; margin-top: .35em; }
 .modele-classique .cv-contact + .cv-contact { margin-top: 0; }
 .modele-classique .cv-tete + .cv-section { margin-top: var(--cv-ecart-titre-filet); }
+/* En-tête en deux parties : le nom et le poste à gauche, les lignes de coordonnées telles quelles à droite ; les deux blocs
+   ont à peu près la même hauteur. Un tableau, car le PDF ignore le flexbox ; le nom reste avant les coordonnées dans le HTML,
+   donc dans le texte qu'un ATS extrait. Une coordonnée n'est jamais coupée : une ligne trop longue passe entre deux. */
+.entete-deux-parties .cv-tete { display: table; width: 100%; text-align: left; }
+.entete-deux-parties .cv-tete-gauche, .entete-deux-parties .cv-tete-droite { display: table-cell; vertical-align: middle; }
+.entete-deux-parties .cv-tete-gauche { padding-right: 1.5em; }
+.entete-deux-parties .cv-nom { white-space: nowrap; }
+.entete-deux-parties .cv-tete-droite { text-align: right; }
+.entete-deux-parties .cv-tete-droite .cv-contact:first-child { margin-top: 0; }
+.entete-deux-parties .cv-coordonnee { white-space: nowrap; }
 .modele-classique .cv-section h2 { font-size: 1.25em; font-weight: 700; text-align: center; }
 .modele-classique .cv-date, .modele-classique .cv-lieu { color: #5b616b; font-size: 1em; }
 /* Lignes datées en tableau : un intitulé trop long passe à la ligne à gauche, jamais sous la date (ou le lieu), toujours à 1em.

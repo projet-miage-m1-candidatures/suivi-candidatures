@@ -218,7 +218,7 @@ function etatSauvegarde(classe, texte, date = new Date()) {
 
 function afficherReglages() {
 	const valeurs = { ...reglages(cv), langue: cv.langue === "EN" ? "EN" : "FR" };
-	$("[data-reglages]").innerHTML = barreReglages(["modele", "couleur", "police", "taille", "interligne", "langue"], valeurs);
+	$("[data-reglages]").innerHTML = barreReglages(["modele", "entete", "couleur", "police", "taille", "interligne", "langue"], valeurs);
 }
 
 // Changer de modèle garde la police et la couleur choisies, comme dans Mon CV.
@@ -241,9 +241,9 @@ function enregistrer() {
 	clearTimeout(minuterie);
 	minuterie = null;
 	enCours = enCours.then(async () => {
-		const { titre, langue, modele, police, couleur, taille, interligne, contenu } = cv;
+		const { titre, langue, modele, police, couleur, taille, interligne, entete, contenu } = cv;
 		try {
-			const reponse = await appelerApi("PUT", `/api/v1/cv/${cv.id}`, { titre, langue, modele, police, couleur, taille, interligne, contenu });
+			const reponse = await appelerApi("PUT", `/api/v1/cv/${cv.id}`, { titre, langue, modele, police, couleur, taille, interligne, entete, contenu });
 			if (!reponse.ok) throw new Error(await messageErreur(reponse, "Le CV n'a pas pu être enregistré."));
 			// Ce qui a été tapé entre-temps reste prioritaire sur le contenu renvoyé.
 			cv = { ...(await reponse.json()), contenu: cv.contenu };

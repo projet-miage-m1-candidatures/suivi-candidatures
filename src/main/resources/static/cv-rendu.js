@@ -59,6 +59,12 @@ export const INTERLIGNES = {
 	AERE: { nom: "Aéré" },
 };
 
+// En-tête : centré, ou en deux parties (le nom et le poste à gauche, les coordonnées à droite). EnteteCv.
+export const ENTETES = {
+	CENTRE: { nom: "Centré", classe: "" },
+	DEUX_PARTIES: { nom: "En deux parties", classe: " entete-deux-parties" },
+};
+
 export const PERMIS = ["AM", "A1", "A2", "A", "B", "BE", "C1", "C1E", "C", "CE", "D1", "D1E", "D", "DE"];
 
 const TEXTES = {
@@ -295,7 +301,7 @@ function rendreContenu(cv, marques, editable = false, sections = false) {
 		const libelle = rempli(c.titres[cle]) ? c.titres[cle].trim() : t[cle];
 		return [libelle, editable && sections ? champ(`titres.${cle}`, libelle, t[cle]) : `<span>${echapper(libelle)}</span>`, corpsSection];
 	};
-	return `<header class="cv-tete"><h1 class="cv-nom">${nom}</h1>${titre}${contact}${disponibilite}</header>`
+	return `<header class="cv-tete"><div class="cv-tete-gauche"><h1 class="cv-nom">${nom}</h1>${titre}</div><div class="cv-tete-droite">${contact}${disponibilite}</div></header>`
 		+ corps(cv, {
 			profil: section("profil", rempli(c.profil) ? `<p>${champ("profil", c.profil)}</p>` : ""),
 			competences: section("competences", competences),
@@ -355,16 +361,17 @@ export function reglages(cv) {
 		couleur: COULEURS[cv.couleur] ? cv.couleur : MODELES[modele].couleur,
 		taille: TAILLES.includes(cv.taille) ? cv.taille : TAILLE_CV,
 		interligne: INTERLIGNES[cv.interligne] ? cv.interligne : "NORMAL",
+		entete: ENTETES[cv.entete] ? cv.entete : "CENTRE",
 		ordreSections: normaliserOrdre(cv.ordreSections),
 	};
 }
 
-// Remplit un élément <article> avec le CV, dans son modèle, sa couleur, sa police, sa taille et son interligne.
+// Remplit un élément <article> avec le CV, dans son modèle, son en-tête, sa couleur, sa police, sa taille et son interligne.
 // « sections » (aperçu de Mon CV, avec editable) : flèches pour déplacer les sections et titres modifiables.
 export function afficherCv(article, cv, marques, { editable = false, sections = false } = {}) {
 	const r = reglages(cv);
 	const interligne = r.interligne === "NORMAL" ? "" : ` interligne-${r.interligne.toLowerCase()}`;
-	article.className = `cv ${MODELES[r.modele].classes}${interligne}`;
+	article.className = `cv ${MODELES[r.modele].classes}${ENTETES[r.entete].classe}${interligne}`;
 	article.style.fontSize = `${r.taille}pt`;
 	article.style.setProperty("--cv-police", POLICES[r.police].css);
 	article.style.setProperty("--cv-titres", COULEURS[r.couleur].titres);

@@ -350,3 +350,12 @@ test("la taille de police est un nombre de points, de 9 à 12 par demi-point, po
 	assert.equal(article.style.fontSize, "10.5pt");
 	assert.equal(article.className, "cv modele-classique interligne-serre");
 });
+
+test("l'en-tête en deux parties ajoute sa classe, et un en-tête inconnu reste centré", () => {
+	assert.equal(reglages({}).entete, "CENTRE");
+	assert.equal(reglages({ entete: "GAUCHE" }).entete, "CENTRE");
+	const article = { style: { setProperty() {} } };
+	afficherCv(article, { modele: "SEPARE", entete: "DEUX_PARTIES", interligne: "SERRE", contenu: {} });
+	assert.equal(article.className, "cv modele-classique filet-dessus entete-deux-parties interligne-serre");
+	assert.ok(article.innerHTML.startsWith('<header class="cv-tete"><div class="cv-tete-gauche"><h1 class="cv-nom">'));
+});

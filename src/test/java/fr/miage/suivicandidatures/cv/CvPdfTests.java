@@ -249,6 +249,25 @@ class CvPdfTests {
 	}
 
 	@Test
+	void metLEnTeteEnDeuxPartiesSansChangerLOrdreDeLecture() throws IOException {
+		Cv centre = cvComplet(LangueCv.FR);
+		Cv deuxParties = new Cv(1L, new DemandeCv(centre.getTitre(), centre.getLangue(), centre.getModele(),
+				centre.getPolice(), centre.getCouleur(), centre.getTaille(), centre.getInterligne(), centre.getContenu(),
+				null, null, EnteteCv.DEUX_PARTIES), Instant.EPOCH);
+
+		assertThat(html.rendre(centre)).contains("<article class=\"cv modele-classique\"");
+		assertThat(html.rendre(deuxParties)).contains("<article class=\"cv modele-classique entete-deux-parties\"");
+		// Côte à côte, le nom et les coordonnées prennent moins de hauteur : le profil remonte.
+		assertThat(positionTitre(pdf, centre, "Profil") - positionTitre(pdf, deuxParties, "Profil"))
+				.as("remontée du profil en points PDF").isGreaterThan(15f);
+		// Un ATS lit toujours le nom, le poste, puis les lignes de coordonnées, chacune entière.
+		try (PDDocument document = Loader.loadPDF(pdf.generer(deuxParties))) {
+			assertThat(new PDFTextStripper().getText(document)).startsWith(String.join("\n", "Élodie Dupont", "Data engineer",
+					"Paris • elodie@example.test • 06 00 00 00 00", "LinkedIn • GitHub", "Permis B, BE • Disponible à partir du 1er décembre 2026"));
+		}
+	}
+
+	@Test
 	void resserreLesEspacementsEntreLesSectionsDansLePdf() throws IOException {
 		Cv normal = cvComplet(LangueCv.FR);
 		Cv serre = new Cv(1L, new DemandeCv(normal.getTitre(), normal.getLangue(), normal.getModele(),

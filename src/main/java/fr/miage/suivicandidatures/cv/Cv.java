@@ -55,6 +55,10 @@ public class Cv {
 	@Column(nullable = false, length = 20)
 	private InterligneCv interligne;
 
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false, length = 20)
+	private EnteteCv entete;
+
 	/** Sections après le profil, dans l'ordre d'affichage (OrdreSections) ; null pour un CV d'avant ce réglage. */
 	@Convert(converter = OrdreSections.class)
 	@Column(name = "ordre_sections", length = 200)
@@ -116,6 +120,12 @@ public class Cv {
 		if (demande.ordreSections() != null || ordreSections == null) {
 			ordreSections = OrdreSections.normaliser(demande.ordreSections());
 		}
+		// De même pour l'en-tête, centré à la création.
+		if (demande.entete() != null) {
+			entete = demande.entete();
+		} else if (entete == null) {
+			entete = EnteteCv.CENTRE;
+		}
 		contenu = demande.contenu();
 		dateModification = maintenant;
 		if (dateAmeliorationIa == null && Boolean.TRUE.equals(demande.amelioreParIa())) {
@@ -153,6 +163,10 @@ public class Cv {
 
 	InterligneCv getInterligne() {
 		return interligne;
+	}
+
+	EnteteCv getEntete() {
+		return entete;
 	}
 
 	List<String> getOrdreSections() {

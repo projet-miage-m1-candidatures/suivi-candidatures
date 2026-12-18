@@ -1658,11 +1658,11 @@ function afficherEtapes() {
 <button type="button" role="menuitem" data-ameliorer-ia="un-clic">En un clic<span>Comparez avant et après, puis appliquez à ce CV.</span></button></div></li>`;
 }
 
-// ----- Barre de réglages de l'aperçu : Modèle, Couleur, Police, Taille, Langue -----
+// ----- Barre de réglages de l'aperçu : Modèle, En-tête, Couleur, Police, Taille, Interligne, Langue -----
 
 function afficherOutils() {
 	const r = { ...reglages(etat.cv), langue: etat.cv.langue === "EN" ? "EN" : "FR" };
-	$("[data-reglages]").innerHTML = barreReglages(["modele", "couleur", "police", "taille", "interligne", "langue"], r);
+	$("[data-reglages]").innerHTML = barreReglages(["modele", "entete", "couleur", "police", "taille", "interligne", "langue"], r);
 }
 
 // Les modèles ne diffèrent que par leurs titres : en changer garde la police et la couleur choisies.

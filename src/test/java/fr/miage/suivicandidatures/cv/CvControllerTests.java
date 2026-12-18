@@ -1346,7 +1346,7 @@ class CvControllerTests {
 		long id = cv.path("id").asLong();
 		assertThat(id).isPositive();
 		assertThat(creation.headers().firstValue("Location")).contains(API_CV + "/" + id);
-		assertThat(cv.size()).isEqualTo(15);
+		assertThat(cv.size()).isEqualTo(16);
 		assertThat(cv.path("ordreSections")).isEqualTo(json.valueToTree(OrdreSections.DEFAUT));
 		assertThat(cv.path("titre").asString()).isEqualTo(demande.titre());
 		assertThat(cv.path("langue").asString()).isEqualTo("FR");
@@ -1355,6 +1355,7 @@ class CvControllerTests {
 		assertThat(cv.path("couleur").asString()).isEqualTo("BORDEAUX");
 		assertThat(cv.path("taille").asDouble()).isEqualTo(9.5);
 		assertThat(cv.path("interligne").asString()).isEqualTo("SERRE");
+		assertThat(cv.path("entete").asString()).isEqualTo("CENTRE");
 		assertThat(date(cv, "dateCreation")).isEqualTo(date(cv, "dateModification"));
 		assertThat(cv.path("dateAmeliorationIa").isNull()).isTrue();
 		JsonNode contenu = json.valueToTree(demande.contenu());
@@ -1788,6 +1789,27 @@ class CvControllerTests {
 		// Un CV enregistré avant ce réglage a l'ordre par défaut.
 		jdbc.update("UPDATE cv SET ordre_sections = NULL WHERE id = ?", id);
 		assertThat(lireCv(candidat, id).path("ordreSections")).isEqualTo(json.valueToTree(OrdreSections.DEFAUT));
+	}
+
+	@Test
+	void enregistreLEnTeteLeGardeSansReglageEtLeCopie() throws Exception {
+		Navigateur candidat = connecter();
+		JsonNode cv = creerCv(candidat, exemple("CV en deux parties"));
+		long id = cv.path("id").asLong();
+		assertThat(cv.path("entete").asString()).isEqualTo("CENTRE");
+
+		ObjectNode deuxParties = ((ObjectNode) cv).deepCopy().put("entete", "DEUX_PARTIES");
+		assertThat(candidat.envoyerCv("PUT", "/" + id, deuxParties).statusCode()).isEqualTo(200);
+		// Sans en-tête dans la demande, le CV garde le sien, comme pour l'ordre des sections.
+		ObjectNode sansEntete = ((ObjectNode) cv).deepCopy();
+		sansEntete.remove("entete");
+		assertThat(candidat.envoyerCv("PUT", "/" + id, sansEntete).statusCode()).isEqualTo(200);
+		assertThat(lireCv(candidat, id).path("entete").asString()).isEqualTo("DEUX_PARTIES");
+		assertThat(dupliquerCv(candidat, id).path("entete").asString()).isEqualTo("DEUX_PARTIES");
+
+		deuxParties.put("entete", "GAUCHE");
+		assertThat(probleme(candidat.envoyerCv("PUT", "/" + id, deuxParties), 400)).contains("en-tête");
+		assertThat(lireCv(candidat, id).path("entete").asString()).isEqualTo("DEUX_PARTIES");
 	}
 
 	@Test

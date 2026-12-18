@@ -1,12 +1,12 @@
 // Barre de réglages de l'aperçu PDF, partagée par Mon CV, l'atelier CV et la lettre :
-// un bouton par réglage (modèle, couleur, police, taille, interligne, langue), chacun avec son menu.
-import { MODELES, POLICES, COULEURS, TAILLES, INTERLIGNES, nomTaille } from "/cv-rendu.js";
+// un bouton par réglage (modèle, en-tête, couleur, police, taille, interligne, langue), chacun avec son menu.
+import { MODELES, ENTETES, POLICES, COULEURS, TAILLES, INTERLIGNES, nomTaille } from "/cv-rendu.js";
 
 export const CHEVRON = `<svg aria-hidden="true" viewBox="0 0 12 8" width="11" height="8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1.5l5 5 5-5"/></svg>`;
 
 const LANGUES = { FR: { nom: "Français" }, EN: { nom: "Anglais" } };
 const SERIF = ["EB_GARAMOND", "GELASIO", "LORA", "SOURCE_SERIF_4", "TINOS"];
-const LIBELLES = { modele: "Modèle", couleur: "Couleur", police: "Police", taille: "Taille de police", interligne: "Interligne" };
+const LIBELLES = { modele: "Modèle", entete: "En-tête", couleur: "Couleur", police: "Police", taille: "Taille de police", interligne: "Interligne" };
 
 function options(cle, valeurs) {
 	const option = (valeur, contenu) => `<button type="button" role="menuitemradio" aria-checked="${valeur === valeurs[cle]}" data-reglage="${cle}" data-valeur="${valeur}">${contenu}</button>`;
@@ -21,7 +21,7 @@ function options(cle, valeurs) {
 		case "taille":
 			return TAILLES.map(t => option(t, nomTaille(t))).join("");
 		default: {
-			const liste = { modele: MODELES, interligne: INTERLIGNES, langue: LANGUES }[cle];
+			const liste = { modele: MODELES, entete: ENTETES, interligne: INTERLIGNES, langue: LANGUES }[cle];
 			return Object.entries(liste).map(([v, x]) => option(v, x.nom)).join("");
 		}
 	}

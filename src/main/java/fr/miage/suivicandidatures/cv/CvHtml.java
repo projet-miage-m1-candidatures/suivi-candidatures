@@ -59,7 +59,7 @@ class CvHtml {
 		contexte.setVariable("titreCv", cv.getTitre());
 		String interligne = cv.getInterligne() == InterligneCv.NORMAL ? ""
 				: " interligne-" + cv.getInterligne().name().toLowerCase(Locale.ROOT);
-		contexte.setVariable("classeCv", "cv " + cv.getModele().classesCss() + interligne);
+		contexte.setVariable("classeCv", "cv " + cv.getModele().classesCss() + cv.getEntete().classeCss() + interligne);
 		contexte.setVariable("styleCv", "font-size: %s; --cv-police: %s; --cv-titres: %s; --cv-texte: %s;"
 				.formatted(cv.getTaille().css(), cv.getPolice().familleCss(), cv.getCouleur().titres(), cv.getCouleur().texte()));
 		String separateur = ModeleCv.SEPARATEUR;
